@@ -1,0 +1,2 @@
+# Fuer CI und Entwicklung: die Anwendung liegt in app/.
+-r app/requirements.txt
