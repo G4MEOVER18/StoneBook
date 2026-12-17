@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-Merge StoneBoock split ZIP parts into one repo folder (Windows-safe).
+"""Merge StoneBoock split ZIP parts into one repo folder (Windows-safe).
 
 Usage (PowerShell):
   python MERGE_StoneBoock_Parts.py --parts-dir . --out-dir StoneBoock_REPO
@@ -12,13 +12,17 @@ Optional:
   StoneBoock_legacy_originals.zip  (or parts to rejoin first)
 
 This script extracts all StoneBoock_*.zip into out-dir.
+"""
 
 import argparse, zipfile
 from pathlib import Path
 
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--parts-dir", default=".", help="Ordner mit den StoneBoock_*.zip Dateien")
+    ap.add_argument(
+        "--parts-dir", default=".", help="Ordner mit den StoneBoock_*.zip Dateien"
+    )
     ap.add_argument("--out-dir", default="StoneBoock_REPO", help="Zielordner (Repo)")
     args = ap.parse_args()
 
@@ -36,6 +40,7 @@ def main():
             z.extractall(out_dir)
 
     print("\nOK. Repo gebaut unter:", out_dir.resolve())
+
 
 if __name__ == "__main__":
     main()
