@@ -1,15 +1,25 @@
 """Datenblatt-Formular: alle Standardfelder, gruppiert, mit Dirty-Tracking."""
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QLabel, QPushButton,
-                               QScrollArea, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from stonebook.db.repository import AliasRepo, ObjectRepo
-from stonebook.fields import DATA_FIELDS, FIELD_GROUPS, FieldDef, G_SONST
+from stonebook.fields import DATA_FIELDS, FIELD_GROUPS, G_SONST, FieldDef
 from stonebook.gui.widgets import FieldEditor
 from stonebook.migration.id_utils import display_name
 
-NOTIZEN_FIELD = FieldDef("notizen", "Notizen", "text", G_SONST, "Freie Notizen zum Objekt")
+NOTIZEN_FIELD = FieldDef(
+    "notizen", "Notizen", "text", G_SONST, "Freie Notizen zum Objekt"
+)
 
 
 class DatasheetEditor(QWidget):
@@ -30,7 +40,8 @@ class DatasheetEditor(QWidget):
 
         self.alias_banner = QLabel("")
         self.alias_banner.setStyleSheet(
-            "background: #fff3cd; color: #664d03; padding: 6px; border-radius: 4px;")
+            "background: #fff3cd; color: #664d03; padding: 6px; border-radius: 4px;"
+        )
         self.alias_banner.setVisible(False)
         outer.addWidget(self.alias_banner)
 
@@ -82,7 +93,8 @@ class DatasheetEditor(QWidget):
         if alias_list:
             nums = ", ".join(str(int(a.split("_")[1])) for a in alias_list)
             self.alias_banner.setText(
-                f"Enthält gemergte Objekte: {nums} (gleicher Stein, andere Fotos)")
+                f"Enthält gemergte Objekte: {nums} (gleicher Stein, andere Fotos)"
+            )
             self.alias_banner.setVisible(True)
         else:
             self.alias_banner.setVisible(False)

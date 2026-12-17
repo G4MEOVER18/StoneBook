@@ -1,8 +1,8 @@
 """End-to-End-Migration gegen das echte Repo (read-only auf Quellen, DB in tmp)."""
+
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect
 from stonebook.migration.image_indexer import folder_category
 from stonebook.migration.migrate import migrate
@@ -21,11 +21,11 @@ def migrated(tmp_path_factory):
 
 def test_kennzahlen(migrated):
     _, report = migrated
-    assert report["objekte"] == 546        # 600 - 54 Aliase
+    assert report["objekte"] == 546  # 600 - 54 Aliase
     assert report["aliase"] == 54
-    assert report["bilder"] == 63          # Bilder unter objects\ (legacy/docs zählen nicht)
+    assert report["bilder"] == 63  # Bilder unter objects\ (legacy/docs zählen nicht)
     assert report["parse_fehler"] == 0
-    assert 0 < report["aktiv"] < 100       # nur dokumentierte Objekte sind aktiv
+    assert 0 < report["aktiv"] < 100  # nur dokumentierte Objekte sind aktiv
 
 
 def test_obj43_felder(migrated):
@@ -39,15 +39,24 @@ def test_obj43_felder(migrated):
 
 def test_obj44_ist_alias_von_43(migrated):
     conn, _ = migrated
-    assert conn.execute("SELECT 1 FROM objects WHERE obj_id = 'OBJ_0044'").fetchone() is None
-    row = conn.execute("SELECT canonical_id FROM aliases WHERE alias_id = 'OBJ_0044'").fetchone()
+    assert (
+        conn.execute("SELECT 1 FROM objects WHERE obj_id = 'OBJ_0044'").fetchone()
+        is None
+    )
+    row = conn.execute(
+        "SELECT canonical_id FROM aliases WHERE alias_id = 'OBJ_0044'"
+    ).fetchone()
     assert row["canonical_id"] == "OBJ_0043"
 
 
 def test_obj1_bilder_kategorien(migrated):
     conn, _ = migrated
-    cats = {r[0] for r in conn.execute(
-        "SELECT DISTINCT kategorie FROM images WHERE obj_id = 'OBJ_0001'")}
+    cats = {
+        r[0]
+        for r in conn.execute(
+            "SELECT DISTINCT kategorie FROM images WHERE obj_id = 'OBJ_0001'"
+        )
+    }
     assert {"Kamera", "Mikroskop", "Sonderaufnahmen", "UV395"} <= cats
 
 
@@ -64,7 +73,8 @@ def test_fts_suche(migrated):
     conn, _ = migrated
     rows = conn.execute(
         "SELECT obj_id FROM objects WHERE rowid IN "
-        "(SELECT rowid FROM objects_fts WHERE objects_fts MATCH '\"Jaspis\"*')").fetchall()
+        "(SELECT rowid FROM objects_fts WHERE objects_fts MATCH '\"Jaspis\"*')"
+    ).fetchall()
     ids = {r[0] for r in rows}
     assert "OBJ_0001" in ids
 
@@ -103,6 +113,7 @@ def test_img_ext_deckt_webp_ab():
     unveraendert (jpg/jpeg/png/bmp/tif/tiff/heic).
     """
     from stonebook.migration.image_indexer import IMG_EXT
+
     assert ".webp" in IMG_EXT
     for existing in (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".heic"):
         assert existing in IMG_EXT
@@ -141,8 +152,18 @@ def test_img_ext_deckt_jfif_ab():
     unveraendert (jpg/jpeg/png/bmp/tif/tiff/heic/webp).
     """
     from stonebook.migration.image_indexer import IMG_EXT
+
     assert ".jfif" in IMG_EXT
-    for existing in (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".heic", ".webp"):
+    for existing in (
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".bmp",
+        ".tif",
+        ".tiff",
+        ".heic",
+        ".webp",
+    ):
         assert existing in IMG_EXT
 
 
@@ -160,7 +181,6 @@ def test_index_images_findet_jfif_datei(tmp_path):
     exakt die Windows-Edge-Save-Konvention (JFIF-Endung, JPEG-Bytes im Innern).
     """
     from PIL import Image
-
     from stonebook.db.database import open_db
     from stonebook.db.repository import ImageRepo, ObjectRepo
     from stonebook.migration.image_indexer import index_images
@@ -178,12 +198,14 @@ def test_index_images_findet_jfif_datei(tmp_path):
         objects = ObjectRepo(conn)
         objects.create("OBJ_0001", Name="Test")
         images = ImageRepo(conn)
-        n = index_images(root, images, known_ids={"OBJ_0001"},
-                         alias_map={}, log=lambda *_: None)
+        n = index_images(
+            root, images, known_ids={"OBJ_0001"}, alias_map={}, log=lambda *_: None
+        )
         assert n == 2
         rows = conn.execute(
             "SELECT dateiname, kategorie, sha256, breite_px, hoehe_px "
-            "FROM images WHERE obj_id = 'OBJ_0001' ORDER BY dateiname").fetchall()
+            "FROM images WHERE obj_id = 'OBJ_0001' ORDER BY dateiname"
+        ).fetchall()
         namen = [r["dateiname"] for r in rows]
         assert namen == ["anker.jpg", "edge.jfif"]
         for r in rows:
@@ -209,7 +231,6 @@ def test_index_images_findet_webp_datei(tmp_path):
     gleiche Kategorie und einen SHA256-Hash.
     """
     from PIL import Image
-
     from stonebook.db.database import open_db
     from stonebook.db.repository import ImageRepo, ObjectRepo
     from stonebook.migration.image_indexer import index_images
@@ -227,12 +248,14 @@ def test_index_images_findet_webp_datei(tmp_path):
         objects = ObjectRepo(conn)
         objects.create("OBJ_0001", Name="Test")
         images = ImageRepo(conn)
-        n = index_images(root, images, known_ids={"OBJ_0001"},
-                         alias_map={}, log=lambda *_: None)
+        n = index_images(
+            root, images, known_ids={"OBJ_0001"}, alias_map={}, log=lambda *_: None
+        )
         assert n == 2
         rows = conn.execute(
             "SELECT dateiname, kategorie, sha256, breite_px, hoehe_px "
-            "FROM images WHERE obj_id = 'OBJ_0001' ORDER BY dateiname").fetchall()
+            "FROM images WHERE obj_id = 'OBJ_0001' ORDER BY dateiname"
+        ).fetchall()
         namen = [r["dateiname"] for r in rows]
         assert namen == ["anker.jpg", "test.webp"]
         for r in rows:
@@ -248,7 +271,9 @@ def test_index_images_findet_webp_datei(tmp_path):
 
 def test_platzhalter_status(migrated):
     conn, _ = migrated
-    row = conn.execute("SELECT status FROM objects WHERE obj_id = 'OBJ_0500'").fetchone()
+    row = conn.execute(
+        "SELECT status FROM objects WHERE obj_id = 'OBJ_0500'"
+    ).fetchone()
     assert row["status"] == "platzhalter"
 
 
@@ -257,6 +282,7 @@ def test_main_cli_report_json(tmp_path, capsys):
     import json
 
     from stonebook.migration.migrate import main
+
     db_file = tmp_path / "cli.sqlite3"
     exit_code = main([str(REPO), "--db", str(db_file), "--report-json"])
     assert exit_code == 0
@@ -271,6 +297,7 @@ def test_main_cli_report_json(tmp_path, capsys):
 def test_main_cli_quiet_kein_progress(tmp_path, capsys):
     """``--quiet`` unterdrueckt die Schritt-Logs (kein '1/5 ...' auf stdout)."""
     from stonebook.migration.migrate import main
+
     db_file = tmp_path / "q.sqlite3"
     main([str(REPO), "--db", str(db_file), "--quiet"])
     out = capsys.readouterr().out
@@ -281,6 +308,7 @@ def test_main_cli_quiet_kein_progress(tmp_path, capsys):
 def test_main_cli_fehlerhaftes_repo(tmp_path, capsys):
     """Beim nicht-existenten Repo: exit 1, Fehlermeldung auf stderr."""
     from stonebook.migration.migrate import main
+
     exit_code = main([str(tmp_path), "--db", str(tmp_path / "x.sqlite3")])
     assert exit_code == 1
     err = capsys.readouterr().err

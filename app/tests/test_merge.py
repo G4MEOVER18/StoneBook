@@ -1,6 +1,6 @@
 """merge_into_canonical: programmatisches Verschmelzen zweier Objekte."""
-import pytest
 
+import pytest
 from stonebook.db.database import open_db
 from stonebook.db.merge import merge_into_canonical
 from stonebook.db.repository import AliasRepo, AnalysisRepo, ImageRepo, ObjectRepo
@@ -35,8 +35,9 @@ def test_merge_into_canonical_traegt_alias_ein(tmp_path):
     c, objects, images, aliases = _setup(tmp_path)
     objects.create("OBJ_0001")
     objects.create("OBJ_0002")
-    merge_into_canonical(objects, images, aliases, "OBJ_0002", "OBJ_0001",
-                         quelle="manuell")
+    merge_into_canonical(
+        objects, images, aliases, "OBJ_0002", "OBJ_0001", quelle="manuell"
+    )
     assert aliases.canonical_for("OBJ_0002") == "OBJ_0001"
     # Quelle wird mitgespeichert
     row = c.execute(
@@ -60,10 +61,8 @@ def test_merge_into_canonical_merged_leere_kanon_felder(tmp_path):
     """Leere Felder im Kanon werden durch Member-Werte gefuellt (keine Konflikte)."""
     c, objects, images, aliases = _setup(tmp_path)
     objects.create("OBJ_0001", Name="Kanon")  # nur Name
-    objects.create("OBJ_0002", Mineral_Primaer="Quarz",
-                   Farbe_beobachtet="weiss")
-    conflicts = merge_into_canonical(objects, images, aliases,
-                                     "OBJ_0002", "OBJ_0001")
+    objects.create("OBJ_0002", Mineral_Primaer="Quarz", Farbe_beobachtet="weiss")
+    conflicts = merge_into_canonical(objects, images, aliases, "OBJ_0002", "OBJ_0001")
     assert conflicts == []
     kanon = objects.get("OBJ_0001")
     assert kanon["Name"] == "Kanon"
@@ -76,13 +75,13 @@ def test_merge_into_canonical_meldet_konflikte_und_haelt_kanon(tmp_path):
     """Abweichende vorhandene Kanon-Werte bleiben erhalten und werden gemeldet."""
     c, objects, images, aliases = _setup(tmp_path)
     objects.create("OBJ_0001", Name="Kanon", Mineral_Primaer="Quarz")
-    objects.create("OBJ_0002", Name="Member", Mineral_Primaer="Calcit",
-                   Farbe_beobachtet="weiss")
-    conflicts = merge_into_canonical(objects, images, aliases,
-                                     "OBJ_0002", "OBJ_0001")
+    objects.create(
+        "OBJ_0002", Name="Member", Mineral_Primaer="Calcit", Farbe_beobachtet="weiss"
+    )
+    conflicts = merge_into_canonical(objects, images, aliases, "OBJ_0002", "OBJ_0001")
     assert set(conflicts) == {"Name", "Mineral_Primaer"}
     kanon = objects.get("OBJ_0001")
-    assert kanon["Name"] == "Kanon"            # Kanon behalten
+    assert kanon["Name"] == "Kanon"  # Kanon behalten
     assert kanon["Mineral_Primaer"] == "Quarz"  # Kanon behalten
     assert kanon["Farbe_beobachtet"] == "weiss"  # leeres Feld gefuellt
     c.close()
@@ -117,8 +116,9 @@ def test_merge_into_canonical_haengt_ki_analysen_um(tmp_path):
     assert analyses.count_for("OBJ_0001") == 1
     assert analyses.count_for("OBJ_0002") == 2
 
-    merge_into_canonical(objects, images, aliases, "OBJ_0002", "OBJ_0001",
-                         analyses=analyses)
+    merge_into_canonical(
+        objects, images, aliases, "OBJ_0002", "OBJ_0001", analyses=analyses
+    )
 
     # Alle drei Analysen liegen jetzt am Kanon (nichts verloren)
     assert analyses.count_for("OBJ_0001") == 3
@@ -157,8 +157,9 @@ def test_merge_into_canonical_ki_analysen_bleiben_chronologisch(tmp_path):
     aid_member1 = analyses.add("OBJ_0002", "claude-vision", '{"step": "member-1"}')
     aid_kanon2 = analyses.add("OBJ_0001", "claude-vision", '{"step": "kanon-2"}')
 
-    merge_into_canonical(objects, images, aliases, "OBJ_0002", "OBJ_0001",
-                         analyses=analyses)
+    merge_into_canonical(
+        objects, images, aliases, "OBJ_0002", "OBJ_0001", analyses=analyses
+    )
 
     rows = analyses.for_object("OBJ_0001")
     # Alle drei am Kanon, sortiert nach Zeitstempel DESC, ID DESC

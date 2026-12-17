@@ -1,4 +1,5 @@
 """AnalysisRepo: KI-Analysen schreiben/lesen, einzeln loeschen, prunen."""
+
 import json
 import time
 
@@ -16,8 +17,9 @@ def _setup(tmp_path):
 def _add_analyses(repo: AnalysisRepo, obj_id: str, n: int) -> list[int]:
     ids = []
     for i in range(n):
-        ids.append(repo.add(obj_id, "claude-sonnet-4-6",
-                            json.dumps({"i": i, "obj": obj_id})))
+        ids.append(
+            repo.add(obj_id, "claude-sonnet-4-6", json.dumps({"i": i, "obj": obj_id}))
+        )
         # Sekundenaufloesung im Zeitstempel -> ohne Pause haetten alle die selbe
         # Zeit und 'neueste zuerst' waere durch die ID-Reihenfolge bestimmt
         time.sleep(0.01)
@@ -29,7 +31,7 @@ def test_add_und_for_object(tmp_path):
     a1 = repo.add("OBJ_0001", "claude-sonnet-4-6", '{"x": 1}')
     a2 = repo.add("OBJ_0001", "claude-opus-4-7", '{"x": 2}')
     rows = repo.for_object("OBJ_0001")
-    assert [r["id"] for r in rows] == [a2, a1]   # neueste zuerst
+    assert [r["id"] for r in rows] == [a2, a1]  # neueste zuerst
     assert repo.count_for("OBJ_0001") == 2
     assert repo.count_for("OBJ_0002") == 0
     c.close()
@@ -89,6 +91,7 @@ def test_prune_isoliert_pro_objekt(tmp_path):
 
 def test_prune_negativ_wirft_value_error(tmp_path):
     import pytest
+
     c, repo = _setup(tmp_path)
     with pytest.raises(ValueError):
         repo.prune("OBJ_0001", keep=-1)
@@ -143,6 +146,7 @@ def test_prune_all_keep_groesser_als_alle_no_op(tmp_path):
 
 def test_prune_all_negativ_wirft_value_error(tmp_path):
     import pytest
+
     c, repo = _setup(tmp_path)
     with pytest.raises(ValueError):
         repo.prune_all(keep=-1)

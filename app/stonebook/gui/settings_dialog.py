@@ -1,8 +1,20 @@
 """Einstellungen: KI-Backend (Claude oder lokal), Modell, Keys, Repo-Root."""
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
-                               QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-                               QMessageBox, QPushButton, QSpinBox, QVBoxLayout, QWidget)
+
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from stonebook import config
 
@@ -19,8 +31,10 @@ class SettingsDialog(QDialog):
         bform = QFormLayout(backend_box)
         self.backend_combo = QComboBox()
         self.backend_combo.addItem("Claude (Anthropic Cloud)", config.BACKEND_ANTHROPIC)
-        self.backend_combo.addItem("Lokal / OpenAI-kompatibel (Ollama, Open-WebUI, KI-Core)",
-                                   config.BACKEND_LOCAL)
+        self.backend_combo.addItem(
+            "Lokal / OpenAI-kompatibel (Ollama, Open-WebUI, KI-Core)",
+            config.BACKEND_LOCAL,
+        )
         idx = self.backend_combo.findData(config.get_backend())
         self.backend_combo.setCurrentIndex(max(0, idx))
         self.backend_combo.currentIndexChanged.connect(self._toggle_backend)
@@ -65,7 +79,9 @@ class SettingsDialog(QDialog):
         self.test_label = QLabel("")
         test_row.addWidget(self.test_label, 1)
         lform.addRow("", self._wrap(test_row))
-        hint = QLabel("Vision-fähiges Modell nötig (z.B. gemma3, llava, qwen2.5-vl, llama3.2-vision).")
+        hint = QLabel(
+            "Vision-fähiges Modell nötig (z.B. gemma3, llava, qwen2.5-vl, llama3.2-vision)."
+        )
         hint.setStyleSheet("color: #6c757d; font-size: 11px;")
         lform.addRow("", hint)
         outer.addWidget(self.local_box)
@@ -89,7 +105,9 @@ class SettingsDialog(QDialog):
         outer.addWidget(gen_box)
 
         buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+        )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         outer.addWidget(buttons)
@@ -117,12 +135,15 @@ class SettingsDialog(QDialog):
 
     def _test_connection(self):
         from stonebook.ai.providers import OpenAICompatProvider
+
         self.test_label.setText("Teste …")
         self.test_btn.setEnabled(False)
         try:
             provider = OpenAICompatProvider(
-                self.base_url_edit.text().strip(), self.local_model_edit.text().strip(),
-                self.local_key_edit.text().strip())
+                self.base_url_edit.text().strip(),
+                self.local_model_edit.text().strip(),
+                self.local_key_edit.text().strip(),
+            )
             msg = provider.test_connection()
             self.test_label.setText(msg)
             self.test_label.setStyleSheet("color: #198754;")

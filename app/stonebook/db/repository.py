@@ -1,4 +1,5 @@
 """CRUD-Schicht über der SQLite-DB."""
+
 import datetime
 import re
 import sqlite3
@@ -66,297 +67,320 @@ VALID_BRUCH: frozenset[str] = frozenset(
 )
 
 # Whitelist für Sortierung in list_objects (verhindert SQL-Injection bei freier Spalte).
-SORTABLE_COLUMNS: frozenset[str] = frozenset({
-    "obj_id", "Name", "Mineral_Primaer", "Varietaet", "Gesteinsart", "Kategorie",
-    # Gesteinsart als dritte mineralogische Sortier-Achse neben Mineral_Primaer
-    # (Familie) und Varietaet (Sub-Klassifizierung): gruppiert Listen petrologisch
-    # (Granit/Gneis/Basalt/Sandstein), waehrend Varietaet die mineralogische
-    # Sub-Achse abdeckt - oft komplementaer, weil ein Quarz-Stueck eine andere
-    # Gesteins-Einbettung hat als seine mineralogische Verwandtschaft (z.B.
-    # Pegmatit-Quarz vs. Hydrothermal-Quarz). Spiegelt has_gesteinsart/
-    # gesteinsart_in/wert_pro_gesteinsart auf die Sortier-Achse.
-    "Fundort", "status",
-    "Confidence_Prozent", "Funddatum", "Gewicht_g",
-    # Physikalische Eigenschaften: sowohl untere (``_min``) als auch obere
-    # Bereichsgrenze (``_max``). Sammler-Reihenfolge "vom weichsten zum haertesten"
-    # arbeitet mit _min; "wer hat das robusteste/dichteste Maximum?" mit _max
-    # (z.B. fuer Polier-Auswahl per Mohs-Obergrenze). Mohs_Haerte_Mitte ist die
-    # Bereichs-Mittelpunkt-Achse als computed Column (spiegelt Volumen_mm3 auf
-    # die Mohs-Achse): waehrend min/max nur die untere/obere Bereichsgrenze
-    # zeigen (und bei Single-Point-Pflege wie "7" nur eines der beiden Felder
-    # gesetzt ist, was Mohs_Haerte_min-Sortierung um "7 max only"-Stuecke
-    # verschiebt), zeigt Mohs_Haerte_Mitte den typischen Wert pro Stueck
-    # ((min+max)/2 bei zweiseitigem Bereich, der eine Wert bei Single-Point
-    # via COALESCE) - die natuerliche Vitrinen-/Polier-Sortier-Frage "welche
-    # Stuecke sind typisch weich/hart?" ohne separate Auswahl der Grenzachse.
-    # Spiegelt die _mohs_durchschnitt/_mohs_median-Kollektions-Aggregation aus
-    # stats.py auf die Listen-Sortier-Sicht (dort AVG/Median ueber alle
-    # Mittelpunkte, hier der Mittelpunkt pro Objekt als Sortier-Achse).
-    "Mohs_Haerte_min", "Mohs_Haerte_max", "Mohs_Haerte_Mitte",
-    # Dichte_Mitte spiegelt Mohs_Haerte_Mitte auf die Massendichte-Achse:
-    # dieselbe COALESCE-Kette ueber die zweiseitigen Dichte-Grenzen und dieselben
-    # Single-Point-/Beide-NULL-Konventionen, damit die Kollektions-Aggregation
-    # aus stats.py (_dichte_durchschnitt / _dichte_median / _dichte_standard-
-    # abweichung, die alle auf demselben Objekt-Mittelpunkt-Ausdruck arbeiten)
-    # in der Listen-Sortier-Sicht identisch verfuegbar ist. Sortier-Frage
-    # "welche Stuecke sind typisch leicht/schwer (Bims/Opal vs. Pyrit/Galenit)?"
-    # ohne separate Auswahl der Bereichsgrenze.
-    "Dichte_min_gcm3", "Dichte_max_gcm3", "Dichte_Mitte",
-    # Geometrische Dimensionen fuer Vitrinen-/Schubladen-Auswahl: nach jeder
-    # Achse einzeln sortierbar. Volumen_mm3 (Produkt L*B*H) ist die kombinierte
-    # Groessen-Achse als computed Column (spiegelt bilder/aliase/analysen/
-    # gesamtwert_chf auf die Dimensions-Ebene): fuer die reine Vitrinen-Sortierung
-    # "welches Stueck ist mein groesstes/kleinstes?" ist der Produkt-Wert die
-    # natuerliche Antwort ohne dreifache Achsen-Vergleiche.
-    "Laenge_mm", "Breite_mm", "Hoehe_mm", "Volumen_mm3",
-    # Wert_pro_Gewicht_chf_g als spezifische Marktwert-Dichte je Gramm
-    # (gesamtwert_chf / Gewicht_g) und Nutzwert-Ergaenzung zur bereits vorhandenen
-    # gesamtwert_chf-Sortier-Achse: waehrend gesamtwert_chf die absolute Wert-
-    # Summe pro Stueck beziffert (grosse schwere Stuecke stehen bei DESC oben,
-    # unabhaengig davon, ob der Wert aus Masse oder aus Rarity kommt), zeigt die
-    # spezifische Achse die "Wert-Dichte" - die Sammler-/Verkaeufer-Frage
-    # "welche Stuecke sind pro Gramm am wertvollsten?" (Diamant/Rubin/Smaragd
-    # in kleinen Karat-Portionen oben, faustgrosse Quarze/Calcite unten).
-    # Komplementaer zu den drei Wert-Sichten: absolute Summe (gesamtwert_chf),
-    # spezifische Massen-Dichte (dieses Feld) und spezifische Volumen-Dichte
-    # (Wert_pro_Volumen_chf_mm3, eigene Achse). Sortier-Frage "welches Stueck
-    # rentiert sich am meisten pro Gepaeck-Gramm bei Transport zur Boerse?" oder
-    # "welche Vitrinen-Plaetze traegt am meisten Versicherungswert pro Kilo?".
-    # NULL bei fehlender/Null-Masse (Gewicht_g IS NULL OR = 0) - die Division
-    # waere entweder undefined oder unendlich, spiegelt die NULL-an-Ende-Konvention.
-    "Wert_pro_Gewicht_chf_g",
-    # Wert_pro_Volumen_chf_mm3 als spezifische Marktwert-Dichte je mm3 Bounding-
-    # Box (gesamtwert_chf / (Laenge_mm * Breite_mm * Hoehe_mm)). Spiegelt
-    # Wert_pro_Gewicht_chf_g auf die Volumen-Achse: waehrend die Massen-Dichte
-    # die Frage "welche Stuecke rentieren sich pro Gramm?" beantwortet (kritisch
-    # fuer Transport/Kurier), beantwortet die Volumen-Dichte "welche Stuecke
-    # rentieren sich pro Vitrinen-/Schubladen-Platz?" (kritisch fuer knappen
-    # Aufbewahrungs-Raum - Rubin-/Diamant-Splitter oben, faustgrosse Quarze
-    # unten). Bereits im Sortier-Achsen-Kommentar oben als "eigene Achse"
-    # angekuendigt und fuellt die dritte Wert-Sicht neben absoluter Summe
-    # (gesamtwert_chf) und Massen-Dichte (Wert_pro_Gewicht_chf_g).
-    # Der Nenner ist die axis-aligned Bounding-Box aus dem Volumen_mm3-Ausdruck;
-    # NULL bei fehlender/Null-Vermessung (mindestens eine Dimension NULL oder
-    # Produkt = 0) - die Division waere entweder undefined oder unendlich,
-    # spiegelt die NULL-an-Ende-Konvention. Sammler-Reihenfolgen: Diamant-
-    # Karat (~50-500 CHF/mm3) > Rubin-/Smaragd-Splitter (~5-50 CHF/mm3) >
-    # Sammler-Bergkristall (~0.01-0.1 CHF/mm3) > faustgrosses Handstueck
-    # (~0.001 CHF/mm3).
-    "Wert_pro_Volumen_chf_mm3",
-    # Wert_CHF_Schmuck als individuelle Wert-Achse fuer schmuck-spezifische
-    # Vorbereitung: waehrend gesamtwert_chf die Summe aller CHF-Wertfelder
-    # zeigt (roh + poliert + Schmuck + Marktwert_Industrie + Wissenschaftlich)
-    # und damit die Gesamt-Positionierung eines Stuecks liefert, isoliert
-    # Wert_CHF_Schmuck den Schmuck-Verkaufs-Schaetzwert (Cabochon/Facette/
-    # Perle/Anhaenger). Sammler-Frage vor Schmuck-Vitrinen-/Boersen-Sitzung:
-    # "welche Stuecke haben die hoechste Schmuck-Bewertung isoliert?" - die
-    # Gesamtwert-Sortierung mischt hier Wissenschaftlich-Werte (Vitrinen-
-    # Meilenstein-Stuecke ohne Schmuck-Eignung, aber hoch bewertet als
-    # Forschungs-/Referenz-Belege) und Marktwert_Industrie-Werte (Baryt-/
-    # Bentonit-Massenwaren mit hohen Industrie-Preisen, aber ohne Schmuck-
-    # Relevanz), sodass die reine Schmuck-Top-Liste nur durch die isolierte
-    # Achse erreichbar ist. Ergaenzt beste_verwendung_in=["Schmuck"] (Enum-
-    # Verwendungs-Empfehlung als Filter) um die kontinuierliche Wert-Sortierung:
-    # der Filter selektiert die Schmuck-Kandidaten, die Sortierung ordnet sie
-    # nach Schmuck-Wert absteigend. NULL-Eintraege (nicht Schmuck-bewertet)
-    # fallen via _order_by_clause ans Listenende - konsistent zu den anderen
-    # Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
-    "Wert_CHF_Schmuck",
-    # Wissenschaftlicher_Wert_CHF als individuelle Wert-Achse fuer Forschungs-
-    # /Museums-Vorbereitung: spiegelt Wert_CHF_Schmuck auf die Wissenschafts-
-    # Achse. Waehrend gesamtwert_chf die Summe aller CHF-Wertfelder zeigt
-    # (roh + poliert + Schmuck + Marktwert_Industrie + Wissenschaftlich) und
-    # damit Schmuck-Verkaufs-Kandidaten (Cabochon-/Facetten-taugliche Stuecke
-    # mit hohen Wert_CHF_Schmuck-Werten) sowie Industrie-Massenware (Baryt-/
-    # Bentonit-Stuecke mit hohen Marktwert_Industrie-Preisen) in die Gesamt-
-    # Top-Liste mischt, isoliert Wissenschaftlicher_Wert_CHF den reinen
-    # Forschungs-/Museums-Wert (Holotypen, Typmaterial-Belege, Meilenstein-
-    # Funde einer Region, Referenzstuecke fuer Publikationen). Sammler-/
-    # Kurator-Frage vor Museumsleihgabe-Anfrage, Forschungs-/Konservierungs-
-    # Prioritaets-Entscheidung oder Erbschafts-Aufteilung nach wissenschaft-
-    # lichem Erbe: "welche Stuecke haben die hoechste Forschungs-Bewertung
-    # isoliert?" - die Gesamtwert-Sortierung mischt hier Schmuck-Werte
-    # (hochwertige geschliffene Stuecke ohne Forschungs-Relevanz) und
-    # Industrie-Werte (Massenware ohne Referenz-Charakter), sodass die reine
-    # Wissenschafts-Top-Liste nur durch die isolierte Achse erreichbar ist.
-    # Ergaenzt beste_verwendung_in=["Forschung"] (Enum-Verwendungs-Empfehlung
-    # als Filter) um die kontinuierliche Wert-Sortierung: der Filter selektiert
-    # die Forschungs-Kandidaten, die Sortierung ordnet sie nach Forschungs-
-    # Wert absteigend. NULL-Eintraege (nicht wissenschaftlich bewertet) fallen
-    # via _order_by_clause ans Listenende - konsistent zu Wert_CHF_Schmuck
-    # und den anderen Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
-    "Wissenschaftlicher_Wert_CHF",
-    # Marktwert_Industrie als individuelle Wert-Achse fuer industrielle Massenware-
-    # Vorbereitung: schliesst den Ring der drei isolierten Wert-Achsen ab
-    # (Wert_CHF_Schmuck fuer Schmuck-Verkaufs-, Wissenschaftlicher_Wert_CHF fuer
-    # Forschungs-/Museums-Vorbereitung, Marktwert_Industrie fuer Industrie-
-    # Verkaufs-Vorbereitung). Waehrend gesamtwert_chf die Summe aller CHF-
-    # Wertfelder zeigt (roh + poliert + Schmuck + Marktwert_Industrie +
-    # Wissenschaftlich) und damit Schmuck-Kandidaten (Cabochon-taugliche Stuecke
-    # mit hohen Wert_CHF_Schmuck-Werten) sowie wissenschaftliche Meilenstein-
-    # Belege (Holotypen mit hohen Wissenschaftlicher_Wert_CHF-Werten) in die
-    # Gesamt-Top-Liste mischt, isoliert Marktwert_Industrie den reinen
-    # Industrie-Marktwert (Baryt-/Bentonit-/Talk-/Feldspat-/Kies-Massenware,
-    # Rohstoffe fuer Baumaterial, Keramik, Fuellstoff, Chemikalien). Sammler-/
-    # Verkaeufer-Frage vor Industrie-Boersen-Sitzung, Grossmengen-Angebot an
-    # Rohstoff-Haendler oder Erbschafts-Aufteilung nach industrieller Verwertung:
-    # "welche Stuecke haben die hoechste Industrie-Bewertung isoliert?" - die
-    # Gesamtwert-Sortierung mischt hier Schmuck-Werte (hochwertige geschliffene
-    # Stuecke ohne Industrie-Relevanz) und Wissenschafts-Werte (Referenz-
-    # /Publikations-Belege), sodass die reine Industrie-Top-Liste nur durch die
-    # isolierte Achse erreichbar ist. Ergaenzt beste_verwendung_in=["Industrie"]
-    # (Enum-Verwendungs-Empfehlung als Filter) um die kontinuierliche Wert-
-    # Sortierung: der Filter selektiert die Industrie-Kandidaten, die Sortierung
-    # ordnet sie nach Industrie-Wert absteigend. NULL-Eintraege (nicht industriell
-    # bewertet) fallen via _order_by_clause ans Listenende - konsistent zu
-    # Wert_CHF_Schmuck / Wissenschaftlicher_Wert_CHF und den anderen Einzelfeld-
-    # Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
-    "Marktwert_Industrie",
-    # Wert_CHF_roh als individuelle Wert-Achse fuer die Roh-Bewertung: ergaenzt
-    # die drei bereits isolierten Verwendungs-Wert-Achsen (Schmuck / Wissenschaft
-    # / Industrie) um die Prozess-Achse "Roh-Zustand vor Bearbeitung". Waehrend
-    # gesamtwert_chf die Summe aller CHF-Wertfelder ordnet (roh + poliert +
-    # Schmuck + Marktwert_Industrie + Wissenschaftlich) und damit hoch-veredelte
-    # Stuecke (mit hohen poliert/Schmuck-Werten) sowie Wissenschafts-Belege in die
-    # Top-Liste mischt, isoliert sort_by='Wert_CHF_roh' den reinen Roh-Wert vor
-    # jeglicher Praeparation (grober Rohstein, unbearbeiteter Kristall, Feld-
-    # gefundener Klumpen). Sammler-Frage vor Verkauf an einen Steinschleifer/
-    # Handwerker, vor Auswahl fuer die Schleif-Session ("welche Roh-Stuecke sind
-    # als Grundmaterial am wertvollsten?") oder vor Vergleich Roh-vs.-Poliert
-    # zur Rentabilitaets-Einschaetzung ("lohnt sich das Polieren dieses Stuecks
-    # ueberhaupt?" - der Roh-Wert ist die Basis, der Delta zu Wert_CHF_poliert
-    # die Wertschoepfung durch Bearbeitung). NULL-Eintraege (kein Roh-Wert
-    # dokumentiert, z.B. bei Stuecken die nur poliert erworben wurden) fallen via
-    # _order_by_clause ans Listenende - konsistent zu Wert_CHF_Schmuck /
-    # Wissenschaftlicher_Wert_CHF / Marktwert_Industrie und den anderen
-    # Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
-    "Wert_CHF_roh",
-    # Wert_CHF_poliert als individuelle Wert-Achse fuer die Poliert-Bewertung:
-    # spiegelt Wert_CHF_roh auf die "nach Bearbeitung"-Seite. Waehrend
-    # Wert_CHF_roh den Grundmaterial-Wert (grober Rohstein, unbearbeiteter
-    # Kristall) beziffert, zeigt Wert_CHF_poliert die Wert-Steigerung nach
-    # Schleif-/Polier-Session (glaenzende Cabochon-Vorstufe, kalibrierter
-    # Trommel-Stein, tumbler-fertige Formen). Sammler-Frage vor Verkauf an einen
-    # Schmuck-Endkunden oder Deko-Boerse ("welche polierten Stuecke haben die
-    # hoechste Bewertung?"), vor Vergleich Roh-vs.-Poliert zur Rentabilitaets-
-    # Einschaetzung (der Wert-Delta zwischen den beiden Achsen zeigt die
-    # Wertschoepfung durch die Bearbeitung), oder vor Auswahl fuer die
-    # Foto-Session (polierte Stuecke brauchen anderes Licht-Setup als Roh-Stuecke).
-    # NULL-Eintraege (nicht poliert oder kein Poliert-Wert dokumentiert) fallen
-    # via _order_by_clause ans Listenende - konsistent zu Wert_CHF_roh / Schmuck
-    # / Wissenschaft / Industrie.
-    "Wert_CHF_poliert",
-    # Wert_USD_Talisman als individuelle Wert-Achse fuer die Talisman-/Esoterik-
-    # Marktbewertung: schliesst den Ring der sechs Einzelwert-Achsen aus dem
-    # Feldwoerterbuch ab (roh, poliert, Schmuck, Marktwert_Industrie,
-    # Wissenschaftlich, Talisman). Als einziges USD-denominiertes Wertfeld ist
-    # Wert_USD_Talisman bewusst nicht Bestandteil der WERT_FELDER-Summe in
-    # stats.py (die gesamtwert_chf ausschliesslich als CHF-Aggregat bildet) und
-    # damit ueber die Summen-Sortierung nie sichtbar - der Talisman-Markt folgt
-    # US-basierten Healing-Stone-/Metaphysical-Konventionen mit eigener
-    # Preis-Skala (Etsy-/eBay-Notierungen, US-Steinmesse-Preise), die nicht
-    # ohne Wechselkurs-Umrechnung in die CHF-Summe einfliessen kann. Der
-    # Sammler-/Verkaeufer will sie trotzdem isoliert sortieren koennen - vor
-    # US-Talisman-Boerse, vor Etsy-/eBay-Angebot mit USD-Preis, vor Bewertung
-    # eines Chakra-/Kristall-Sets fuer den US-Wellness-Markt. Sammler-Frage
-    # "welche Stuecke haben die hoechste Talisman-Bewertung isoliert?"
-    # beantwortet die neue Achse direkt statt via post-hoc Filterung der (fuer
-    # Talisman irrelevanten) CHF-Summen-Sortierung. Ergaenzt beste_verwendung_in=
-    # ["Talisman"] (Enum-Verwendungs-Empfehlung als Filter) um die kontinuierliche
-    # Wert-Sortierung: der Filter selektiert die Talisman-Kandidaten, die neue
-    # Sortier-Achse ordnet sie nach USD-Wert absteigend. NULL-Eintraege (nicht
-    # Talisman-bewertete Stuecke, z.B. mineralogisch-wissenschaftliche Belege
-    # ohne Metaphysical-Markt-Relevanz) fallen via _order_by_clause ans Listen-
-    # ende - konsistent zu den anderen fuenf Einzelwert-Achsen und den weiteren
-    # Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc., die alle die
-    # NULL-an-Ende-Konvention teilen). Komplettiert damit die sechs Einzelwert-
-    # Achsen aus dem Feldwoerterbuch als eigenstaendige Sortier-Achsen neben
-    # der Summen-Achse gesamtwert_chf: der Sammler kann jetzt jede Wert-Dimension
-    # isoliert oder als CHF-Summe sortieren, ohne dass eine dominante Achse die
-    # anderen verdeckt.
-    "Wert_USD_Talisman",
-    # 1..10-Skalen aus dem Feldwoerterbuch: nach Seltenheit/Nachfrage sortieren
-    # ist die natuerliche Begleitung zu den seltenheit_/nachfrage_-Filtern -
-    # erst nach Rarity filtern, dann absteigend sortieren, um die Top-Stuecke
-    # zu sehen. Seltenheit_Fundort ergaenzt die globale Sicht um die Standort-
-    # Rarity (am Fundort selten vs. global selten - oft verschieden).
-    "Seltenheit_global_1_10", "Seltenheit_Fundort_1_10", "Nachfrage_1_10",
-    # Beste_Verwendung als Sortier-Achse fuer Verwendungs-Vorbereitung:
-    # gruppiert die Liste nach Empfehlung (Schmuck/Sammlung/Forschung/Industrie/
-    # Talisman/Dekoration) - vor Boersenbesuch oder Schmuck-Verkauf will man alle
-    # passenden Stuecke beisammen sehen. Spiegelt beste_verwendung_in/by_beste_
-    # verwendung/wert_pro_beste_verwendung auf die Sortier-Achse.
-    "Beste_Verwendung",
-    # Kristallsystem als Sortier-Achse fuer kristallographische Vorbereitung:
-    # gruppiert die Liste nach Symmetrietyp (kubisch/tetragonal/hexagonal/
-    # trigonal/orthorhombisch/monoklin/triklin/amorph). Vor Mikroskop-/
-    # Diffraktometer-Sitzungen will man alle gleich-symmetrischen Stuecke
-    # nebeneinander sehen. Spiegelt kristallsystem_in/by_kristallsystem/
-    # wert_pro_kristallsystem auf die Sortier-Achse.
-    "Kristallsystem",
-    # Glanz als Sortier-Achse fuer optische Vorbereitung (Foto-/Vitrinen-Setup):
-    # gruppiert die Liste nach Oberflaechen-Reflexion (glasig/wachsig/matt/
-    # metallisch/fettig/seidig/perlmutt) - vor Foto-Session will man alle
-    # glasigen Quarze und alle metallischen Pyrite beisammen haben, weil sie
-    # gleiches Licht-Setup brauchen (glasig: gerichtetes Streiflicht, metallisch:
-    # diffuser Schirm). Spiegelt glanz_in/by_glanz/wert_pro_glanz auf die
-    # Sortier-Achse.
-    "Glanz",
-    # Transparenz als Sortier-Achse fuer Foto-/Vitrinen-Vorbereitung (Licht-Gang
-    # vs. -Reflexion): gruppiert die Liste nach Lichtdurchlaessigkeit
-    # (durchsichtig/durchscheinend/opak) - komplementaer zu Glanz (Oberflaechen-
-    # Reflexion vs. Volumen-Lichtgang): durchsichtige Stuecke (Bergkristall)
-    # brauchen Backlight, opake (Pyrit/Sediment) Frontlight. Drei Enum-Werte,
-    # alphabetisch ergibt durchscheinend/durchsichtig/opak. Spiegelt
-    # transparenz_in/by_transparenz/wert_pro_transparenz auf die Sortier-Achse.
-    "Transparenz",
-    # Magnetismus als Sortier-Achse fuer Eisen-Sortier-Sitzungen am Magneten:
-    # gruppiert die Liste nach Reaktion (ja/schwach/nein) - vor einer Diagnostik-
-    # Runde mit dem Neodym-Magneten will man alle erwartet reagierenden Stuecke
-    # (Magnetit/Pyrrhotin: ja; Haematit/Ilmenit: schwach) beisammen testen, ohne
-    # zwischen Quarz-/Calcit-Stuecken hin- und herzuspringen. Drei Enum-Werte,
-    # alphabetisch ergibt ja/nein/schwach. Spiegelt magnetismus_in/by_magnetismus/
-    # wert_pro_magnetismus auf die Sortier-Achse.
-    "Magnetismus",
-    # Spaltbarkeit als Sortier-Achse fuer Praeparier-/Polier-Sitzungen: gruppiert
-    # die Liste nach Spaltflaechen-Klasse (vollkommen/gut/deutlich/undeutlich/
-    # keine) - vor einer Schnitt-/Polier-Session will man die gut spaltbaren
-    # Stuecke (Calcit/Fluorit/Glimmer) beisammen haben, weil sie ein anderes
-    # Werkzeug-Setup brauchen als zaehe quarz-/obsidian-aehnliche Stuecke ohne
-    # Spaltflaechen (Saege statt Hammer/Meissel). Fuenf Enum-Werte, alphabetisch
-    # ergibt deutlich/gut/keine/undeutlich/vollkommen. Spiegelt spaltbarkeit_in/
-    # by_spaltbarkeit/wert_pro_spaltbarkeit auf die Sortier-Achse.
-    "Spaltbarkeit",
-    # Bruch als Sortier-Achse fuer Bruchverhalten-Fotografie (Kantenlicht-
-    # Session) und Verletzungs-Risiko-Sortierung: gruppiert die Liste nach
-    # Bruchverhalten (muschelig/uneben/splittrig/faserig/erdig/glatt) -
-    # komplementaer zu Spaltbarkeit (Spaltflaechen): muschelig brechende
-    # Quarz-/Obsidian-Stuecke erzeugen scharfe Kanten, splittrige Stuecke noch
-    # mehr - die Sortier-Achse hilft beim Beisammen-Halten der Hand-Vorsichts-
-    # Klassen vor Polier-/Schneid-Sitzungen. Sechs Enum-Werte, alphabetisch
-    # ergibt erdig/faserig/glatt/muschelig/splittrig/uneben. Spiegelt bruch_in/
-    # by_bruch/wert_pro_bruch auf die Sortier-Achse.
-    "Bruch",
-    "erstellt_am", "geaendert_am",
-    # Berechnete Spalten: bilder (Foto-Pflege-Sortierung), gesamtwert_chf
-    # (Wert-Sortierung ueber alle Wert-Felder zusammen), aliase (Merge-Tiefe
-    # pro Kanon-Objekt), analysen (KI-Analyse-Tiefe pro Objekt). aliase spiegelt
-    # bilder auf die Provenienz-Achse: waehrend bilder die Foto-Pflege misst
-    # (wie viele Aufnahmen pro Stueck), misst aliase die Merge-Historie (wie
-    # viele historische Doppel-IDs sind auf dieses Kanon-Objekt zusammengefuehrt).
-    # analysen spiegelt bilder/aliase auf die KI-Analyse-Achse: wie viele
-    # KI-Laeufe wurden fuer dieses Stueck schon archiviert (Erst-Analyse, Re-
-    # Analyse mit besserer Foto-Lage, A/B-Vergleich verschiedener Modelle).
-    # Sortier-Achse fuer die KI-Pflege: "welche Objekte haben die tiefste KI-
-    # Historie?" zeigt die am intensivsten analysierten Stuecke - typisch die
-    # mineralogisch unsicheren Faelle, fuer die der Sammler mehrere Anfragen
-    # gestartet hat (oft mit Tilt-/UV-/Mikroskop-Nachschuessen). Spiegelt
-    # ki_analysen_total und objekte_mit_ki_analyse / quote_mit_ki_analyse_prozent
-    # in stats.py auf die Listen-Sortier-Sicht. Objekte ohne Analyse erhalten
-    # Zaehler 0 (COUNT-Subquery, kein NULL); die NULL-an-Ende-Konvention von
-    # _order_by_clause greift hier also nicht, alle Werte sind sortier-vergleichbar.
-    "bilder", "gesamtwert_chf", "aliase", "analysen",
-})
+SORTABLE_COLUMNS: frozenset[str] = frozenset(
+    {
+        "obj_id",
+        "Name",
+        "Mineral_Primaer",
+        "Varietaet",
+        "Gesteinsart",
+        "Kategorie",
+        # Gesteinsart als dritte mineralogische Sortier-Achse neben Mineral_Primaer
+        # (Familie) und Varietaet (Sub-Klassifizierung): gruppiert Listen petrologisch
+        # (Granit/Gneis/Basalt/Sandstein), waehrend Varietaet die mineralogische
+        # Sub-Achse abdeckt - oft komplementaer, weil ein Quarz-Stueck eine andere
+        # Gesteins-Einbettung hat als seine mineralogische Verwandtschaft (z.B.
+        # Pegmatit-Quarz vs. Hydrothermal-Quarz). Spiegelt has_gesteinsart/
+        # gesteinsart_in/wert_pro_gesteinsart auf die Sortier-Achse.
+        "Fundort",
+        "status",
+        "Confidence_Prozent",
+        "Funddatum",
+        "Gewicht_g",
+        # Physikalische Eigenschaften: sowohl untere (``_min``) als auch obere
+        # Bereichsgrenze (``_max``). Sammler-Reihenfolge "vom weichsten zum haertesten"
+        # arbeitet mit _min; "wer hat das robusteste/dichteste Maximum?" mit _max
+        # (z.B. fuer Polier-Auswahl per Mohs-Obergrenze). Mohs_Haerte_Mitte ist die
+        # Bereichs-Mittelpunkt-Achse als computed Column (spiegelt Volumen_mm3 auf
+        # die Mohs-Achse): waehrend min/max nur die untere/obere Bereichsgrenze
+        # zeigen (und bei Single-Point-Pflege wie "7" nur eines der beiden Felder
+        # gesetzt ist, was Mohs_Haerte_min-Sortierung um "7 max only"-Stuecke
+        # verschiebt), zeigt Mohs_Haerte_Mitte den typischen Wert pro Stueck
+        # ((min+max)/2 bei zweiseitigem Bereich, der eine Wert bei Single-Point
+        # via COALESCE) - die natuerliche Vitrinen-/Polier-Sortier-Frage "welche
+        # Stuecke sind typisch weich/hart?" ohne separate Auswahl der Grenzachse.
+        # Spiegelt die _mohs_durchschnitt/_mohs_median-Kollektions-Aggregation aus
+        # stats.py auf die Listen-Sortier-Sicht (dort AVG/Median ueber alle
+        # Mittelpunkte, hier der Mittelpunkt pro Objekt als Sortier-Achse).
+        "Mohs_Haerte_min",
+        "Mohs_Haerte_max",
+        "Mohs_Haerte_Mitte",
+        # Dichte_Mitte spiegelt Mohs_Haerte_Mitte auf die Massendichte-Achse:
+        # dieselbe COALESCE-Kette ueber die zweiseitigen Dichte-Grenzen und dieselben
+        # Single-Point-/Beide-NULL-Konventionen, damit die Kollektions-Aggregation
+        # aus stats.py (_dichte_durchschnitt / _dichte_median / _dichte_standard-
+        # abweichung, die alle auf demselben Objekt-Mittelpunkt-Ausdruck arbeiten)
+        # in der Listen-Sortier-Sicht identisch verfuegbar ist. Sortier-Frage
+        # "welche Stuecke sind typisch leicht/schwer (Bims/Opal vs. Pyrit/Galenit)?"
+        # ohne separate Auswahl der Bereichsgrenze.
+        "Dichte_min_gcm3",
+        "Dichte_max_gcm3",
+        "Dichte_Mitte",
+        # Geometrische Dimensionen fuer Vitrinen-/Schubladen-Auswahl: nach jeder
+        # Achse einzeln sortierbar. Volumen_mm3 (Produkt L*B*H) ist die kombinierte
+        # Groessen-Achse als computed Column (spiegelt bilder/aliase/analysen/
+        # gesamtwert_chf auf die Dimensions-Ebene): fuer die reine Vitrinen-Sortierung
+        # "welches Stueck ist mein groesstes/kleinstes?" ist der Produkt-Wert die
+        # natuerliche Antwort ohne dreifache Achsen-Vergleiche.
+        "Laenge_mm",
+        "Breite_mm",
+        "Hoehe_mm",
+        "Volumen_mm3",
+        # Wert_pro_Gewicht_chf_g als spezifische Marktwert-Dichte je Gramm
+        # (gesamtwert_chf / Gewicht_g) und Nutzwert-Ergaenzung zur bereits vorhandenen
+        # gesamtwert_chf-Sortier-Achse: waehrend gesamtwert_chf die absolute Wert-
+        # Summe pro Stueck beziffert (grosse schwere Stuecke stehen bei DESC oben,
+        # unabhaengig davon, ob der Wert aus Masse oder aus Rarity kommt), zeigt die
+        # spezifische Achse die "Wert-Dichte" - die Sammler-/Verkaeufer-Frage
+        # "welche Stuecke sind pro Gramm am wertvollsten?" (Diamant/Rubin/Smaragd
+        # in kleinen Karat-Portionen oben, faustgrosse Quarze/Calcite unten).
+        # Komplementaer zu den drei Wert-Sichten: absolute Summe (gesamtwert_chf),
+        # spezifische Massen-Dichte (dieses Feld) und spezifische Volumen-Dichte
+        # (Wert_pro_Volumen_chf_mm3, eigene Achse). Sortier-Frage "welches Stueck
+        # rentiert sich am meisten pro Gepaeck-Gramm bei Transport zur Boerse?" oder
+        # "welche Vitrinen-Plaetze traegt am meisten Versicherungswert pro Kilo?".
+        # NULL bei fehlender/Null-Masse (Gewicht_g IS NULL OR = 0) - die Division
+        # waere entweder undefined oder unendlich, spiegelt die NULL-an-Ende-Konvention.
+        "Wert_pro_Gewicht_chf_g",
+        # Wert_pro_Volumen_chf_mm3 als spezifische Marktwert-Dichte je mm3 Bounding-
+        # Box (gesamtwert_chf / (Laenge_mm * Breite_mm * Hoehe_mm)). Spiegelt
+        # Wert_pro_Gewicht_chf_g auf die Volumen-Achse: waehrend die Massen-Dichte
+        # die Frage "welche Stuecke rentieren sich pro Gramm?" beantwortet (kritisch
+        # fuer Transport/Kurier), beantwortet die Volumen-Dichte "welche Stuecke
+        # rentieren sich pro Vitrinen-/Schubladen-Platz?" (kritisch fuer knappen
+        # Aufbewahrungs-Raum - Rubin-/Diamant-Splitter oben, faustgrosse Quarze
+        # unten). Bereits im Sortier-Achsen-Kommentar oben als "eigene Achse"
+        # angekuendigt und fuellt die dritte Wert-Sicht neben absoluter Summe
+        # (gesamtwert_chf) und Massen-Dichte (Wert_pro_Gewicht_chf_g).
+        # Der Nenner ist die axis-aligned Bounding-Box aus dem Volumen_mm3-Ausdruck;
+        # NULL bei fehlender/Null-Vermessung (mindestens eine Dimension NULL oder
+        # Produkt = 0) - die Division waere entweder undefined oder unendlich,
+        # spiegelt die NULL-an-Ende-Konvention. Sammler-Reihenfolgen: Diamant-
+        # Karat (~50-500 CHF/mm3) > Rubin-/Smaragd-Splitter (~5-50 CHF/mm3) >
+        # Sammler-Bergkristall (~0.01-0.1 CHF/mm3) > faustgrosses Handstueck
+        # (~0.001 CHF/mm3).
+        "Wert_pro_Volumen_chf_mm3",
+        # Wert_CHF_Schmuck als individuelle Wert-Achse fuer schmuck-spezifische
+        # Vorbereitung: waehrend gesamtwert_chf die Summe aller CHF-Wertfelder
+        # zeigt (roh + poliert + Schmuck + Marktwert_Industrie + Wissenschaftlich)
+        # und damit die Gesamt-Positionierung eines Stuecks liefert, isoliert
+        # Wert_CHF_Schmuck den Schmuck-Verkaufs-Schaetzwert (Cabochon/Facette/
+        # Perle/Anhaenger). Sammler-Frage vor Schmuck-Vitrinen-/Boersen-Sitzung:
+        # "welche Stuecke haben die hoechste Schmuck-Bewertung isoliert?" - die
+        # Gesamtwert-Sortierung mischt hier Wissenschaftlich-Werte (Vitrinen-
+        # Meilenstein-Stuecke ohne Schmuck-Eignung, aber hoch bewertet als
+        # Forschungs-/Referenz-Belege) und Marktwert_Industrie-Werte (Baryt-/
+        # Bentonit-Massenwaren mit hohen Industrie-Preisen, aber ohne Schmuck-
+        # Relevanz), sodass die reine Schmuck-Top-Liste nur durch die isolierte
+        # Achse erreichbar ist. Ergaenzt beste_verwendung_in=["Schmuck"] (Enum-
+        # Verwendungs-Empfehlung als Filter) um die kontinuierliche Wert-Sortierung:
+        # der Filter selektiert die Schmuck-Kandidaten, die Sortierung ordnet sie
+        # nach Schmuck-Wert absteigend. NULL-Eintraege (nicht Schmuck-bewertet)
+        # fallen via _order_by_clause ans Listenende - konsistent zu den anderen
+        # Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
+        "Wert_CHF_Schmuck",
+        # Wissenschaftlicher_Wert_CHF als individuelle Wert-Achse fuer Forschungs-
+        # /Museums-Vorbereitung: spiegelt Wert_CHF_Schmuck auf die Wissenschafts-
+        # Achse. Waehrend gesamtwert_chf die Summe aller CHF-Wertfelder zeigt
+        # (roh + poliert + Schmuck + Marktwert_Industrie + Wissenschaftlich) und
+        # damit Schmuck-Verkaufs-Kandidaten (Cabochon-/Facetten-taugliche Stuecke
+        # mit hohen Wert_CHF_Schmuck-Werten) sowie Industrie-Massenware (Baryt-/
+        # Bentonit-Stuecke mit hohen Marktwert_Industrie-Preisen) in die Gesamt-
+        # Top-Liste mischt, isoliert Wissenschaftlicher_Wert_CHF den reinen
+        # Forschungs-/Museums-Wert (Holotypen, Typmaterial-Belege, Meilenstein-
+        # Funde einer Region, Referenzstuecke fuer Publikationen). Sammler-/
+        # Kurator-Frage vor Museumsleihgabe-Anfrage, Forschungs-/Konservierungs-
+        # Prioritaets-Entscheidung oder Erbschafts-Aufteilung nach wissenschaft-
+        # lichem Erbe: "welche Stuecke haben die hoechste Forschungs-Bewertung
+        # isoliert?" - die Gesamtwert-Sortierung mischt hier Schmuck-Werte
+        # (hochwertige geschliffene Stuecke ohne Forschungs-Relevanz) und
+        # Industrie-Werte (Massenware ohne Referenz-Charakter), sodass die reine
+        # Wissenschafts-Top-Liste nur durch die isolierte Achse erreichbar ist.
+        # Ergaenzt beste_verwendung_in=["Forschung"] (Enum-Verwendungs-Empfehlung
+        # als Filter) um die kontinuierliche Wert-Sortierung: der Filter selektiert
+        # die Forschungs-Kandidaten, die Sortierung ordnet sie nach Forschungs-
+        # Wert absteigend. NULL-Eintraege (nicht wissenschaftlich bewertet) fallen
+        # via _order_by_clause ans Listenende - konsistent zu Wert_CHF_Schmuck
+        # und den anderen Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
+        "Wissenschaftlicher_Wert_CHF",
+        # Marktwert_Industrie als individuelle Wert-Achse fuer industrielle Massenware-
+        # Vorbereitung: schliesst den Ring der drei isolierten Wert-Achsen ab
+        # (Wert_CHF_Schmuck fuer Schmuck-Verkaufs-, Wissenschaftlicher_Wert_CHF fuer
+        # Forschungs-/Museums-Vorbereitung, Marktwert_Industrie fuer Industrie-
+        # Verkaufs-Vorbereitung). Waehrend gesamtwert_chf die Summe aller CHF-
+        # Wertfelder zeigt (roh + poliert + Schmuck + Marktwert_Industrie +
+        # Wissenschaftlich) und damit Schmuck-Kandidaten (Cabochon-taugliche Stuecke
+        # mit hohen Wert_CHF_Schmuck-Werten) sowie wissenschaftliche Meilenstein-
+        # Belege (Holotypen mit hohen Wissenschaftlicher_Wert_CHF-Werten) in die
+        # Gesamt-Top-Liste mischt, isoliert Marktwert_Industrie den reinen
+        # Industrie-Marktwert (Baryt-/Bentonit-/Talk-/Feldspat-/Kies-Massenware,
+        # Rohstoffe fuer Baumaterial, Keramik, Fuellstoff, Chemikalien). Sammler-/
+        # Verkaeufer-Frage vor Industrie-Boersen-Sitzung, Grossmengen-Angebot an
+        # Rohstoff-Haendler oder Erbschafts-Aufteilung nach industrieller Verwertung:
+        # "welche Stuecke haben die hoechste Industrie-Bewertung isoliert?" - die
+        # Gesamtwert-Sortierung mischt hier Schmuck-Werte (hochwertige geschliffene
+        # Stuecke ohne Industrie-Relevanz) und Wissenschafts-Werte (Referenz-
+        # /Publikations-Belege), sodass die reine Industrie-Top-Liste nur durch die
+        # isolierte Achse erreichbar ist. Ergaenzt beste_verwendung_in=["Industrie"]
+        # (Enum-Verwendungs-Empfehlung als Filter) um die kontinuierliche Wert-
+        # Sortierung: der Filter selektiert die Industrie-Kandidaten, die Sortierung
+        # ordnet sie nach Industrie-Wert absteigend. NULL-Eintraege (nicht industriell
+        # bewertet) fallen via _order_by_clause ans Listenende - konsistent zu
+        # Wert_CHF_Schmuck / Wissenschaftlicher_Wert_CHF und den anderen Einzelfeld-
+        # Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
+        "Marktwert_Industrie",
+        # Wert_CHF_roh als individuelle Wert-Achse fuer die Roh-Bewertung: ergaenzt
+        # die drei bereits isolierten Verwendungs-Wert-Achsen (Schmuck / Wissenschaft
+        # / Industrie) um die Prozess-Achse "Roh-Zustand vor Bearbeitung". Waehrend
+        # gesamtwert_chf die Summe aller CHF-Wertfelder ordnet (roh + poliert +
+        # Schmuck + Marktwert_Industrie + Wissenschaftlich) und damit hoch-veredelte
+        # Stuecke (mit hohen poliert/Schmuck-Werten) sowie Wissenschafts-Belege in die
+        # Top-Liste mischt, isoliert sort_by='Wert_CHF_roh' den reinen Roh-Wert vor
+        # jeglicher Praeparation (grober Rohstein, unbearbeiteter Kristall, Feld-
+        # gefundener Klumpen). Sammler-Frage vor Verkauf an einen Steinschleifer/
+        # Handwerker, vor Auswahl fuer die Schleif-Session ("welche Roh-Stuecke sind
+        # als Grundmaterial am wertvollsten?") oder vor Vergleich Roh-vs.-Poliert
+        # zur Rentabilitaets-Einschaetzung ("lohnt sich das Polieren dieses Stuecks
+        # ueberhaupt?" - der Roh-Wert ist die Basis, der Delta zu Wert_CHF_poliert
+        # die Wertschoepfung durch Bearbeitung). NULL-Eintraege (kein Roh-Wert
+        # dokumentiert, z.B. bei Stuecken die nur poliert erworben wurden) fallen via
+        # _order_by_clause ans Listenende - konsistent zu Wert_CHF_Schmuck /
+        # Wissenschaftlicher_Wert_CHF / Marktwert_Industrie und den anderen
+        # Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc.).
+        "Wert_CHF_roh",
+        # Wert_CHF_poliert als individuelle Wert-Achse fuer die Poliert-Bewertung:
+        # spiegelt Wert_CHF_roh auf die "nach Bearbeitung"-Seite. Waehrend
+        # Wert_CHF_roh den Grundmaterial-Wert (grober Rohstein, unbearbeiteter
+        # Kristall) beziffert, zeigt Wert_CHF_poliert die Wert-Steigerung nach
+        # Schleif-/Polier-Session (glaenzende Cabochon-Vorstufe, kalibrierter
+        # Trommel-Stein, tumbler-fertige Formen). Sammler-Frage vor Verkauf an einen
+        # Schmuck-Endkunden oder Deko-Boerse ("welche polierten Stuecke haben die
+        # hoechste Bewertung?"), vor Vergleich Roh-vs.-Poliert zur Rentabilitaets-
+        # Einschaetzung (der Wert-Delta zwischen den beiden Achsen zeigt die
+        # Wertschoepfung durch die Bearbeitung), oder vor Auswahl fuer die
+        # Foto-Session (polierte Stuecke brauchen anderes Licht-Setup als Roh-Stuecke).
+        # NULL-Eintraege (nicht poliert oder kein Poliert-Wert dokumentiert) fallen
+        # via _order_by_clause ans Listenende - konsistent zu Wert_CHF_roh / Schmuck
+        # / Wissenschaft / Industrie.
+        "Wert_CHF_poliert",
+        # Wert_USD_Talisman als individuelle Wert-Achse fuer die Talisman-/Esoterik-
+        # Marktbewertung: schliesst den Ring der sechs Einzelwert-Achsen aus dem
+        # Feldwoerterbuch ab (roh, poliert, Schmuck, Marktwert_Industrie,
+        # Wissenschaftlich, Talisman). Als einziges USD-denominiertes Wertfeld ist
+        # Wert_USD_Talisman bewusst nicht Bestandteil der WERT_FELDER-Summe in
+        # stats.py (die gesamtwert_chf ausschliesslich als CHF-Aggregat bildet) und
+        # damit ueber die Summen-Sortierung nie sichtbar - der Talisman-Markt folgt
+        # US-basierten Healing-Stone-/Metaphysical-Konventionen mit eigener
+        # Preis-Skala (Etsy-/eBay-Notierungen, US-Steinmesse-Preise), die nicht
+        # ohne Wechselkurs-Umrechnung in die CHF-Summe einfliessen kann. Der
+        # Sammler-/Verkaeufer will sie trotzdem isoliert sortieren koennen - vor
+        # US-Talisman-Boerse, vor Etsy-/eBay-Angebot mit USD-Preis, vor Bewertung
+        # eines Chakra-/Kristall-Sets fuer den US-Wellness-Markt. Sammler-Frage
+        # "welche Stuecke haben die hoechste Talisman-Bewertung isoliert?"
+        # beantwortet die neue Achse direkt statt via post-hoc Filterung der (fuer
+        # Talisman irrelevanten) CHF-Summen-Sortierung. Ergaenzt beste_verwendung_in=
+        # ["Talisman"] (Enum-Verwendungs-Empfehlung als Filter) um die kontinuierliche
+        # Wert-Sortierung: der Filter selektiert die Talisman-Kandidaten, die neue
+        # Sortier-Achse ordnet sie nach USD-Wert absteigend. NULL-Eintraege (nicht
+        # Talisman-bewertete Stuecke, z.B. mineralogisch-wissenschaftliche Belege
+        # ohne Metaphysical-Markt-Relevanz) fallen via _order_by_clause ans Listen-
+        # ende - konsistent zu den anderen fuenf Einzelwert-Achsen und den weiteren
+        # Einzelfeld-Sortier-Achsen (Gewicht_g, Mohs_Haerte_min etc., die alle die
+        # NULL-an-Ende-Konvention teilen). Komplettiert damit die sechs Einzelwert-
+        # Achsen aus dem Feldwoerterbuch als eigenstaendige Sortier-Achsen neben
+        # der Summen-Achse gesamtwert_chf: der Sammler kann jetzt jede Wert-Dimension
+        # isoliert oder als CHF-Summe sortieren, ohne dass eine dominante Achse die
+        # anderen verdeckt.
+        "Wert_USD_Talisman",
+        # 1..10-Skalen aus dem Feldwoerterbuch: nach Seltenheit/Nachfrage sortieren
+        # ist die natuerliche Begleitung zu den seltenheit_/nachfrage_-Filtern -
+        # erst nach Rarity filtern, dann absteigend sortieren, um die Top-Stuecke
+        # zu sehen. Seltenheit_Fundort ergaenzt die globale Sicht um die Standort-
+        # Rarity (am Fundort selten vs. global selten - oft verschieden).
+        "Seltenheit_global_1_10",
+        "Seltenheit_Fundort_1_10",
+        "Nachfrage_1_10",
+        # Beste_Verwendung als Sortier-Achse fuer Verwendungs-Vorbereitung:
+        # gruppiert die Liste nach Empfehlung (Schmuck/Sammlung/Forschung/Industrie/
+        # Talisman/Dekoration) - vor Boersenbesuch oder Schmuck-Verkauf will man alle
+        # passenden Stuecke beisammen sehen. Spiegelt beste_verwendung_in/by_beste_
+        # verwendung/wert_pro_beste_verwendung auf die Sortier-Achse.
+        "Beste_Verwendung",
+        # Kristallsystem als Sortier-Achse fuer kristallographische Vorbereitung:
+        # gruppiert die Liste nach Symmetrietyp (kubisch/tetragonal/hexagonal/
+        # trigonal/orthorhombisch/monoklin/triklin/amorph). Vor Mikroskop-/
+        # Diffraktometer-Sitzungen will man alle gleich-symmetrischen Stuecke
+        # nebeneinander sehen. Spiegelt kristallsystem_in/by_kristallsystem/
+        # wert_pro_kristallsystem auf die Sortier-Achse.
+        "Kristallsystem",
+        # Glanz als Sortier-Achse fuer optische Vorbereitung (Foto-/Vitrinen-Setup):
+        # gruppiert die Liste nach Oberflaechen-Reflexion (glasig/wachsig/matt/
+        # metallisch/fettig/seidig/perlmutt) - vor Foto-Session will man alle
+        # glasigen Quarze und alle metallischen Pyrite beisammen haben, weil sie
+        # gleiches Licht-Setup brauchen (glasig: gerichtetes Streiflicht, metallisch:
+        # diffuser Schirm). Spiegelt glanz_in/by_glanz/wert_pro_glanz auf die
+        # Sortier-Achse.
+        "Glanz",
+        # Transparenz als Sortier-Achse fuer Foto-/Vitrinen-Vorbereitung (Licht-Gang
+        # vs. -Reflexion): gruppiert die Liste nach Lichtdurchlaessigkeit
+        # (durchsichtig/durchscheinend/opak) - komplementaer zu Glanz (Oberflaechen-
+        # Reflexion vs. Volumen-Lichtgang): durchsichtige Stuecke (Bergkristall)
+        # brauchen Backlight, opake (Pyrit/Sediment) Frontlight. Drei Enum-Werte,
+        # alphabetisch ergibt durchscheinend/durchsichtig/opak. Spiegelt
+        # transparenz_in/by_transparenz/wert_pro_transparenz auf die Sortier-Achse.
+        "Transparenz",
+        # Magnetismus als Sortier-Achse fuer Eisen-Sortier-Sitzungen am Magneten:
+        # gruppiert die Liste nach Reaktion (ja/schwach/nein) - vor einer Diagnostik-
+        # Runde mit dem Neodym-Magneten will man alle erwartet reagierenden Stuecke
+        # (Magnetit/Pyrrhotin: ja; Haematit/Ilmenit: schwach) beisammen testen, ohne
+        # zwischen Quarz-/Calcit-Stuecken hin- und herzuspringen. Drei Enum-Werte,
+        # alphabetisch ergibt ja/nein/schwach. Spiegelt magnetismus_in/by_magnetismus/
+        # wert_pro_magnetismus auf die Sortier-Achse.
+        "Magnetismus",
+        # Spaltbarkeit als Sortier-Achse fuer Praeparier-/Polier-Sitzungen: gruppiert
+        # die Liste nach Spaltflaechen-Klasse (vollkommen/gut/deutlich/undeutlich/
+        # keine) - vor einer Schnitt-/Polier-Session will man die gut spaltbaren
+        # Stuecke (Calcit/Fluorit/Glimmer) beisammen haben, weil sie ein anderes
+        # Werkzeug-Setup brauchen als zaehe quarz-/obsidian-aehnliche Stuecke ohne
+        # Spaltflaechen (Saege statt Hammer/Meissel). Fuenf Enum-Werte, alphabetisch
+        # ergibt deutlich/gut/keine/undeutlich/vollkommen. Spiegelt spaltbarkeit_in/
+        # by_spaltbarkeit/wert_pro_spaltbarkeit auf die Sortier-Achse.
+        "Spaltbarkeit",
+        # Bruch als Sortier-Achse fuer Bruchverhalten-Fotografie (Kantenlicht-
+        # Session) und Verletzungs-Risiko-Sortierung: gruppiert die Liste nach
+        # Bruchverhalten (muschelig/uneben/splittrig/faserig/erdig/glatt) -
+        # komplementaer zu Spaltbarkeit (Spaltflaechen): muschelig brechende
+        # Quarz-/Obsidian-Stuecke erzeugen scharfe Kanten, splittrige Stuecke noch
+        # mehr - die Sortier-Achse hilft beim Beisammen-Halten der Hand-Vorsichts-
+        # Klassen vor Polier-/Schneid-Sitzungen. Sechs Enum-Werte, alphabetisch
+        # ergibt erdig/faserig/glatt/muschelig/splittrig/uneben. Spiegelt bruch_in/
+        # by_bruch/wert_pro_bruch auf die Sortier-Achse.
+        "Bruch",
+        "erstellt_am",
+        "geaendert_am",
+        # Berechnete Spalten: bilder (Foto-Pflege-Sortierung), gesamtwert_chf
+        # (Wert-Sortierung ueber alle Wert-Felder zusammen), aliase (Merge-Tiefe
+        # pro Kanon-Objekt), analysen (KI-Analyse-Tiefe pro Objekt). aliase spiegelt
+        # bilder auf die Provenienz-Achse: waehrend bilder die Foto-Pflege misst
+        # (wie viele Aufnahmen pro Stueck), misst aliase die Merge-Historie (wie
+        # viele historische Doppel-IDs sind auf dieses Kanon-Objekt zusammengefuehrt).
+        # analysen spiegelt bilder/aliase auf die KI-Analyse-Achse: wie viele
+        # KI-Laeufe wurden fuer dieses Stueck schon archiviert (Erst-Analyse, Re-
+        # Analyse mit besserer Foto-Lage, A/B-Vergleich verschiedener Modelle).
+        # Sortier-Achse fuer die KI-Pflege: "welche Objekte haben die tiefste KI-
+        # Historie?" zeigt die am intensivsten analysierten Stuecke - typisch die
+        # mineralogisch unsicheren Faelle, fuer die der Sammler mehrere Anfragen
+        # gestartet hat (oft mit Tilt-/UV-/Mikroskop-Nachschuessen). Spiegelt
+        # ki_analysen_total und objekte_mit_ki_analyse / quote_mit_ki_analyse_prozent
+        # in stats.py auf die Listen-Sortier-Sicht. Objekte ohne Analyse erhalten
+        # Zaehler 0 (COUNT-Subquery, kein NULL); die NULL-an-Ende-Konvention von
+        # _order_by_clause greift hier also nicht, alle Werte sind sortier-vergleichbar.
+        "bilder",
+        "gesamtwert_chf",
+        "aliase",
+        "analysen",
+    }
+)
 
 # Berechnete Aliase im SELECT (kein o.-Prefix beim ORDER BY).
 # Volumen_mm3 unterscheidet sich von den COUNT-basierten Alias-Zaehlern (bilder/
@@ -375,9 +399,18 @@ SORTABLE_COLUMNS: frozenset[str] = frozenset({
 # Achse auf demselben Objekt-Ausdruck ruhen (kein Drift zwischen Statistik-
 # Definition und Sortier-Definition).
 _COMPUTED_COLUMNS: frozenset[str] = frozenset(
-    {"bilder", "gesamtwert_chf", "aliase", "analysen", "Volumen_mm3",
-     "Mohs_Haerte_Mitte", "Dichte_Mitte", "Wert_pro_Gewicht_chf_g",
-     "Wert_pro_Volumen_chf_mm3"})
+    {
+        "bilder",
+        "gesamtwert_chf",
+        "aliase",
+        "analysen",
+        "Volumen_mm3",
+        "Mohs_Haerte_Mitte",
+        "Dichte_Mitte",
+        "Wert_pro_Gewicht_chf_g",
+        "Wert_pro_Volumen_chf_mm3",
+    }
+)
 
 
 def _now() -> str:
@@ -409,9 +442,13 @@ def _append_has_text_filter(where: list[str], value: bool | None, column: str) -
         where.append(f"(o.{column} IS NULL OR TRIM(o.{column}) = '')")
 
 
-def _append_has_related_filter(where: list[str], value: bool | None,
-                               table: str, fk_column: str,
-                               extra_where: str = "") -> None:
+def _append_has_related_filter(
+    where: list[str],
+    value: bool | None,
+    table: str,
+    fk_column: str,
+    extra_where: str = "",
+) -> None:
     """tri-state Filter: existiert mind. ein verknuepfter Eintrag in ``table``?
 
     Konsolidiert die has_bilder/has_ki_analyse/has_alias/has_ki_analyse_uebernommen-
@@ -426,14 +463,19 @@ def _append_has_related_filter(where: list[str], value: bool | None,
     if value is None:
         return
     extra = f" AND {extra_where}" if extra_where else ""
-    inner = (f"SELECT 1 FROM {table} r WHERE r.{fk_column} = o.obj_id{extra}")
+    inner = f"SELECT 1 FROM {table} r WHERE r.{fk_column} = o.obj_id{extra}"
     keyword = "EXISTS" if value else "NOT EXISTS"
     where.append(f"{keyword} ({inner})")
 
 
-def _append_scale_1_10_filter(where: list[str], params: list,
-                              name: str, column: str,
-                              val_min: int | None, val_max: int | None) -> None:
+def _append_scale_1_10_filter(
+    where: list[str],
+    params: list,
+    name: str,
+    column: str,
+    val_min: int | None,
+    val_max: int | None,
+) -> None:
     """Haengt einen ``>=/<=``-Range-Filter auf eine 1..10-Skala an where/params.
 
     Spiegelt die drei Filterpaare ``seltenheit_global_min/max``,
@@ -452,10 +494,14 @@ def _append_scale_1_10_filter(where: list[str], params: list,
         params.append(b)
 
 
-def _append_enum_in_filter(where: list[str], params: list,
-                           value: list[str] | tuple[str, ...] | None,
-                           column: str, label: str,
-                           valid_values: frozenset[str]) -> None:
+def _append_enum_in_filter(
+    where: list[str],
+    params: list,
+    value: list[str] | tuple[str, ...] | None,
+    column: str,
+    label: str,
+    valid_values: frozenset[str],
+) -> None:
     """Haengt einen ``IN``-Mengenfilter auf eine Enum-Spalte an where/params.
 
     Konsolidiert die status_in/kategorie_in/kristallsystem_in/beste_verwendung_in/
@@ -473,8 +519,8 @@ def _append_enum_in_filter(where: list[str], params: list,
     invalid = [v for v in items if v not in valid_values]
     if invalid:
         raise ValueError(
-            f"Unbekannte {label}-Werte: {invalid} "
-            f"(erwartet aus {sorted(valid_values)})")
+            f"Unbekannte {label}-Werte: {invalid} (erwartet aus {sorted(valid_values)})"
+        )
     if items:
         placeholders = ", ".join("?" * len(items))
         where.append(f"o.{column} IN ({placeholders})")
@@ -490,169 +536,176 @@ def _order_by_clause(sort_by: str | None, sort_desc: bool) -> str:
     # Berechnete Aliase (z.B. 'bilder', 'gesamtwert_chf') stehen ohne o.-Prefix.
     prefix = "" if sort_by in _COMPUTED_COLUMNS else "o."
     # NULLs hinten + stabile Zweitsortierung nach ID
-    return (f" ORDER BY ({prefix}{sort_by} IS NULL), "
-            f"{prefix}{sort_by} {direction}, o.obj_id")
+    return (
+        f" ORDER BY ({prefix}{sort_by} IS NULL), "
+        f"{prefix}{sort_by} {direction}, o.obj_id"
+    )
 
 
 class ObjectRepo:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
 
-    def list_objects(self, search: str = "", status: str = "",
-                     status_in: list[str] | tuple[str, ...] | None = None,
-                     mineral: str = "",
-                     mineral_in: list[str] | tuple[str, ...] | None = None,
-                     kategorie: str = "",
-                     kategorie_in: list[str] | tuple[str, ...] | None = None,
-                     only_images: bool = False,
-                     has_bilder: bool | None = None,
-                     bilder_min: int | None = None,
-                     bilder_max: int | None = None,
-                     has_image_kategorie: str = "",
-                     missing_image_kategorie: str = "",
-                     min_confidence: int | None = None,
-                     max_confidence: int | None = None,
-                     has_confidence: bool | None = None,
-                     has_funddatum: bool | None = None,
-                     has_kategorie: bool | None = None,
-                     has_mineral: bool | None = None,
-                     has_varietaet: bool | None = None,
-                     has_gesteinsart: bool | None = None,
-                     has_notizen: bool | None = None,
-                     has_pruefempfehlungen: bool | None = None,
-                     has_gewicht: bool | None = None,
-                     has_wert: bool | None = None,
-                     has_uv_reaktion: bool | None = None,
-                     has_strichfarbe: bool | None = None,
-                     has_hcl_reaktion: bool | None = None,
-                     has_reaktionshinweis: bool | None = None,
-                     has_farbe: bool | None = None,
-                     has_kristallsystem: bool | None = None,
-                     has_glanz: bool | None = None,
-                     has_transparenz: bool | None = None,
-                     has_beste_verwendung: bool | None = None,
-                     has_bruch: bool | None = None,
-                     has_spaltbarkeit: bool | None = None,
-                     has_magnetismus: bool | None = None,
-                     has_fundort: bool | None = None,
-                     has_mohs: bool | None = None,
-                     has_dichte: bool | None = None,
-                     has_dimensionen: bool | None = None,
-                     has_ki_analyse: bool | None = None,
-                     analysen_min: int | None = None,
-                     analysen_max: int | None = None,
-                     has_ki_analyse_uebernommen: bool | None = None,
-                     has_alias: bool | None = None,
-                     aliase_min: int | None = None,
-                     aliase_max: int | None = None,
-                     funddatum_jahr_min: int | None = None,
-                     funddatum_jahr_max: int | None = None,
-                     funddatum_jahr_in: list[int] | tuple[int, ...] | None = None,
-                     funddatum_jahrzehnt_in: list[int] | tuple[int, ...] | None = None,
-                     funddatum_monat: int | None = None,
-                     funddatum_monat_in: list[int] | tuple[int, ...] | None = None,
-                     funddatum_quartal_in: list[int] | tuple[int, ...] | None = None,
-                     funddatum_halbjahr_in: list[int] | tuple[int, ...] | None = None,
-                     funddatum_min: str | None = None,
-                     funddatum_max: str | None = None,
-                     funddatum_wochentag_in: list[int] | tuple[int, ...] | None = None,
-                     erstellt_am_jahr_min: int | None = None,
-                     erstellt_am_jahr_max: int | None = None,
-                     erstellt_am_jahr_in: list[int] | tuple[int, ...] | None = None,
-                     erstellt_am_jahrzehnt_in: list[int] | tuple[int, ...] | None = None,
-                     erstellt_am_monat: int | None = None,
-                     erstellt_am_monat_in: list[int] | tuple[int, ...] | None = None,
-                     erstellt_am_quartal_in: list[int] | tuple[int, ...] | None = None,
-                     erstellt_am_halbjahr_in: list[int] | tuple[int, ...] | None = None,
-                     erstellt_am_min: str | None = None,
-                     erstellt_am_max: str | None = None,
-                     erstellt_am_wochentag_in: list[int] | tuple[int, ...] | None = None,
-                     geaendert_am_jahr_min: int | None = None,
-                     geaendert_am_jahr_max: int | None = None,
-                     geaendert_am_jahr_in: list[int] | tuple[int, ...] | None = None,
-                     geaendert_am_jahrzehnt_in: list[int] | tuple[int, ...] | None = None,
-                     geaendert_am_monat: int | None = None,
-                     geaendert_am_monat_in: list[int] | tuple[int, ...] | None = None,
-                     geaendert_am_quartal_in: list[int] | tuple[int, ...] | None = None,
-                     geaendert_am_halbjahr_in: list[int] | tuple[int, ...] | None = None,
-                     geaendert_am_min: str | None = None,
-                     geaendert_am_max: str | None = None,
-                     geaendert_am_wochentag_in: list[int] | tuple[int, ...] | None = None,
-                     fundort: str = "",
-                     fundort_in: list[str] | tuple[str, ...] | None = None,
-                     fundort_contains: str = "",
-                     mineral_contains: str = "",
-                     name_contains: str = "",
-                     notizen_contains: str = "",
-                     pruefempfehlungen_contains: str = "",
-                     farbe_contains: str = "",
-                     strichfarbe_contains: str = "",
-                     hcl_reaktion_contains: str = "",
-                     uv_365nm_contains: str = "",
-                     uv_254nm_contains: str = "",
-                     reaktionshinweis_contains: str = "",
-                     wert_min: float | None = None,
-                     wert_max: float | None = None,
-                     wert_chf_schmuck_min: float | None = None,
-                     wert_chf_schmuck_max: float | None = None,
-                     wissenschaftlicher_wert_min: float | None = None,
-                     wissenschaftlicher_wert_max: float | None = None,
-                     marktwert_industrie_min: float | None = None,
-                     marktwert_industrie_max: float | None = None,
-                     wert_usd_talisman_min: float | None = None,
-                     wert_usd_talisman_max: float | None = None,
-                     wert_chf_roh_min: float | None = None,
-                     wert_chf_roh_max: float | None = None,
-                     wert_chf_poliert_min: float | None = None,
-                     wert_chf_poliert_max: float | None = None,
-                     wert_pro_gewicht_min: float | None = None,
-                     wert_pro_gewicht_max: float | None = None,
-                     wert_pro_volumen_min: float | None = None,
-                     wert_pro_volumen_max: float | None = None,
-                     gewicht_min: float | None = None,
-                     gewicht_max: float | None = None,
-                     laenge_min: float | None = None,
-                     laenge_max: float | None = None,
-                     breite_min: float | None = None,
-                     breite_max: float | None = None,
-                     hoehe_min: float | None = None,
-                     hoehe_max: float | None = None,
-                     volumen_min: float | None = None,
-                     volumen_max: float | None = None,
-                     mohs_min: float | None = None,
-                     mohs_max: float | None = None,
-                     mohs_mitte_min: float | None = None,
-                     mohs_mitte_max: float | None = None,
-                     dichte_min: float | None = None,
-                     dichte_max: float | None = None,
-                     dichte_mitte_min: float | None = None,
-                     dichte_mitte_max: float | None = None,
-                     seltenheit_global_min: int | None = None,
-                     seltenheit_global_max: int | None = None,
-                     seltenheit_fundort_min: int | None = None,
-                     seltenheit_fundort_max: int | None = None,
-                     nachfrage_min: int | None = None,
-                     nachfrage_max: int | None = None,
-                     kristallsystem: str = "",
-                     kristallsystem_in: list[str] | tuple[str, ...] | None = None,
-                     beste_verwendung: str = "",
-                     beste_verwendung_in: list[str] | tuple[str, ...] | None = None,
-                     glanz: str = "",
-                     glanz_in: list[str] | tuple[str, ...] | None = None,
-                     transparenz: str = "",
-                     transparenz_in: list[str] | tuple[str, ...] | None = None,
-                     magnetismus_in: list[str] | tuple[str, ...] | None = None,
-                     spaltbarkeit_in: list[str] | tuple[str, ...] | None = None,
-                     bruch_in: list[str] | tuple[str, ...] | None = None,
-                     varietaet: str = "",
-                     varietaet_in: list[str] | tuple[str, ...] | None = None,
-                     varietaet_contains: str = "",
-                     gesteinsart: str = "",
-                     gesteinsart_in: list[str] | tuple[str, ...] | None = None,
-                     gesteinsart_contains: str = "",
-                     sort_by: str | None = None,
-                     sort_desc: bool = False) -> list[sqlite3.Row]:
+    def list_objects(
+        self,
+        search: str = "",
+        status: str = "",
+        status_in: list[str] | tuple[str, ...] | None = None,
+        mineral: str = "",
+        mineral_in: list[str] | tuple[str, ...] | None = None,
+        kategorie: str = "",
+        kategorie_in: list[str] | tuple[str, ...] | None = None,
+        only_images: bool = False,
+        has_bilder: bool | None = None,
+        bilder_min: int | None = None,
+        bilder_max: int | None = None,
+        has_image_kategorie: str = "",
+        missing_image_kategorie: str = "",
+        min_confidence: int | None = None,
+        max_confidence: int | None = None,
+        has_confidence: bool | None = None,
+        has_funddatum: bool | None = None,
+        has_kategorie: bool | None = None,
+        has_mineral: bool | None = None,
+        has_varietaet: bool | None = None,
+        has_gesteinsart: bool | None = None,
+        has_notizen: bool | None = None,
+        has_pruefempfehlungen: bool | None = None,
+        has_gewicht: bool | None = None,
+        has_wert: bool | None = None,
+        has_uv_reaktion: bool | None = None,
+        has_strichfarbe: bool | None = None,
+        has_hcl_reaktion: bool | None = None,
+        has_reaktionshinweis: bool | None = None,
+        has_farbe: bool | None = None,
+        has_kristallsystem: bool | None = None,
+        has_glanz: bool | None = None,
+        has_transparenz: bool | None = None,
+        has_beste_verwendung: bool | None = None,
+        has_bruch: bool | None = None,
+        has_spaltbarkeit: bool | None = None,
+        has_magnetismus: bool | None = None,
+        has_fundort: bool | None = None,
+        has_mohs: bool | None = None,
+        has_dichte: bool | None = None,
+        has_dimensionen: bool | None = None,
+        has_ki_analyse: bool | None = None,
+        analysen_min: int | None = None,
+        analysen_max: int | None = None,
+        has_ki_analyse_uebernommen: bool | None = None,
+        has_alias: bool | None = None,
+        aliase_min: int | None = None,
+        aliase_max: int | None = None,
+        funddatum_jahr_min: int | None = None,
+        funddatum_jahr_max: int | None = None,
+        funddatum_jahr_in: list[int] | tuple[int, ...] | None = None,
+        funddatum_jahrzehnt_in: list[int] | tuple[int, ...] | None = None,
+        funddatum_monat: int | None = None,
+        funddatum_monat_in: list[int] | tuple[int, ...] | None = None,
+        funddatum_quartal_in: list[int] | tuple[int, ...] | None = None,
+        funddatum_halbjahr_in: list[int] | tuple[int, ...] | None = None,
+        funddatum_min: str | None = None,
+        funddatum_max: str | None = None,
+        funddatum_wochentag_in: list[int] | tuple[int, ...] | None = None,
+        erstellt_am_jahr_min: int | None = None,
+        erstellt_am_jahr_max: int | None = None,
+        erstellt_am_jahr_in: list[int] | tuple[int, ...] | None = None,
+        erstellt_am_jahrzehnt_in: list[int] | tuple[int, ...] | None = None,
+        erstellt_am_monat: int | None = None,
+        erstellt_am_monat_in: list[int] | tuple[int, ...] | None = None,
+        erstellt_am_quartal_in: list[int] | tuple[int, ...] | None = None,
+        erstellt_am_halbjahr_in: list[int] | tuple[int, ...] | None = None,
+        erstellt_am_min: str | None = None,
+        erstellt_am_max: str | None = None,
+        erstellt_am_wochentag_in: list[int] | tuple[int, ...] | None = None,
+        geaendert_am_jahr_min: int | None = None,
+        geaendert_am_jahr_max: int | None = None,
+        geaendert_am_jahr_in: list[int] | tuple[int, ...] | None = None,
+        geaendert_am_jahrzehnt_in: list[int] | tuple[int, ...] | None = None,
+        geaendert_am_monat: int | None = None,
+        geaendert_am_monat_in: list[int] | tuple[int, ...] | None = None,
+        geaendert_am_quartal_in: list[int] | tuple[int, ...] | None = None,
+        geaendert_am_halbjahr_in: list[int] | tuple[int, ...] | None = None,
+        geaendert_am_min: str | None = None,
+        geaendert_am_max: str | None = None,
+        geaendert_am_wochentag_in: list[int] | tuple[int, ...] | None = None,
+        fundort: str = "",
+        fundort_in: list[str] | tuple[str, ...] | None = None,
+        fundort_contains: str = "",
+        mineral_contains: str = "",
+        name_contains: str = "",
+        notizen_contains: str = "",
+        pruefempfehlungen_contains: str = "",
+        farbe_contains: str = "",
+        strichfarbe_contains: str = "",
+        hcl_reaktion_contains: str = "",
+        uv_365nm_contains: str = "",
+        uv_254nm_contains: str = "",
+        reaktionshinweis_contains: str = "",
+        wert_min: float | None = None,
+        wert_max: float | None = None,
+        wert_chf_schmuck_min: float | None = None,
+        wert_chf_schmuck_max: float | None = None,
+        wissenschaftlicher_wert_min: float | None = None,
+        wissenschaftlicher_wert_max: float | None = None,
+        marktwert_industrie_min: float | None = None,
+        marktwert_industrie_max: float | None = None,
+        wert_usd_talisman_min: float | None = None,
+        wert_usd_talisman_max: float | None = None,
+        wert_chf_roh_min: float | None = None,
+        wert_chf_roh_max: float | None = None,
+        wert_chf_poliert_min: float | None = None,
+        wert_chf_poliert_max: float | None = None,
+        wert_pro_gewicht_min: float | None = None,
+        wert_pro_gewicht_max: float | None = None,
+        wert_pro_volumen_min: float | None = None,
+        wert_pro_volumen_max: float | None = None,
+        gewicht_min: float | None = None,
+        gewicht_max: float | None = None,
+        laenge_min: float | None = None,
+        laenge_max: float | None = None,
+        breite_min: float | None = None,
+        breite_max: float | None = None,
+        hoehe_min: float | None = None,
+        hoehe_max: float | None = None,
+        volumen_min: float | None = None,
+        volumen_max: float | None = None,
+        mohs_min: float | None = None,
+        mohs_max: float | None = None,
+        mohs_mitte_min: float | None = None,
+        mohs_mitte_max: float | None = None,
+        dichte_min: float | None = None,
+        dichte_max: float | None = None,
+        dichte_mitte_min: float | None = None,
+        dichte_mitte_max: float | None = None,
+        seltenheit_global_min: int | None = None,
+        seltenheit_global_max: int | None = None,
+        seltenheit_fundort_min: int | None = None,
+        seltenheit_fundort_max: int | None = None,
+        nachfrage_min: int | None = None,
+        nachfrage_max: int | None = None,
+        kristallsystem: str = "",
+        kristallsystem_in: list[str] | tuple[str, ...] | None = None,
+        beste_verwendung: str = "",
+        beste_verwendung_in: list[str] | tuple[str, ...] | None = None,
+        glanz: str = "",
+        glanz_in: list[str] | tuple[str, ...] | None = None,
+        transparenz: str = "",
+        transparenz_in: list[str] | tuple[str, ...] | None = None,
+        magnetismus_in: list[str] | tuple[str, ...] | None = None,
+        spaltbarkeit_in: list[str] | tuple[str, ...] | None = None,
+        bruch_in: list[str] | tuple[str, ...] | None = None,
+        varietaet: str = "",
+        varietaet_in: list[str] | tuple[str, ...] | None = None,
+        varietaet_contains: str = "",
+        gesteinsart: str = "",
+        gesteinsart_in: list[str] | tuple[str, ...] | None = None,
+        gesteinsart_contains: str = "",
+        sort_by: str | None = None,
+        sort_desc: bool = False,
+    ) -> list[sqlite3.Row]:
         from stonebook.db.stats import wert_pro_objekt_sql
+
         wert_sql = wert_pro_objekt_sql()
         sql = f"""
             SELECT o.obj_id, o.Name, o.Mineral_Primaer, o.Fundort, o.status,
@@ -682,7 +735,9 @@ class ObjectRepo:
         """
         where, params = [], []
         if search.strip():
-            where.append("o.rowid IN (SELECT rowid FROM objects_fts WHERE objects_fts MATCH ?)")
+            where.append(
+                "o.rowid IN (SELECT rowid FROM objects_fts WHERE objects_fts MATCH ?)"
+            )
             params.append(_fts_query(search))
         if status:
             where.append("o.status = ?")
@@ -690,8 +745,9 @@ class ObjectRepo:
         # status_in: Mengen-Filter ("aktiv ODER archiviert, aber nicht platzhalter").
         # Ergaenzend zum exakten ``status``-Filter; beide kombinierbar (Schnittmenge).
         # Validiert gegen VALID_STATUSES, damit Tippfehler keinen leeren Filter erzeugen.
-        _append_enum_in_filter(where, params, status_in, "status", "Status",
-                               VALID_STATUSES)
+        _append_enum_in_filter(
+            where, params, status_in, "status", "Status", VALID_STATUSES
+        )
         if mineral:
             where.append("o.Mineral_Primaer = ?")
             params.append(mineral)
@@ -718,13 +774,15 @@ class ObjectRepo:
         # Feldwoerterbuch, damit Tippfehler einen klaren Fehler statt eines
         # stillen Leerergebnisses erzeugen. Kombinierbar mit dem exakten
         # ``kategorie``-Filter (Schnittmenge).
-        _append_enum_in_filter(where, params, kategorie_in, "Kategorie",
-                               "Kategorie", VALID_KATEGORIEN)
+        _append_enum_in_filter(
+            where, params, kategorie_in, "Kategorie", "Kategorie", VALID_KATEGORIEN
+        )
         # has_bilder ist die kanonische Form (True/False/None); only_images bleibt
         # als Legacy-Alias erhalten und mappt auf has_bilder=True, falls dieses
         # noch nicht gesetzt ist (kein Konflikt zwischen den beiden Flags).
-        effective_has_bilder = has_bilder if has_bilder is not None else (
-            True if only_images else None)
+        effective_has_bilder = (
+            has_bilder if has_bilder is not None else (True if only_images else None)
+        )
         _append_has_related_filter(where, effective_has_bilder, "images", "obj_id")
         # bilder_min/bilder_max: Zaehl-basierter Bereichsfilter ueber die Foto-Anzahl
         # pro Objekt. Verfeinert has_bilder (tri-state 0 vs. >0) auf konkrete
@@ -744,14 +802,16 @@ class ObjectRepo:
             if b < 0:
                 raise ValueError(f"bilder_min muss >= 0 sein (war: {b})")
             where.append(
-                "(SELECT COUNT(*) FROM images i WHERE i.obj_id = o.obj_id) >= ?")
+                "(SELECT COUNT(*) FROM images i WHERE i.obj_id = o.obj_id) >= ?"
+            )
             params.append(b)
         if bilder_max is not None:
             b = int(bilder_max)
             if b < 0:
                 raise ValueError(f"bilder_max muss >= 0 sein (war: {b})")
             where.append(
-                "(SELECT COUNT(*) FROM images i WHERE i.obj_id = o.obj_id) <= ?")
+                "(SELECT COUNT(*) FROM images i WHERE i.obj_id = o.obj_id) <= ?"
+            )
             params.append(b)
         # has_image_kategorie: nur Objekte mit mindestens einem Bild der genannten Kategorie.
         # missing_image_kategorie: nur Objekte ohne Bild dieser Kategorie - typische
@@ -763,15 +823,18 @@ class ObjectRepo:
                 raise ValueError(f"Unbekannte Bild-Kategorie: {has_image_kategorie!r}")
             where.append(
                 "EXISTS (SELECT 1 FROM images i WHERE i.obj_id = o.obj_id "
-                "AND i.kategorie = ?)")
+                "AND i.kategorie = ?)"
+            )
             params.append(has_image_kategorie)
         if missing_image_kategorie:
             if missing_image_kategorie not in IMAGE_CATEGORIES:
                 raise ValueError(
-                    f"Unbekannte Bild-Kategorie: {missing_image_kategorie!r}")
+                    f"Unbekannte Bild-Kategorie: {missing_image_kategorie!r}"
+                )
             where.append(
                 "NOT EXISTS (SELECT 1 FROM images i WHERE i.obj_id = o.obj_id "
-                "AND i.kategorie = ?)")
+                "AND i.kategorie = ?)"
+            )
             params.append(missing_image_kategorie)
         if min_confidence is not None:
             where.append("o.Confidence_Prozent >= ?")
@@ -845,11 +908,15 @@ class ObjectRepo:
         # has_image_kategorie='UV365'/'UV395': UV-Bilder ohne dokumentierte
         # Reaktion sind ein Hinweis auf nachzutragende Beobachtung.
         if has_uv_reaktion is True:
-            where.append("((o.UV_365nm IS NOT NULL AND TRIM(o.UV_365nm) != '') "
-                         "OR (o.UV_254nm IS NOT NULL AND TRIM(o.UV_254nm) != ''))")
+            where.append(
+                "((o.UV_365nm IS NOT NULL AND TRIM(o.UV_365nm) != '') "
+                "OR (o.UV_254nm IS NOT NULL AND TRIM(o.UV_254nm) != ''))"
+            )
         elif has_uv_reaktion is False:
-            where.append("(o.UV_365nm IS NULL OR TRIM(o.UV_365nm) = '') "
-                         "AND (o.UV_254nm IS NULL OR TRIM(o.UV_254nm) = '')")
+            where.append(
+                "(o.UV_365nm IS NULL OR TRIM(o.UV_365nm) = '') "
+                "AND (o.UV_254nm IS NULL OR TRIM(o.UV_254nm) = '')"
+            )
         # has_strichfarbe: tri-state Filter fuer dokumentierten Strichtest.
         # Der Strich auf der Porzellantafel ist die klassische Diagnose-Probe
         # fuer metallische Minerale (Haematit: rot, Magnetit: schwarz, Pyrit:
@@ -987,7 +1054,9 @@ class ObjectRepo:
         # vorgibt, aber NULL-Eintraege ueberspringt. Findet Stuecke, an denen der
         # Haertetest nachzuholen ist - zentrale Diagnose-Achse vor KI-Analyse.
         if has_mohs is True:
-            where.append("(o.Mohs_Haerte_min IS NOT NULL OR o.Mohs_Haerte_max IS NOT NULL)")
+            where.append(
+                "(o.Mohs_Haerte_min IS NOT NULL OR o.Mohs_Haerte_max IS NOT NULL)"
+            )
         elif has_mohs is False:
             where.append("(o.Mohs_Haerte_min IS NULL AND o.Mohs_Haerte_max IS NULL)")
         # has_dichte: tri-state Filter fuer dokumentierte Dichte (eines der beiden
@@ -998,7 +1067,9 @@ class ObjectRepo:
         # nachzuholen ist - z.B. um Quarz (2.65) von Calcit (2.71) zu trennen,
         # wenn die Farbe mehrdeutig ist.
         if has_dichte is True:
-            where.append("(o.Dichte_min_gcm3 IS NOT NULL OR o.Dichte_max_gcm3 IS NOT NULL)")
+            where.append(
+                "(o.Dichte_min_gcm3 IS NOT NULL OR o.Dichte_max_gcm3 IS NOT NULL)"
+            )
         elif has_dichte is False:
             where.append("(o.Dichte_min_gcm3 IS NULL AND o.Dichte_max_gcm3 IS NULL)")
         # has_dimensionen: tri-state Filter fuer dokumentierte geometrische Masse.
@@ -1010,11 +1081,14 @@ class ObjectRepo:
         # Komplementaer zu has_gewicht (Masse), das die andere physische
         # Bestands-Kennzahl abdeckt.
         if has_dimensionen is True:
-            where.append("(o.Laenge_mm IS NOT NULL OR o.Breite_mm IS NOT NULL "
-                         "OR o.Hoehe_mm IS NOT NULL)")
+            where.append(
+                "(o.Laenge_mm IS NOT NULL OR o.Breite_mm IS NOT NULL "
+                "OR o.Hoehe_mm IS NOT NULL)"
+            )
         elif has_dimensionen is False:
-            where.append("(o.Laenge_mm IS NULL AND o.Breite_mm IS NULL "
-                         "AND o.Hoehe_mm IS NULL)")
+            where.append(
+                "(o.Laenge_mm IS NULL AND o.Breite_mm IS NULL AND o.Hoehe_mm IS NULL)"
+            )
         # has_ki_analyse: tri-state Filter fuer Objekte mit/ohne KI-Analyse-Eintrag.
         # Spiegelt das objekte_mit_ki_analyse-Aggregat in der Statistik (EXISTS
         # in ki_analysen). Findet Bestaende, an denen die KI-Analyse nachzuholen
@@ -1050,14 +1124,16 @@ class ObjectRepo:
             if a < 0:
                 raise ValueError(f"analysen_min muss >= 0 sein (war: {a})")
             where.append(
-                "(SELECT COUNT(*) FROM ki_analysen k WHERE k.obj_id = o.obj_id) >= ?")
+                "(SELECT COUNT(*) FROM ki_analysen k WHERE k.obj_id = o.obj_id) >= ?"
+            )
             params.append(a)
         if analysen_max is not None:
             a = int(analysen_max)
             if a < 0:
                 raise ValueError(f"analysen_max muss >= 0 sein (war: {a})")
             where.append(
-                "(SELECT COUNT(*) FROM ki_analysen k WHERE k.obj_id = o.obj_id) <= ?")
+                "(SELECT COUNT(*) FROM ki_analysen k WHERE k.obj_id = o.obj_id) <= ?"
+            )
             params.append(a)
         # has_ki_analyse_uebernommen: tri-state Filter fuer Objekte mit mindestens
         # einer uebernommenen KI-Analyse. Feinere Granularitaet als has_ki_analyse:
@@ -1072,9 +1148,13 @@ class ObjectRepo:
         # Spiegelt die ki_analysen_uebernommen-Statistik (zaehlt Eintraege mit
         # gesetztem uebernommen_json) auf den Listen-Filter.
         _append_has_related_filter(
-            where, has_ki_analyse_uebernommen, "ki_analysen", "obj_id",
+            where,
+            has_ki_analyse_uebernommen,
+            "ki_analysen",
+            "obj_id",
             extra_where="r.uebernommen_json IS NOT NULL "
-                        "AND TRIM(r.uebernommen_json) != ''")
+            "AND TRIM(r.uebernommen_json) != ''",
+        )
         # has_alias: tri-state Filter fuer Objekte mit/ohne Alias-Eintrag.
         # Aliases speichern die alten Objekt-IDs nach einem Merge (~30 dokumen-
         # tierte Duplikat-Gruppen aus der Migration plus spaeter manuell ueber
@@ -1114,14 +1194,16 @@ class ObjectRepo:
             if a < 0:
                 raise ValueError(f"aliase_min muss >= 0 sein (war: {a})")
             where.append(
-                "(SELECT COUNT(*) FROM aliases a WHERE a.canonical_id = o.obj_id) >= ?")
+                "(SELECT COUNT(*) FROM aliases a WHERE a.canonical_id = o.obj_id) >= ?"
+            )
             params.append(a)
         if aliase_max is not None:
             a = int(aliase_max)
             if a < 0:
                 raise ValueError(f"aliase_max muss >= 0 sein (war: {a})")
             where.append(
-                "(SELECT COUNT(*) FROM aliases a WHERE a.canonical_id = o.obj_id) <= ?")
+                "(SELECT COUNT(*) FROM aliases a WHERE a.canonical_id = o.obj_id) <= ?"
+            )
             params.append(a)
         if funddatum_jahr_min is not None or funddatum_jahr_max is not None:
             where.append("substr(o.Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
@@ -1141,14 +1223,15 @@ class ObjectRepo:
             invalid = [j for j in jahre if not 1800 <= j <= 2999]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Funddatum-Jahre: {invalid} "
-                    f"(erwartet 1800..2999)")
+                    f"Unbekannte Funddatum-Jahre: {invalid} (erwartet 1800..2999)"
+                )
             if jahre:
                 placeholders = ", ".join("?" * len(jahre))
                 where.append(
                     f"substr(o.Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     f"AND CAST(substr(o.Funddatum, 1, 4) AS INTEGER) IN "
-                    f"({placeholders})")
+                    f"({placeholders})"
+                )
                 params.extend(jahre)
         # funddatum_jahrzehnt_in: diskrete Dekaden-Menge ("Funde aus den 1980er
         # ODER 2010er") - komplementaer zu funddatum_jahr_in (Einzeljahre) und
@@ -1160,18 +1243,19 @@ class ObjectRepo:
         # (1800..2990, durch 10 teilbar); sonst ValueError mit klarer Diagnose.
         if funddatum_jahrzehnt_in:
             dekaden = [int(d) for d in funddatum_jahrzehnt_in]
-            invalid = [d for d in dekaden
-                       if not (1800 <= d <= 2990 and d % 10 == 0)]
+            invalid = [d for d in dekaden if not (1800 <= d <= 2990 and d % 10 == 0)]
             if invalid:
                 raise ValueError(
                     f"Unbekannte Funddatum-Jahrzehnte: {invalid} "
-                    f"(erwartet 1800..2990, durch 10 teilbar)")
+                    f"(erwartet 1800..2990, durch 10 teilbar)"
+                )
             if dekaden:
                 placeholders = ", ".join("?" * len(dekaden))
                 where.append(
                     f"substr(o.Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     f"AND (CAST(substr(o.Funddatum, 1, 4) AS INTEGER) / 10) * 10 "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(dekaden)
         # funddatum_monat: Saison-Filter ("alle Juli-Funde", ueber alle Jahre).
         # Komplementaer zum Jahres-Bereich oben (zeit-vs-saisonal); spiegelt das
@@ -1183,12 +1267,14 @@ class ObjectRepo:
             m = int(funddatum_monat)
             if not 1 <= m <= 12:
                 raise ValueError(
-                    f"funddatum_monat muss zwischen 1 und 12 liegen (war: {m})")
+                    f"funddatum_monat muss zwischen 1 und 12 liegen (war: {m})"
+                )
             where.append(
                 "o.Funddatum IS NOT NULL AND TRIM(o.Funddatum) != '' "
                 "AND substr(o.Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                 "AND substr(o.Funddatum, 6, 2) GLOB '[0-1][0-9]' "
-                "AND CAST(substr(o.Funddatum, 6, 2) AS INTEGER) = ?")
+                "AND CAST(substr(o.Funddatum, 6, 2) AS INTEGER) = ?"
+            )
             params.append(m)
         # funddatum_monat_in: Mengen-Saison-Filter ("Berg-Saison Juli ODER August"
         # oder "Boersen-Spitzen Februar/Dezember"). Komplementaer zum einzelnen
@@ -1200,8 +1286,8 @@ class ObjectRepo:
             invalid = [m for m in monate if not 1 <= m <= 12]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Funddatum-Monate: {invalid} "
-                    f"(erwartet 1..12)")
+                    f"Unbekannte Funddatum-Monate: {invalid} (erwartet 1..12)"
+                )
             if monate:
                 placeholders = ", ".join("?" * len(monate))
                 where.append(
@@ -1209,7 +1295,8 @@ class ObjectRepo:
                     "AND substr(o.Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     "AND substr(o.Funddatum, 6, 2) GLOB '[0-1][0-9]' "
                     f"AND CAST(substr(o.Funddatum, 6, 2) AS INTEGER) IN "
-                    f"({placeholders})")
+                    f"({placeholders})"
+                )
                 params.extend(monate)
         # funddatum_quartal_in: diskrete Kalender-Quartale (1..4) als grobere
         # Saison-Achse ueber funddatum_monat_in ("Fruehjahr Q1 ODER Herbst Q3"
@@ -1224,8 +1311,8 @@ class ObjectRepo:
             invalid = [q for q in quartale if not 1 <= q <= 4]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Funddatum-Quartale: {invalid} "
-                    f"(erwartet 1..4)")
+                    f"Unbekannte Funddatum-Quartale: {invalid} (erwartet 1..4)"
+                )
             if quartale:
                 placeholders = ", ".join("?" * len(quartale))
                 where.append(
@@ -1234,7 +1321,8 @@ class ObjectRepo:
                     "AND substr(o.Funddatum, 6, 2) GLOB '[0-1][0-9]' "
                     "AND CAST(substr(o.Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12 "
                     f"AND ((CAST(substr(o.Funddatum, 6, 2) AS INTEGER) - 1) / 3 + 1) "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(quartale)
         # funddatum_halbjahr_in: diskrete Kalender-Halbjahre (1..2) als noch
         # groebere Aggregat-Achse ueber funddatum_quartal_in ("Fruehjahrs-
@@ -1249,8 +1337,8 @@ class ObjectRepo:
             invalid = [h for h in halbjahre if not 1 <= h <= 2]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Funddatum-Halbjahre: {invalid} "
-                    f"(erwartet 1..2)")
+                    f"Unbekannte Funddatum-Halbjahre: {invalid} (erwartet 1..2)"
+                )
             if halbjahre:
                 placeholders = ", ".join("?" * len(halbjahre))
                 where.append(
@@ -1259,17 +1347,22 @@ class ObjectRepo:
                     "AND substr(o.Funddatum, 6, 2) GLOB '[0-1][0-9]' "
                     "AND CAST(substr(o.Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12 "
                     f"AND ((CAST(substr(o.Funddatum, 6, 2) AS INTEGER) - 1) / 6 + 1) "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(halbjahre)
         # Funddatum-Bereich auf Tagesgenauigkeit: ISO YYYY-MM-DD lexikographisch
         # vergleichbar. Akzeptiert auch YYYY-MM oder YYYY allein.
         if funddatum_min is not None:
-            where.append("o.Funddatum IS NOT NULL AND TRIM(o.Funddatum) != '' "
-                         "AND o.Funddatum >= ?")
+            where.append(
+                "o.Funddatum IS NOT NULL AND TRIM(o.Funddatum) != '' "
+                "AND o.Funddatum >= ?"
+            )
             params.append(str(funddatum_min))
         if funddatum_max is not None:
-            where.append("o.Funddatum IS NOT NULL AND TRIM(o.Funddatum) != '' "
-                         "AND o.Funddatum <= ?")
+            where.append(
+                "o.Funddatum IS NOT NULL AND TRIM(o.Funddatum) != '' "
+                "AND o.Funddatum <= ?"
+            )
             params.append(str(funddatum_max))
         # funddatum_wochentag_in: Mengen-Wochentag-Filter (ISO 1..7: Mo=1..So=7).
         # Spiegelt die Listen-Sicht des _count_funddatum_wochentag-Aggregats aus
@@ -1290,7 +1383,8 @@ class ObjectRepo:
             if invalid:
                 raise ValueError(
                     f"Unbekannte Funddatum-Wochentage: {invalid} "
-                    f"(erwartet 1..7, Mo=1..So=7)")
+                    f"(erwartet 1..7, Mo=1..So=7)"
+                )
             if wt:
                 placeholders = ", ".join("?" * len(wt))
                 where.append(
@@ -1298,7 +1392,8 @@ class ObjectRepo:
                     "AND strftime('%Y-%m-%d', substr(o.Funddatum, 1, 10)) "
                     "    = substr(o.Funddatum, 1, 10) "
                     "AND ((CAST(strftime('%w', substr(o.Funddatum, 1, 10)) AS INTEGER) "
-                    f"     + 6) % 7) + 1 IN ({placeholders})")
+                    f"     + 6) % 7) + 1 IN ({placeholders})"
+                )
                 params.extend(wt)
         # Erfassungs-Achse: filtert nach Jahr des ``erstellt_am``-Stempels (wann
         # in die DB aufgenommen). Spiegelt funddatum_jahr_min/_max (Fund-Achse)
@@ -1325,14 +1420,15 @@ class ObjectRepo:
             invalid = [j for j in jahre if not 1800 <= j <= 2999]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Erstellt-am-Jahre: {invalid} "
-                    f"(erwartet 1800..2999)")
+                    f"Unbekannte Erstellt-am-Jahre: {invalid} (erwartet 1800..2999)"
+                )
             if jahre:
                 placeholders = ", ".join("?" * len(jahre))
                 where.append(
                     f"substr(o.erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     f"AND CAST(substr(o.erstellt_am, 1, 4) AS INTEGER) IN "
-                    f"({placeholders})")
+                    f"({placeholders})"
+                )
                 params.extend(jahre)
         # erstellt_am_jahrzehnt_in: diskrete Erfassungs-Dekaden-Menge
         # ("2010er ODER 2020er" - z.B. handgepflegte 2010er-Phase vs. Excel-
@@ -1343,18 +1439,19 @@ class ObjectRepo:
         # stillen Leerergebnisses erzeugen.
         if erstellt_am_jahrzehnt_in:
             dekaden = [int(d) for d in erstellt_am_jahrzehnt_in]
-            invalid = [d for d in dekaden
-                       if not (1800 <= d <= 2990 and d % 10 == 0)]
+            invalid = [d for d in dekaden if not (1800 <= d <= 2990 and d % 10 == 0)]
             if invalid:
                 raise ValueError(
                     f"Unbekannte Erstellt-am-Jahrzehnte: {invalid} "
-                    f"(erwartet 1800..2990, durch 10 teilbar)")
+                    f"(erwartet 1800..2990, durch 10 teilbar)"
+                )
             if dekaden:
                 placeholders = ", ".join("?" * len(dekaden))
                 where.append(
                     f"substr(o.erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     f"AND (CAST(substr(o.erstellt_am, 1, 4) AS INTEGER) / 10) * 10 "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(dekaden)
         # erstellt_am_monat: Saison-Filter ueber alle Jahre auf der Erfassungs-
         # Achse ("alle im Januar erfassten Stuecke"). Spiegelt funddatum_monat
@@ -1367,12 +1464,14 @@ class ObjectRepo:
             m = int(erstellt_am_monat)
             if not 1 <= m <= 12:
                 raise ValueError(
-                    f"erstellt_am_monat muss zwischen 1 und 12 liegen (war: {m})")
+                    f"erstellt_am_monat muss zwischen 1 und 12 liegen (war: {m})"
+                )
             where.append(
                 "o.erstellt_am IS NOT NULL AND TRIM(o.erstellt_am) != '' "
                 "AND substr(o.erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                 "AND substr(o.erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
-                "AND CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) = ?")
+                "AND CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) = ?"
+            )
             params.append(m)
         # erstellt_am_monat_in: Mengen-Saison-Filter auf der Erfassungs-Achse
         # ("Indoor-Phase November ODER Dezember ODER Januar"). Spiegelt
@@ -1383,8 +1482,8 @@ class ObjectRepo:
             invalid = [m for m in monate if not 1 <= m <= 12]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Erstellt-am-Monate: {invalid} "
-                    f"(erwartet 1..12)")
+                    f"Unbekannte Erstellt-am-Monate: {invalid} (erwartet 1..12)"
+                )
             if monate:
                 placeholders = ", ".join("?" * len(monate))
                 where.append(
@@ -1392,7 +1491,8 @@ class ObjectRepo:
                     "AND substr(o.erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     "AND substr(o.erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
                     f"AND CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) IN "
-                    f"({placeholders})")
+                    f"({placeholders})"
+                )
                 params.extend(monate)
         # erstellt_am_quartal_in: Mengen-Quartals-Filter auf der Erfassungs-
         # Achse (Q1..Q4). Spiegelt funddatum_quartal_in (f240464) auf die
@@ -1424,8 +1524,8 @@ class ObjectRepo:
             invalid = [q for q in quartale if not 1 <= q <= 4]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Erstellt-am-Quartale: {invalid} "
-                    f"(erwartet 1..4)")
+                    f"Unbekannte Erstellt-am-Quartale: {invalid} (erwartet 1..4)"
+                )
             if quartale:
                 placeholders = ", ".join("?" * len(quartale))
                 where.append(
@@ -1434,7 +1534,8 @@ class ObjectRepo:
                     "AND substr(o.erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
                     "AND CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12 "
                     f"AND ((CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) - 1) / 3 + 1) "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(quartale)
         # erstellt_am_halbjahr_in: Mengen-Halbjahres-Filter auf der Erfassungs-
         # Achse (H1..H2). Spiegelt funddatum_halbjahr_in (e6aeba4) auf die
@@ -1465,8 +1566,8 @@ class ObjectRepo:
             invalid = [h for h in halbjahre if not 1 <= h <= 2]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Erstellt-am-Halbjahre: {invalid} "
-                    f"(erwartet 1..2)")
+                    f"Unbekannte Erstellt-am-Halbjahre: {invalid} (erwartet 1..2)"
+                )
             if halbjahre:
                 placeholders = ", ".join("?" * len(halbjahre))
                 where.append(
@@ -1475,7 +1576,8 @@ class ObjectRepo:
                     "AND substr(o.erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
                     "AND CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12 "
                     f"AND ((CAST(substr(o.erstellt_am, 6, 2) AS INTEGER) - 1) / 6 + 1) "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(halbjahre)
         # erstellt_am-Bereich auf Tagesgenauigkeit/Sekundengenauigkeit: ISO
         # YYYY-MM-DD[ HH:MM:SS] ist lexikographisch vergleichbar, daher reicht
@@ -1488,12 +1590,16 @@ class ObjectRepo:
         # Stempel werden konsistent zur funddatum_min/_max-Konvention
         # ausgeschlossen.
         if erstellt_am_min is not None:
-            where.append("o.erstellt_am IS NOT NULL AND TRIM(o.erstellt_am) != '' "
-                         "AND o.erstellt_am >= ?")
+            where.append(
+                "o.erstellt_am IS NOT NULL AND TRIM(o.erstellt_am) != '' "
+                "AND o.erstellt_am >= ?"
+            )
             params.append(str(erstellt_am_min))
         if erstellt_am_max is not None:
-            where.append("o.erstellt_am IS NOT NULL AND TRIM(o.erstellt_am) != '' "
-                         "AND o.erstellt_am <= ?")
+            where.append(
+                "o.erstellt_am IS NOT NULL AND TRIM(o.erstellt_am) != '' "
+                "AND o.erstellt_am <= ?"
+            )
             params.append(str(erstellt_am_max))
         # erstellt_am_wochentag_in: Mengen-Wochentag-Filter auf der Erfassungs-
         # Achse (ISO 1..7: Mo=1..So=7). Spiegelt funddatum_wochentag_in auf die
@@ -1521,7 +1627,8 @@ class ObjectRepo:
             if invalid:
                 raise ValueError(
                     f"Unbekannte Erstellt-am-Wochentage: {invalid} "
-                    f"(erwartet 1..7, Mo=1..So=7)")
+                    f"(erwartet 1..7, Mo=1..So=7)"
+                )
             if wt:
                 placeholders = ", ".join("?" * len(wt))
                 where.append(
@@ -1529,7 +1636,8 @@ class ObjectRepo:
                     "AND strftime('%Y-%m-%d', substr(o.erstellt_am, 1, 10)) "
                     "    = substr(o.erstellt_am, 1, 10) "
                     "AND ((CAST(strftime('%w', substr(o.erstellt_am, 1, 10)) AS INTEGER) "
-                    f"     + 6) % 7) + 1 IN ({placeholders})")
+                    f"     + 6) % 7) + 1 IN ({placeholders})"
+                )
                 params.extend(wt)
         # Aenderungs-Achse: filtert nach Jahr des ``geaendert_am``-Stempels (wann
         # zuletzt redaktionell angefasst). Spiegelt erstellt_am_jahr_min/_max auf
@@ -1570,14 +1678,15 @@ class ObjectRepo:
             invalid = [j for j in jahre if not 1800 <= j <= 2999]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Geaendert-am-Jahre: {invalid} "
-                    f"(erwartet 1800..2999)")
+                    f"Unbekannte Geaendert-am-Jahre: {invalid} (erwartet 1800..2999)"
+                )
             if jahre:
                 placeholders = ", ".join("?" * len(jahre))
                 where.append(
                     f"substr(o.geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     f"AND CAST(substr(o.geaendert_am, 1, 4) AS INTEGER) IN "
-                    f"({placeholders})")
+                    f"({placeholders})"
+                )
                 params.extend(jahre)
         # geaendert_am_jahrzehnt_in: diskrete Aenderungs-Dekaden-Menge ("Pflege-
         # Welle in den 2010ern ODER 2020ern") - komplementaer zu
@@ -1595,18 +1704,19 @@ class ObjectRepo:
         # einen klaren Fehler statt eines stillen Leerergebnisses erzeugen.
         if geaendert_am_jahrzehnt_in:
             dekaden = [int(d) for d in geaendert_am_jahrzehnt_in]
-            invalid = [d for d in dekaden
-                       if not (1800 <= d <= 2990 and d % 10 == 0)]
+            invalid = [d for d in dekaden if not (1800 <= d <= 2990 and d % 10 == 0)]
             if invalid:
                 raise ValueError(
                     f"Unbekannte Geaendert-am-Jahrzehnte: {invalid} "
-                    f"(erwartet 1800..2990, durch 10 teilbar)")
+                    f"(erwartet 1800..2990, durch 10 teilbar)"
+                )
             if dekaden:
                 placeholders = ", ".join("?" * len(dekaden))
                 where.append(
                     f"substr(o.geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     f"AND (CAST(substr(o.geaendert_am, 1, 4) AS INTEGER) / 10) * 10 "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(dekaden)
         # geaendert_am_monat: Saison-Filter ueber alle Jahre auf der Aenderungs-
         # Achse ("alle im Januar nachbearbeiteten Stuecke") - spiegelt
@@ -1624,12 +1734,14 @@ class ObjectRepo:
             m = int(geaendert_am_monat)
             if not 1 <= m <= 12:
                 raise ValueError(
-                    f"geaendert_am_monat muss zwischen 1 und 12 liegen (war: {m})")
+                    f"geaendert_am_monat muss zwischen 1 und 12 liegen (war: {m})"
+                )
             where.append(
                 "o.geaendert_am IS NOT NULL AND TRIM(o.geaendert_am) != '' "
                 "AND substr(o.geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                 "AND substr(o.geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
-                "AND CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) = ?")
+                "AND CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) = ?"
+            )
             params.append(m)
         # geaendert_am_monat_in: Mengen-Saison-Filter auf der Aenderungs-Achse
         # ("Indoor-Pflege-Phase November ODER Dezember ODER Januar"). Komplementaer
@@ -1645,8 +1757,8 @@ class ObjectRepo:
             invalid = [m for m in monate if not 1 <= m <= 12]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Geaendert-am-Monate: {invalid} "
-                    f"(erwartet 1..12)")
+                    f"Unbekannte Geaendert-am-Monate: {invalid} (erwartet 1..12)"
+                )
             if monate:
                 placeholders = ", ".join("?" * len(monate))
                 where.append(
@@ -1654,7 +1766,8 @@ class ObjectRepo:
                     "AND substr(o.geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
                     "AND substr(o.geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
                     f"AND CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) IN "
-                    f"({placeholders})")
+                    f"({placeholders})"
+                )
                 params.extend(monate)
         # geaendert_am_quartal_in: Mengen-Quartals-Filter auf der Aenderungs-
         # Achse (Q1..Q4) - spiegelt erstellt_am_quartal_in (2b2cbb7) und
@@ -1683,8 +1796,8 @@ class ObjectRepo:
             invalid = [q for q in quartale if not 1 <= q <= 4]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Geaendert-am-Quartale: {invalid} "
-                    f"(erwartet 1..4)")
+                    f"Unbekannte Geaendert-am-Quartale: {invalid} (erwartet 1..4)"
+                )
             if quartale:
                 placeholders = ", ".join("?" * len(quartale))
                 where.append(
@@ -1693,7 +1806,8 @@ class ObjectRepo:
                     "AND substr(o.geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
                     "AND CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12 "
                     f"AND ((CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) - 1) / 3 + 1) "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(quartale)
         # geaendert_am_halbjahr_in: Mengen-Halbjahres-Filter auf der Aenderungs-
         # Achse (H1..H2) - spiegelt erstellt_am_halbjahr_in (6d5d716) und
@@ -1721,8 +1835,8 @@ class ObjectRepo:
             invalid = [h for h in halbjahre if not 1 <= h <= 2]
             if invalid:
                 raise ValueError(
-                    f"Unbekannte Geaendert-am-Halbjahre: {invalid} "
-                    f"(erwartet 1..2)")
+                    f"Unbekannte Geaendert-am-Halbjahre: {invalid} (erwartet 1..2)"
+                )
             if halbjahre:
                 placeholders = ", ".join("?" * len(halbjahre))
                 where.append(
@@ -1731,7 +1845,8 @@ class ObjectRepo:
                     "AND substr(o.geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
                     "AND CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12 "
                     f"AND ((CAST(substr(o.geaendert_am, 6, 2) AS INTEGER) - 1) / 6 + 1) "
-                    f"IN ({placeholders})")
+                    f"IN ({placeholders})"
+                )
                 params.extend(halbjahre)
         # geaendert_am-Bereich auf Tagesgenauigkeit/Sekundengenauigkeit:
         # spiegelt erstellt_am_min/_max auf die Aenderungs-Achse und
@@ -1747,12 +1862,16 @@ class ObjectRepo:
         # Stempel werden konsistent zu erstellt_am_min/_max und funddatum_min/
         # _max ausgeschlossen.
         if geaendert_am_min is not None:
-            where.append("o.geaendert_am IS NOT NULL AND TRIM(o.geaendert_am) != '' "
-                         "AND o.geaendert_am >= ?")
+            where.append(
+                "o.geaendert_am IS NOT NULL AND TRIM(o.geaendert_am) != '' "
+                "AND o.geaendert_am >= ?"
+            )
             params.append(str(geaendert_am_min))
         if geaendert_am_max is not None:
-            where.append("o.geaendert_am IS NOT NULL AND TRIM(o.geaendert_am) != '' "
-                         "AND o.geaendert_am <= ?")
+            where.append(
+                "o.geaendert_am IS NOT NULL AND TRIM(o.geaendert_am) != '' "
+                "AND o.geaendert_am <= ?"
+            )
             params.append(str(geaendert_am_max))
         # geaendert_am_wochentag_in: Mengen-Wochentag-Filter auf der Aenderungs-
         # Achse (ISO 1..7: Mo=1..So=7). Spiegelt erstellt_am_wochentag_in und
@@ -1782,7 +1901,8 @@ class ObjectRepo:
             if invalid:
                 raise ValueError(
                     f"Unbekannte Geaendert-am-Wochentage: {invalid} "
-                    f"(erwartet 1..7, Mo=1..So=7)")
+                    f"(erwartet 1..7, Mo=1..So=7)"
+                )
             if wt:
                 placeholders = ", ".join("?" * len(wt))
                 where.append(
@@ -1790,7 +1910,8 @@ class ObjectRepo:
                     "AND strftime('%Y-%m-%d', substr(o.geaendert_am, 1, 10)) "
                     "    = substr(o.geaendert_am, 1, 10) "
                     "AND ((CAST(strftime('%w', substr(o.geaendert_am, 1, 10)) AS INTEGER) "
-                    f"     + 6) % 7) + 1 IN ({placeholders})")
+                    f"     + 6) % 7) + 1 IN ({placeholders})"
+                )
                 params.extend(wt)
         if fundort:
             where.append("o.Fundort = ?")
@@ -2202,12 +2323,14 @@ class ObjectRepo:
         if wert_pro_gewicht_min is not None:
             where.append(
                 f"(CASE WHEN o.Gewicht_g IS NULL OR o.Gewicht_g = 0 THEN NULL "
-                f"ELSE {wert_sql} * 1.0 / o.Gewicht_g END) >= ?")
+                f"ELSE {wert_sql} * 1.0 / o.Gewicht_g END) >= ?"
+            )
             params.append(float(wert_pro_gewicht_min))
         if wert_pro_gewicht_max is not None:
             where.append(
                 f"(CASE WHEN o.Gewicht_g IS NULL OR o.Gewicht_g = 0 THEN NULL "
-                f"ELSE {wert_sql} * 1.0 / o.Gewicht_g END) <= ?")
+                f"ELSE {wert_sql} * 1.0 / o.Gewicht_g END) <= ?"
+            )
             params.append(float(wert_pro_gewicht_max))
         # Wert_pro_Volumen-Filter als Filter-Ebenen-Pendant zur Wert_pro_Volumen_chf_mm3-
         # Sortier-Achse: spezifische Marktwert-Dichte (CHF/mm3) als Bereichs-Grenze.
@@ -2232,7 +2355,8 @@ class ObjectRepo:
                 f"OR o.Hoehe_mm IS NULL "
                 f"OR (o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) = 0 THEN NULL "
                 f"ELSE {wert_sql} * 1.0 "
-                f"/ (o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) END) >= ?")
+                f"/ (o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) END) >= ?"
+            )
             params.append(float(wert_pro_volumen_min))
         if wert_pro_volumen_max is not None:
             where.append(
@@ -2240,7 +2364,8 @@ class ObjectRepo:
                 f"OR o.Hoehe_mm IS NULL "
                 f"OR (o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) = 0 THEN NULL "
                 f"ELSE {wert_sql} * 1.0 "
-                f"/ (o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) END) <= ?")
+                f"/ (o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) END) <= ?"
+            )
             params.append(float(wert_pro_volumen_max))
         if gewicht_min is not None:
             where.append("o.Gewicht_g >= ?")
@@ -2280,12 +2405,10 @@ class ObjectRepo:
         # ?-Vergleiche raus, spiegelt die laenge_/breite_/hoehe_-Konvention und
         # die Produkt-NULL-Semantik der Volumen_mm3-Sortierung.
         if volumen_min is not None:
-            where.append(
-                "(o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) >= ?")
+            where.append("(o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) >= ?")
             params.append(float(volumen_min))
         if volumen_max is not None:
-            where.append(
-                "(o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) <= ?")
+            where.append("(o.Laenge_mm * o.Breite_mm * o.Hoehe_mm) <= ?")
             params.append(float(volumen_max))
         # Mohs-Haerte-Filter ueber das min/max-Spaltenpaar: Sammler-Frage
         # "welche Stuecke sind hart genug fuer Schmuck (>=7)?" -> mohs_min=7,
@@ -2324,12 +2447,14 @@ class ObjectRepo:
         if mohs_mitte_min is not None:
             where.append(
                 "((COALESCE(o.Mohs_Haerte_min, o.Mohs_Haerte_max) "
-                "+ COALESCE(o.Mohs_Haerte_max, o.Mohs_Haerte_min)) / 2.0) >= ?")
+                "+ COALESCE(o.Mohs_Haerte_max, o.Mohs_Haerte_min)) / 2.0) >= ?"
+            )
             params.append(float(mohs_mitte_min))
         if mohs_mitte_max is not None:
             where.append(
                 "((COALESCE(o.Mohs_Haerte_min, o.Mohs_Haerte_max) "
-                "+ COALESCE(o.Mohs_Haerte_max, o.Mohs_Haerte_min)) / 2.0) <= ?")
+                "+ COALESCE(o.Mohs_Haerte_max, o.Mohs_Haerte_min)) / 2.0) <= ?"
+            )
             params.append(float(mohs_mitte_max))
         # Dichte-Filter analog zur Mohs-Haerte ueber das min/max-Spaltenpaar.
         # Sammler-Frage: "welche Stuecke sind dicht genug fuer Erz-Vermutung
@@ -2357,12 +2482,14 @@ class ObjectRepo:
         if dichte_mitte_min is not None:
             where.append(
                 "((COALESCE(o.Dichte_min_gcm3, o.Dichte_max_gcm3) "
-                "+ COALESCE(o.Dichte_max_gcm3, o.Dichte_min_gcm3)) / 2.0) >= ?")
+                "+ COALESCE(o.Dichte_max_gcm3, o.Dichte_min_gcm3)) / 2.0) >= ?"
+            )
             params.append(float(dichte_mitte_min))
         if dichte_mitte_max is not None:
             where.append(
                 "((COALESCE(o.Dichte_min_gcm3, o.Dichte_max_gcm3) "
-                "+ COALESCE(o.Dichte_max_gcm3, o.Dichte_min_gcm3)) / 2.0) <= ?")
+                "+ COALESCE(o.Dichte_max_gcm3, o.Dichte_min_gcm3)) / 2.0) <= ?"
+            )
             params.append(float(dichte_mitte_max))
         # Globale Seltenheit (1=haeufig .. 10=sehr selten) als Bereichsfilter.
         # Sammler-Frage: "welche Stuecke sind global Top-Rare (>=8)?" liefert
@@ -2371,22 +2498,32 @@ class ObjectRepo:
         # (Tippfehler 0/11 -> ValueError); NULL-Eintraege fallen aus dem
         # Vergleich raus.
         _append_scale_1_10_filter(
-            where, params, "seltenheit_global", "Seltenheit_global_1_10",
-            seltenheit_global_min, seltenheit_global_max)
+            where,
+            params,
+            "seltenheit_global",
+            "Seltenheit_global_1_10",
+            seltenheit_global_min,
+            seltenheit_global_max,
+        )
         # Standort-Seltenheit (1=am Fundort haeufig .. 10=am Fundort sehr selten):
         # komplementaer zur globalen Rarity: ein global haeufiger Quarz kann am
         # Fundort selten sein, wenn der Aufschluss kaum Quarz fuehrt (oder
         # umgekehrt: lokale Massenware, global trotzdem rar). Filtert lokal
         # interessante Stuecke (>=8) vs. Fundort-Standardware (<=3).
         _append_scale_1_10_filter(
-            where, params, "seltenheit_fundort", "Seltenheit_Fundort_1_10",
-            seltenheit_fundort_min, seltenheit_fundort_max)
+            where,
+            params,
+            "seltenheit_fundort",
+            "Seltenheit_Fundort_1_10",
+            seltenheit_fundort_min,
+            seltenheit_fundort_max,
+        )
         # Marktnachfrage (1=geringe Nachfrage .. 10=stark gefragt): ``nachfrage_min=7``
         # selektiert Verkaufs-Kandidaten, ``nachfrage_max=3`` Lager-/Tausch-
         # material ohne akute Marktattraktivitaet.
         _append_scale_1_10_filter(
-            where, params, "nachfrage", "Nachfrage_1_10",
-            nachfrage_min, nachfrage_max)
+            where, params, "nachfrage", "Nachfrage_1_10", nachfrage_min, nachfrage_max
+        )
         if kristallsystem:
             where.append("o.Kristallsystem = ?")
             params.append(kristallsystem)
@@ -2394,8 +2531,14 @@ class ObjectRepo:
         # Spiegelt status_in: validiert gegen VALID_KRISTALLSYSTEME aus dem Feldwoerterbuch,
         # damit Tippfehler einen klaren Fehler statt eines stillen Leerergebnisses erzeugen.
         # Kombinierbar mit dem exakten ``kristallsystem``-Filter (Schnittmenge).
-        _append_enum_in_filter(where, params, kristallsystem_in, "Kristallsystem",
-                               "Kristallsystem", VALID_KRISTALLSYSTEME)
+        _append_enum_in_filter(
+            where,
+            params,
+            kristallsystem_in,
+            "Kristallsystem",
+            "Kristallsystem",
+            VALID_KRISTALLSYSTEME,
+        )
         if beste_verwendung:
             where.append("o.Beste_Verwendung = ?")
             params.append(beste_verwendung)
@@ -2403,8 +2546,14 @@ class ObjectRepo:
         # Industrie/Talisman). Spiegelt status_in / kristallsystem_in: validiert
         # gegen VALID_BESTE_VERWENDUNG, damit Tippfehler einen klaren Fehler
         # statt eines stillen Leerergebnisses erzeugen.
-        _append_enum_in_filter(where, params, beste_verwendung_in, "Beste_Verwendung",
-                               "Beste_Verwendung", VALID_BESTE_VERWENDUNG)
+        _append_enum_in_filter(
+            where,
+            params,
+            beste_verwendung_in,
+            "Beste_Verwendung",
+            "Beste_Verwendung",
+            VALID_BESTE_VERWENDUNG,
+        )
         if glanz:
             where.append("o.Glanz = ?")
             params.append(glanz)
@@ -2413,8 +2562,7 @@ class ObjectRepo:
         # validiert gegen VALID_GLANZ aus dem Feldwoerterbuch, damit Tippfehler
         # einen klaren Fehler statt eines stillen Leerergebnisses erzeugen.
         # Kombinierbar mit dem exakten ``glanz``-Filter (Schnittmenge).
-        _append_enum_in_filter(where, params, glanz_in, "Glanz", "Glanz",
-                               VALID_GLANZ)
+        _append_enum_in_filter(where, params, glanz_in, "Glanz", "Glanz", VALID_GLANZ)
         if transparenz:
             where.append("o.Transparenz = ?")
             params.append(transparenz)
@@ -2424,16 +2572,28 @@ class ObjectRepo:
         # gegen VALID_TRANSPARENZ (durchsichtig/durchscheinend/opak), damit
         # Tippfehler einen klaren Fehler statt eines stillen Leerergebnisses
         # erzeugen. Kombinierbar mit dem exakten ``transparenz``-Filter.
-        _append_enum_in_filter(where, params, transparenz_in, "Transparenz",
-                               "Transparenz", VALID_TRANSPARENZ)
+        _append_enum_in_filter(
+            where,
+            params,
+            transparenz_in,
+            "Transparenz",
+            "Transparenz",
+            VALID_TRANSPARENZ,
+        )
         # magnetismus_in: Mengen-Filter ("ja ODER schwach") als Eisen-Auswahl -
         # alle magnetisch reagierenden Stuecke (Magnetit/Pyrrhotin/Haematit/
         # Ilmenit) in einer Sicht, ohne dass die inerten Quarz-/Calcit-Stuecke
         # mitkommen. Spiegelt glanz_in/transparenz_in: validiert gegen
         # VALID_MAGNETISMUS (ja/schwach/nein), damit Tippfehler einen klaren
         # Fehler statt eines stillen Leerergebnisses erzeugen.
-        _append_enum_in_filter(where, params, magnetismus_in, "Magnetismus",
-                               "Magnetismus", VALID_MAGNETISMUS)
+        _append_enum_in_filter(
+            where,
+            params,
+            magnetismus_in,
+            "Magnetismus",
+            "Magnetismus",
+            VALID_MAGNETISMUS,
+        )
         # spaltbarkeit_in: Mengen-Filter ("vollkommen ODER gut") als Praeparier-
         # Auswahl - alle sauber spaltbaren Stuecke (Calcit/Fluorit/Glimmer) in
         # einer Sicht, ohne dass die zaehen Quarz-Brocken (keine) mitkommen.
@@ -2441,8 +2601,14 @@ class ObjectRepo:
         # VALID_SPALTBARKEIT (vollkommen/gut/deutlich/undeutlich/keine), damit
         # Tippfehler einen klaren Fehler statt eines stillen Leerergebnisses
         # erzeugen.
-        _append_enum_in_filter(where, params, spaltbarkeit_in, "Spaltbarkeit",
-                               "Spaltbarkeit", VALID_SPALTBARKEIT)
+        _append_enum_in_filter(
+            where,
+            params,
+            spaltbarkeit_in,
+            "Spaltbarkeit",
+            "Spaltbarkeit",
+            VALID_SPALTBARKEIT,
+        )
         # bruch_in: Mengen-Filter ("muschelig ODER splittrig") als Schaerfe-
         # kanten-Auswahl - Stuecke, die ohne Spaltflaechen scharfe Kanten
         # erzeugen (Obsidian/Quarz/Feuerstein), in einer Sicht ohne fasrige
@@ -2450,8 +2616,7 @@ class ObjectRepo:
         # magnetismus_in: validiert gegen VALID_BRUCH (muschelig/uneben/
         # splittrig/faserig/erdig/glatt), damit Tippfehler einen klaren
         # Fehler statt eines stillen Leerergebnisses erzeugen.
-        _append_enum_in_filter(where, params, bruch_in, "Bruch", "Bruch",
-                               VALID_BRUCH)
+        _append_enum_in_filter(where, params, bruch_in, "Bruch", "Bruch", VALID_BRUCH)
         if varietaet:
             where.append("o.Varietaet = ?")
             params.append(varietaet)
@@ -2498,9 +2663,9 @@ class ObjectRepo:
         sql += _order_by_clause(sort_by, sort_desc)
         return self.conn.execute(sql, params).fetchall()
 
-    def list_objects_in_bbox(self, lat_min: float, lat_max: float,
-                             lon_min: float, lon_max: float
-                             ) -> list[tuple[str, float, float]]:
+    def list_objects_in_bbox(
+        self, lat_min: float, lat_max: float, lon_min: float, lon_max: float
+    ) -> list[tuple[str, float, float]]:
         """Listet Objekte mit Fundort-Koordinaten innerhalb einer Bounding-Box.
 
         Scant alle Objekte mit nicht-leerem Fundort, parst die enthaltenen
@@ -2572,8 +2737,11 @@ class ObjectRepo:
             "WHERE Fundort IS NOT NULL AND TRIM(Fundort) != '' "
             "ORDER BY obj_id"
         ).fetchall()
-        return [(row["obj_id"], row["Fundort"]) for row in rows
-                if parse_coordinates(row["Fundort"]) is None]
+        return [
+            (row["obj_id"], row["Fundort"])
+            for row in rows
+            if parse_coordinates(row["Fundort"]) is None
+        ]
 
     def list_objects_mit_ungueltigem_funddatum(self) -> list[tuple[str, str]]:
         """Listet Objekte mit dokumentiertem Funddatum, aber ohne strikte ISO-Form.
@@ -2628,9 +2796,9 @@ class ObjectRepo:
             result.append((row["obj_id"], raw))
         return result
 
-    def list_objects_in_radius(self, lat_center: float, lon_center: float,
-                               radius_km: float
-                               ) -> list[tuple[str, float, float, float]]:
+    def list_objects_in_radius(
+        self, lat_center: float, lon_center: float, radius_km: float
+    ) -> list[tuple[str, float, float, float]]:
         """Listet Objekte mit Fundort-Koordinaten im Umkreis um einen Mittelpunkt.
 
         Geografisches Disk-Pendant zu ``list_objects_in_bbox``: waehrend die
@@ -2666,13 +2834,18 @@ class ObjectRepo:
         """
         if radius_km < 0:
             return []
-        result = [r for r in self._list_objects_haversine(lat_center, lon_center)
-                  if r[3] <= radius_km]
+        result = [
+            r
+            for r in self._list_objects_haversine(lat_center, lon_center)
+            if r[3] <= radius_km
+        ]
         result.sort(key=lambda r: (r[3], r[0]))
         return result
 
     def _list_objects_haversine(
-        self, lat_center: float, lon_center: float,
+        self,
+        lat_center: float,
+        lon_center: float,
     ) -> list[tuple[str, float, float, float]]:
         """Interner Helper: liefert (obj_id, lat, lon, distance_km) fuer
         alle Objekte mit per :func:`parse_coordinates` erkennbaren
@@ -2693,6 +2866,7 @@ class ObjectRepo:
         Reihenfolge); die Sortierung nach Distanz erfolgt im Caller.
         """
         import math
+
         from stonebook.migration.validators import parse_coordinates
 
         rows = self.conn.execute(
@@ -2713,15 +2887,17 @@ class ObjectRepo:
             lon_rad = math.radians(lon)
             dlat = lat_rad - lat_c_rad
             dlon = lon_rad - lon_c_rad
-            a = (math.sin(dlat / 2) ** 2
-                 + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+            a = (
+                math.sin(dlat / 2) ** 2
+                + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+            )
             distance_km = 2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a)))
             result.append((row["obj_id"], lat, lon, distance_km))
         return result
 
-    def list_objects_nearest(self, lat_center: float, lon_center: float,
-                             limit: int
-                             ) -> list[tuple[str, float, float, float]]:
+    def list_objects_nearest(
+        self, lat_center: float, lon_center: float, limit: int
+    ) -> list[tuple[str, float, float, float]]:
         """Listet die ``limit`` Objekte mit Fundort-Koordinaten am naechsten zum Mittelpunkt.
 
         K-Nearest-Neighbors-Pendant zu ``list_objects_in_radius``:
@@ -2765,9 +2941,9 @@ class ObjectRepo:
         candidates.sort(key=lambda r: (r[3], r[0]))
         return candidates[:limit]
 
-    def list_objects_farthest(self, lat_center: float, lon_center: float,
-                              limit: int
-                              ) -> list[tuple[str, float, float, float]]:
+    def list_objects_farthest(
+        self, lat_center: float, lon_center: float, limit: int
+    ) -> list[tuple[str, float, float, float]]:
         """Listet die ``limit`` Objekte mit Fundort-Koordinaten am weitesten weg vom Mittelpunkt.
 
         K-Farthest-Neighbors-Pendant zu ``list_objects_nearest``:
@@ -2820,7 +2996,9 @@ class ObjectRepo:
         return candidates[:limit]
 
     def get(self, obj_id: str) -> sqlite3.Row | None:
-        return self.conn.execute("SELECT * FROM objects WHERE obj_id = ?", (obj_id,)).fetchone()
+        return self.conn.execute(
+            "SELECT * FROM objects WHERE obj_id = ?", (obj_id,)
+        ).fetchone()
 
     def exists(self, obj_id: str) -> bool:
         return self.get(obj_id) is not None
@@ -2841,12 +3019,14 @@ class ObjectRepo:
         fields = dict(fields)
         fields["geaendert_am"] = _now()
         sets = ", ".join(f"{k} = ?" for k in fields)
-        self.conn.execute(f"UPDATE objects SET {sets} WHERE obj_id = ?",
-                          [*fields.values(), obj_id])
+        self.conn.execute(
+            f"UPDATE objects SET {sets} WHERE obj_id = ?", [*fields.values(), obj_id]
+        )
         self.conn.commit()
 
-    def merge_nonempty(self, obj_id: str, fields: dict,
-                       *, dry_run: bool = False) -> list[str]:
+    def merge_nonempty(
+        self, obj_id: str, fields: dict, *, dry_run: bool = False
+    ) -> list[str]:
         """Setzt nur nicht-leere Werte; gibt Liste der Konfliktfelder zurück (vorhandener Wert != neuer Wert).
 
         ``dry_run=True`` unterdrueckt das ``update_fields``-Schreiben; die
@@ -2878,7 +3058,8 @@ class ObjectRepo:
         if status not in VALID_STATUSES:
             raise ValueError(
                 f"Ungueltiger Status: {status!r} "
-                f"(erwartet einen aus {sorted(VALID_STATUSES)})")
+                f"(erwartet einen aus {sorted(VALID_STATUSES)})"
+            )
         self.update_fields(obj_id, {"status": status})
 
     def archive(self, obj_id: str) -> None:
@@ -2893,7 +3074,8 @@ class ObjectRepo:
         if row["status"] == "archiviert":
             # Auf platzhalter zuruecksetzen, damit refresh_status den passenden Status berechnet
             self.conn.execute(
-                "UPDATE objects SET status = 'platzhalter' WHERE obj_id = ?", (obj_id,))
+                "UPDATE objects SET status = 'platzhalter' WHERE obj_id = ?", (obj_id,)
+            )
             self.conn.commit()
             self.refresh_status(obj_id)
 
@@ -2903,11 +3085,17 @@ class ObjectRepo:
         if row is None or row["status"] == "archiviert":
             return
         has_data = any(not is_empty(row[c]) for c in DATA_COLS)
-        has_images = self.conn.execute(
-            "SELECT 1 FROM images WHERE obj_id = ? LIMIT 1", (obj_id,)).fetchone() is not None
+        has_images = (
+            self.conn.execute(
+                "SELECT 1 FROM images WHERE obj_id = ? LIMIT 1", (obj_id,)
+            ).fetchone()
+            is not None
+        )
         status = "aktiv" if (has_data or has_images) else "platzhalter"
         if status != row["status"]:
-            self.conn.execute("UPDATE objects SET status = ? WHERE obj_id = ?", (status, obj_id))
+            self.conn.execute(
+                "UPDATE objects SET status = ? WHERE obj_id = ?", (status, obj_id)
+            )
             self.conn.commit()
 
     def refresh_status_all(self) -> int:
@@ -2917,9 +3105,7 @@ class ObjectRepo:
         Roundtrips statt O(N). Liefert die Anzahl tatsaechlich geaenderter
         Zeilen. ``archiviert`` bleibt erhalten.
         """
-        data_check = " OR ".join(
-            f"(TRIM(COALESCE({c}, '')) != '')" for c in DATA_COLS
-        )
+        data_check = " OR ".join(f"(TRIM(COALESCE({c}, '')) != '')" for c in DATA_COLS)
         # Ziel-Status berechnen; nur schreiben, wenn er sich aendert (sonst
         # erzeugt das UPDATE unnoetige FTS-Trigger-Aktivitaet).
         sql = (
@@ -2938,7 +3124,8 @@ class ObjectRepo:
 
     def next_free_id(self) -> str:
         rows = self.conn.execute(
-            "SELECT obj_id FROM objects UNION SELECT alias_id FROM aliases").fetchall()
+            "SELECT obj_id FROM objects UNION SELECT alias_id FROM aliases"
+        ).fetchall()
         max_n = 0
         for r in rows:
             try:
@@ -2952,7 +3139,8 @@ class ObjectRepo:
             raise ValueError(f"Unbekannte Spalte: {column}")
         rows = self.conn.execute(
             f"SELECT DISTINCT {column} FROM objects "
-            f"WHERE {column} IS NOT NULL AND TRIM({column}) != '' ORDER BY {column}").fetchall()
+            f"WHERE {column} IS NOT NULL AND TRIM({column}) != '' ORDER BY {column}"
+        ).fetchall()
         return [r[0] for r in rows]
 
     def count(self) -> int:
@@ -2984,16 +3172,35 @@ class ImageRepo:
     def __init__(self, conn: sqlite3.Connection):
         self.conn = conn
 
-    def add(self, obj_id: str, kategorie: str, rel_path: str, dateiname: str = "",
-            sha256: str = "", exif_datum: str = "", breite_px: int | None = None,
-            hoehe_px: int | None = None, herkunft_obj_id: str = "") -> None:
+    def add(
+        self,
+        obj_id: str,
+        kategorie: str,
+        rel_path: str,
+        dateiname: str = "",
+        sha256: str = "",
+        exif_datum: str = "",
+        breite_px: int | None = None,
+        hoehe_px: int | None = None,
+        herkunft_obj_id: str = "",
+    ) -> None:
         self.conn.execute(
             """INSERT OR IGNORE INTO images
                (obj_id, kategorie, rel_path, dateiname, sha256, exif_datum,
                 breite_px, hoehe_px, herkunft_obj_id)
                VALUES (?,?,?,?,?,?,?,?,?)""",
-            (obj_id, kategorie, rel_path, dateiname, sha256, exif_datum,
-             breite_px, hoehe_px, herkunft_obj_id))
+            (
+                obj_id,
+                kategorie,
+                rel_path,
+                dateiname,
+                sha256,
+                exif_datum,
+                breite_px,
+                hoehe_px,
+                herkunft_obj_id,
+            ),
+        )
         self.conn.commit()
 
     def for_object(self, obj_id: str, kategorie: str = "") -> list[sqlite3.Row]:
@@ -3008,7 +3215,8 @@ class ImageRepo:
     def reassign(self, from_obj: str, to_obj: str) -> None:
         self.conn.execute(
             "UPDATE images SET obj_id = ?, herkunft_obj_id = ? WHERE obj_id = ?",
-            (to_obj, from_obj, from_obj))
+            (to_obj, from_obj, from_obj),
+        )
         self.conn.commit()
 
     def get(self, image_id: int) -> sqlite3.Row | None:
@@ -3019,7 +3227,8 @@ class ImageRepo:
         herkunft_obj_id), bevor sie auf einzelne Bilder zugreifen koennen.
         """
         return self.conn.execute(
-            "SELECT * FROM images WHERE id = ?", (image_id,)).fetchone()
+            "SELECT * FROM images WHERE id = ?", (image_id,)
+        ).fetchone()
 
     def delete(self, image_id: int) -> bool:
         """Loescht einen einzelnen Bild-Eintrag; gibt True bei Erfolg zurueck.
@@ -3046,18 +3255,21 @@ class AliasRepo:
     def add(self, alias_id: str, canonical_id: str, quelle: str = "") -> None:
         self.conn.execute(
             "INSERT OR REPLACE INTO aliases (alias_id, canonical_id, merge_quelle) VALUES (?,?,?)",
-            (alias_id, canonical_id, quelle))
+            (alias_id, canonical_id, quelle),
+        )
         self.conn.commit()
 
     def canonical_for(self, alias_id: str) -> str | None:
         row = self.conn.execute(
-            "SELECT canonical_id FROM aliases WHERE alias_id = ?", (alias_id,)).fetchone()
+            "SELECT canonical_id FROM aliases WHERE alias_id = ?", (alias_id,)
+        ).fetchone()
         return row[0] if row else None
 
     def aliases_for(self, canonical_id: str) -> list[str]:
         rows = self.conn.execute(
             "SELECT alias_id FROM aliases WHERE canonical_id = ? ORDER BY alias_id",
-            (canonical_id,)).fetchall()
+            (canonical_id,),
+        ).fetchall()
         return [r[0] for r in rows]
 
     def delete(self, alias_id: str) -> bool:
@@ -3087,20 +3299,24 @@ class AnalysisRepo:
     def add(self, obj_id: str, modell: str, antwort_json: str) -> int:
         cur = self.conn.execute(
             "INSERT INTO ki_analysen (obj_id, zeitpunkt, modell, antwort_json) VALUES (?,?,?,?)",
-            (obj_id, _now(), modell, antwort_json))
+            (obj_id, _now(), modell, antwort_json),
+        )
         self.conn.commit()
         return cur.lastrowid
 
     def set_uebernommen(self, analysis_id: int, uebernommen_json: str) -> None:
-        self.conn.execute("UPDATE ki_analysen SET uebernommen_json = ? WHERE id = ?",
-                          (uebernommen_json, analysis_id))
+        self.conn.execute(
+            "UPDATE ki_analysen SET uebernommen_json = ? WHERE id = ?",
+            (uebernommen_json, analysis_id),
+        )
         self.conn.commit()
 
     def for_object(self, obj_id: str) -> list[sqlite3.Row]:
         return self.conn.execute(
             "SELECT * FROM ki_analysen WHERE obj_id = ? "
             "ORDER BY zeitpunkt DESC, id DESC",
-            (obj_id,)).fetchall()
+            (obj_id,),
+        ).fetchall()
 
     def reassign(self, from_obj: str, to_obj: str) -> int:
         """Haengt alle KI-Analysen von ``from_obj`` auf ``to_obj`` um.
@@ -3113,14 +3329,15 @@ class AnalysisRepo:
         keine Analysen hatte).
         """
         cur = self.conn.execute(
-            "UPDATE ki_analysen SET obj_id = ? WHERE obj_id = ?",
-            (to_obj, from_obj))
+            "UPDATE ki_analysen SET obj_id = ? WHERE obj_id = ?", (to_obj, from_obj)
+        )
         self.conn.commit()
         return cur.rowcount
 
     def get(self, analysis_id: int) -> sqlite3.Row | None:
         return self.conn.execute(
-            "SELECT * FROM ki_analysen WHERE id = ?", (analysis_id,)).fetchone()
+            "SELECT * FROM ki_analysen WHERE id = ?", (analysis_id,)
+        ).fetchone()
 
     def delete(self, analysis_id: int) -> bool:
         """Loescht eine einzelne KI-Analyse; gibt True zurueck, wenn etwas geloescht wurde."""
@@ -3140,13 +3357,15 @@ class AnalysisRepo:
             "DELETE FROM ki_analysen WHERE obj_id = ? AND id NOT IN ("
             " SELECT id FROM ki_analysen WHERE obj_id = ?"
             " ORDER BY zeitpunkt DESC, id DESC LIMIT ?)",
-            (obj_id, obj_id, keep))
+            (obj_id, obj_id, keep),
+        )
         self.conn.commit()
         return cur.rowcount
 
     def count_for(self, obj_id: str) -> int:
         return self.conn.execute(
-            "SELECT COUNT(*) FROM ki_analysen WHERE obj_id = ?", (obj_id,)).fetchone()[0]
+            "SELECT COUNT(*) FROM ki_analysen WHERE obj_id = ?", (obj_id,)
+        ).fetchone()[0]
 
     def count(self) -> int:
         """Gesamtzahl aller KI-Analysen ueber alle Objekte.
@@ -3178,6 +3397,7 @@ class AnalysisRepo:
             "  SELECT id, ROW_NUMBER() OVER ("
             "   PARTITION BY obj_id ORDER BY zeitpunkt DESC, id DESC) AS rn"
             "  FROM ki_analysen) WHERE rn > ?)",
-            (keep,))
+            (keep,),
+        )
         self.conn.commit()
         return cur.rowcount

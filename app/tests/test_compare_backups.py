@@ -1,15 +1,18 @@
 """compare_backups: Diff-Stats zwischen zwei Backups (added/removed/modified)."""
+
 import json
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect, open_db
 from stonebook.export.backup_cli import main
-from stonebook.export.json_export import (compare_backup_to_db, compare_backups,
-                                          diff_backup_object_fields,
-                                          diff_backup_to_db_object_fields,
-                                          export_json)
+from stonebook.export.json_export import (
+    compare_backup_to_db,
+    compare_backups,
+    diff_backup_object_fields,
+    diff_backup_to_db_object_fields,
+    export_json,
+)
 from stonebook.migration.migrate import migrate
 
 REPO = Path(__file__).resolve().parents[2]
@@ -45,16 +48,26 @@ def test_compare_gleiche_backups(tmp_path, migrated_db):
 def test_compare_added_removed_objects(tmp_path):
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
-    _write(a, {
-        "objects": [{"obj_id": "OBJ_0001"}, {"obj_id": "OBJ_0002"}],
-        "images": [], "aliases": [], "ki_analysen": [],
-    })
-    _write(b, {
-        "objects": [{"obj_id": "OBJ_0002"}, {"obj_id": "OBJ_0003"}],
-        "images": [], "aliases": [], "ki_analysen": [],
-    })
+    _write(
+        a,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}, {"obj_id": "OBJ_0002"}],
+            "images": [],
+            "aliases": [],
+            "ki_analysen": [],
+        },
+    )
+    _write(
+        b,
+        {
+            "objects": [{"obj_id": "OBJ_0002"}, {"obj_id": "OBJ_0003"}],
+            "images": [],
+            "aliases": [],
+            "ki_analysen": [],
+        },
+    )
     diff = compare_backups(a, b)
-    assert diff["objects"]["added"] == 1   # OBJ_0003
+    assert diff["objects"]["added"] == 1  # OBJ_0003
     assert diff["objects"]["removed"] == 1  # OBJ_0001
     assert diff["objects"]["unchanged"] == 1  # OBJ_0002
     assert diff["objects"]["modified"] == 0
@@ -63,14 +76,24 @@ def test_compare_added_removed_objects(tmp_path):
 def test_compare_modified_objects(tmp_path):
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
-    _write(a, {"objects": [
-        {"obj_id": "OBJ_0001", "Name": "Original"},
-        {"obj_id": "OBJ_0002", "Name": "Konstant"},
-    ]})
-    _write(b, {"objects": [
-        {"obj_id": "OBJ_0001", "Name": "Geaendert"},
-        {"obj_id": "OBJ_0002", "Name": "Konstant"},
-    ]})
+    _write(
+        a,
+        {
+            "objects": [
+                {"obj_id": "OBJ_0001", "Name": "Original"},
+                {"obj_id": "OBJ_0002", "Name": "Konstant"},
+            ]
+        },
+    )
+    _write(
+        b,
+        {
+            "objects": [
+                {"obj_id": "OBJ_0001", "Name": "Geaendert"},
+                {"obj_id": "OBJ_0002", "Name": "Konstant"},
+            ]
+        },
+    )
     diff = compare_backups(a, b)
     assert diff["objects"]["modified"] == 1
     assert diff["objects"]["unchanged"] == 1
@@ -80,10 +103,20 @@ def test_compare_modified_objects(tmp_path):
 def test_compare_images_added_removed(tmp_path):
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
-    _write(a, {"objects": [{"obj_id": "OBJ_0001"}],
-               "images": [{"id": 1, "obj_id": "OBJ_0001", "rel_path": "a.jpg"}]})
-    _write(b, {"objects": [{"obj_id": "OBJ_0001"}],
-               "images": [{"id": 2, "obj_id": "OBJ_0001", "rel_path": "b.jpg"}]})
+    _write(
+        a,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "images": [{"id": 1, "obj_id": "OBJ_0001", "rel_path": "a.jpg"}],
+        },
+    )
+    _write(
+        b,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "images": [{"id": 2, "obj_id": "OBJ_0001", "rel_path": "b.jpg"}],
+        },
+    )
     diff = compare_backups(a, b)
     assert diff["images"]["added"] == 1
     assert diff["images"]["removed"] == 1
@@ -93,12 +126,20 @@ def test_compare_images_added_removed(tmp_path):
 def test_compare_aliases_added_removed(tmp_path):
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
-    _write(a, {"objects": [{"obj_id": "OBJ_0001"}],
-               "aliases": [
-        {"alias_id": "OBJ_0002", "canonical_id": "OBJ_0001"}]})
-    _write(b, {"objects": [{"obj_id": "OBJ_0001"}],
-               "aliases": [
-        {"alias_id": "OBJ_0003", "canonical_id": "OBJ_0001"}]})
+    _write(
+        a,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "aliases": [{"alias_id": "OBJ_0002", "canonical_id": "OBJ_0001"}],
+        },
+    )
+    _write(
+        b,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "aliases": [{"alias_id": "OBJ_0003", "canonical_id": "OBJ_0001"}],
+        },
+    )
     diff = compare_backups(a, b)
     assert diff["aliases"]["added"] == 1
     assert diff["aliases"]["removed"] == 1
@@ -185,18 +226,24 @@ def test_compare_db_added_objekte_im_backup(tmp_path):
     """
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "DB-Stueck"))
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "DB-Stueck")
+    )
     conn.commit()
-    db_row = dict(conn.execute(
-        "SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone())
+    db_row = dict(
+        conn.execute("SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone()
+    )
 
     backup = tmp_path / "backup.json"
-    _write(backup, {
-        "objects": [db_row,
-                    {"obj_id": "OBJ_0002", "Name": "Backup-only"}],
-        "images": [], "aliases": [], "ki_analysen": [],
-    })
+    _write(
+        backup,
+        {
+            "objects": [db_row, {"obj_id": "OBJ_0002", "Name": "Backup-only"}],
+            "images": [],
+            "aliases": [],
+            "ki_analysen": [],
+        },
+    )
     try:
         diff = compare_backup_to_db(conn, backup)
     finally:
@@ -217,25 +264,34 @@ def test_compare_db_removed_objekte_nur_in_db(tmp_path):
     """
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "Bleibt"))
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0002", "Wuerde-verschwinden"))
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "Bleibt")
+    )
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
+        ("OBJ_0002", "Wuerde-verschwinden"),
+    )
     conn.commit()
-    row_bleibt = dict(conn.execute(
-        "SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone())
+    row_bleibt = dict(
+        conn.execute("SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone()
+    )
 
     backup = tmp_path / "backup.json"
-    _write(backup, {
-        "objects": [row_bleibt],
-        "images": [], "aliases": [], "ki_analysen": [],
-    })
+    _write(
+        backup,
+        {
+            "objects": [row_bleibt],
+            "images": [],
+            "aliases": [],
+            "ki_analysen": [],
+        },
+    )
     try:
         diff = compare_backup_to_db(conn, backup)
     finally:
         conn.close()
     assert diff["objects"]["added"] == 0
-    assert diff["objects"]["removed"] == 1   # OBJ_0002 nur in der DB
+    assert diff["objects"]["removed"] == 1  # OBJ_0002 nur in der DB
     assert diff["objects"]["unchanged"] == 1
 
 
@@ -248,20 +304,27 @@ def test_compare_db_modified_objekte(tmp_path):
     """
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "DB-Name"))
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "DB-Name")
+    )
     conn.commit()
 
     backup = tmp_path / "backup.json"
     # Full row mit allen Spalten, damit nur Name den Diff ausmacht.
-    db_row = conn.execute("SELECT * FROM objects WHERE obj_id=?",
-                          ("OBJ_0001",)).fetchone()
+    db_row = conn.execute(
+        "SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)
+    ).fetchone()
     changed = dict(db_row)
     changed["Name"] = "Backup-Name"
-    _write(backup, {
-        "objects": [changed],
-        "images": [], "aliases": [], "ki_analysen": [],
-    })
+    _write(
+        backup,
+        {
+            "objects": [changed],
+            "images": [],
+            "aliases": [],
+            "ki_analysen": [],
+        },
+    )
     try:
         diff = compare_backup_to_db(conn, backup)
     finally:
@@ -288,35 +351,49 @@ def test_compare_db_images_aliases(tmp_path):
     """images/aliases werden ueber id/alias_id verglichen, analog compare_backups."""
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "x"))
+    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "x"))
     conn.execute(
         "INSERT INTO images (id, obj_id, kategorie, rel_path) "
-        "VALUES (1, 'OBJ_0001', 'uebersicht', 'a.jpg')")
+        "VALUES (1, 'OBJ_0001', 'uebersicht', 'a.jpg')"
+    )
     conn.execute(
-        "INSERT INTO aliases (alias_id, canonical_id) VALUES ('ALT_01', 'OBJ_0001')")
+        "INSERT INTO aliases (alias_id, canonical_id) VALUES ('ALT_01', 'OBJ_0001')"
+    )
     conn.commit()
 
     backup = tmp_path / "backup.json"
-    _write(backup, {
-        "objects": [{"obj_id": "OBJ_0001", "Name": "x"}],
-        "images": [
-            {"id": 1, "obj_id": "OBJ_0001", "kategorie": "uebersicht", "rel_path": "a.jpg"},
-            {"id": 2, "obj_id": "OBJ_0001", "kategorie": "kamera", "rel_path": "b.jpg"},
-        ],
-        "aliases": [
-            {"alias_id": "ALT_02", "canonical_id": "OBJ_0001"},
-        ],
-        "ki_analysen": [],
-    })
+    _write(
+        backup,
+        {
+            "objects": [{"obj_id": "OBJ_0001", "Name": "x"}],
+            "images": [
+                {
+                    "id": 1,
+                    "obj_id": "OBJ_0001",
+                    "kategorie": "uebersicht",
+                    "rel_path": "a.jpg",
+                },
+                {
+                    "id": 2,
+                    "obj_id": "OBJ_0001",
+                    "kategorie": "kamera",
+                    "rel_path": "b.jpg",
+                },
+            ],
+            "aliases": [
+                {"alias_id": "ALT_02", "canonical_id": "OBJ_0001"},
+            ],
+            "ki_analysen": [],
+        },
+    )
     try:
         diff = compare_backup_to_db(conn, backup)
     finally:
         conn.close()
-    assert diff["images"]["added"] == 1     # id=2 ist nur im Backup
+    assert diff["images"]["added"] == 1  # id=2 ist nur im Backup
     assert diff["images"]["removed"] == 0
     assert diff["images"]["unchanged"] == 1
-    assert diff["aliases"]["added"] == 1    # ALT_02 nur im Backup
+    assert diff["aliases"]["added"] == 1  # ALT_02 nur im Backup
     assert diff["aliases"]["removed"] == 1  # ALT_01 nur in der DB
 
 
@@ -324,8 +401,7 @@ def test_cli_compare_db_gibt_json(tmp_path, capsys):
     """CLI compare-db: gibt das JSON-Diff aus, Exit 0 (spiegelt _cmd_compare)."""
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "DB"))
+    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "DB"))
     conn.commit()
     conn.close()
 
@@ -335,7 +411,7 @@ def test_cli_compare_db_gibt_json(tmp_path, capsys):
     code = main(["compare-db", str(backup), "--db", str(db_file)])
     assert code == 0
     diff = json.loads(capsys.readouterr().out)
-    assert diff["objects"]["added"] == 1   # OBJ_0002 im Backup, fehlt in DB
+    assert diff["objects"]["added"] == 1  # OBJ_0002 im Backup, fehlt in DB
     assert diff["objects"]["removed"] == 1  # OBJ_0001 in DB, fehlt im Backup
 
 
@@ -356,12 +432,22 @@ def test_diff_object_fields_modified(tmp_path):
     fields listet nur die geaenderten Spalten mit a-/b-Wert."""
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
-    _write(a, {"objects": [
-        {"obj_id": "OBJ_0001", "Name": "Original", "Fundort_Freitext": "Aare"},
-    ]})
-    _write(b, {"objects": [
-        {"obj_id": "OBJ_0001", "Name": "Geaendert", "Fundort_Freitext": "Aare"},
-    ]})
+    _write(
+        a,
+        {
+            "objects": [
+                {"obj_id": "OBJ_0001", "Name": "Original", "Fundort_Freitext": "Aare"},
+            ]
+        },
+    )
+    _write(
+        b,
+        {
+            "objects": [
+                {"obj_id": "OBJ_0001", "Name": "Geaendert", "Fundort_Freitext": "Aare"},
+            ]
+        },
+    )
     diff = diff_backup_object_fields(a, b, "OBJ_0001")
     assert diff["obj_id"] == "OBJ_0001"
     assert diff["status"] == "modified"
@@ -414,14 +500,32 @@ def test_diff_object_fields_mehrere_spalten(tmp_path):
     """Mehrere veraenderte Spalten - alle erscheinen im fields-Dict."""
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
-    _write(a, {"objects": [
-        {"obj_id": "OBJ_0001", "Name": "A", "Mineral_Name": "Quarz",
-         "Wert_CHF_roh": 100},
-    ]})
-    _write(b, {"objects": [
-        {"obj_id": "OBJ_0001", "Name": "B", "Mineral_Name": "Calcit",
-         "Wert_CHF_roh": 100},
-    ]})
+    _write(
+        a,
+        {
+            "objects": [
+                {
+                    "obj_id": "OBJ_0001",
+                    "Name": "A",
+                    "Mineral_Name": "Quarz",
+                    "Wert_CHF_roh": 100,
+                },
+            ]
+        },
+    )
+    _write(
+        b,
+        {
+            "objects": [
+                {
+                    "obj_id": "OBJ_0001",
+                    "Name": "B",
+                    "Mineral_Name": "Calcit",
+                    "Wert_CHF_roh": 100,
+                },
+            ]
+        },
+    )
     diff = diff_backup_object_fields(a, b, "OBJ_0001")
     assert diff["status"] == "modified"
     assert set(diff["fields"]) == {"Name", "Mineral_Name"}
@@ -441,8 +545,7 @@ def test_diff_object_fields_fehlende_spalte_gilt_als_none(tmp_path):
     a = tmp_path / "a.json"
     b = tmp_path / "b.json"
     _write(a, {"objects": [{"obj_id": "OBJ_0001", "Name": "X"}]})
-    _write(b, {"objects": [{"obj_id": "OBJ_0001", "Name": "X",
-                             "Mineral_Name": None}]})
+    _write(b, {"objects": [{"obj_id": "OBJ_0001", "Name": "X", "Mineral_Name": None}]})
     diff = diff_backup_object_fields(a, b, "OBJ_0001")
     # Mineral_Name: fehlt in a, None in b -> beide werden als None gelesen,
     # kein Diff -> unchanged.
@@ -470,11 +573,13 @@ def test_diff_object_db_modified(tmp_path):
     """
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "DB-Name"))
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "DB-Name")
+    )
     conn.commit()
-    db_row = dict(conn.execute("SELECT * FROM objects WHERE obj_id=?",
-                               ("OBJ_0001",)).fetchone())
+    db_row = dict(
+        conn.execute("SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone()
+    )
     changed = dict(db_row)
     changed["Name"] = "Backup-Name"
 
@@ -493,11 +598,13 @@ def test_diff_object_db_unchanged(tmp_path):
     """DB und Backup identisch fuer das Objekt -> unchanged."""
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "same"))
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "same")
+    )
     conn.commit()
-    db_row = dict(conn.execute("SELECT * FROM objects WHERE obj_id=?",
-                               ("OBJ_0001",)).fetchone())
+    db_row = dict(
+        conn.execute("SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone()
+    )
 
     backup = tmp_path / "backup.json"
     _write(backup, {"objects": [db_row]})
@@ -528,8 +635,9 @@ def test_diff_object_db_removed(tmp_path):
     """Objekt nur in der DB -> removed (ginge nach restore verloren)."""
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "DB-only"))
+    conn.execute(
+        "INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "DB-only")
+    )
     conn.commit()
 
     backup = tmp_path / "backup.json"
@@ -571,11 +679,11 @@ def test_cli_diff_object_db_gibt_json(tmp_path, capsys):
     """CLI diff-object-db: gibt das Feld-Diff-JSON aus, Exit 0."""
     db_file = tmp_path / "db.sqlite3"
     conn = open_db(db_file)
-    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
-                 ("OBJ_0001", "DB"))
+    conn.execute("INSERT INTO objects (obj_id, Name) VALUES (?, ?)", ("OBJ_0001", "DB"))
     conn.commit()
-    db_row = dict(conn.execute("SELECT * FROM objects WHERE obj_id=?",
-                               ("OBJ_0001",)).fetchone())
+    db_row = dict(
+        conn.execute("SELECT * FROM objects WHERE obj_id=?", ("OBJ_0001",)).fetchone()
+    )
     changed = dict(db_row)
     changed["Name"] = "BAK"
     conn.close()

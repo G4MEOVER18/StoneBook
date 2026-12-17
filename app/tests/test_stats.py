@@ -1,8 +1,8 @@
 """Aggregierte Kennzahlen über die gesamte migrierte DB."""
+
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect
 from stonebook.db.stats import compute_statistics
 from stonebook.migration.migrate import migrate
@@ -104,6 +104,7 @@ def test_wert_kennzahlen_aus_seed_db(tmp_path):
 def test_wert_median_ungerade_anzahl(tmp_path):
     """Median bei 3 Werten = mittlerer Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "med.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -118,11 +119,16 @@ def test_wert_median_ungerade_anzahl(tmp_path):
 def test_wert_median_gerade_anzahl(tmp_path):
     """Median bei 4 Werten = Mittel der beiden mittleren."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "med2.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 20.0),
-         ("OBJ_0003", 30.0), ("OBJ_0004", 40.0)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 20.0),
+            ("OBJ_0003", 30.0),
+            ("OBJ_0004", 40.0),
+        ],
     )
     c.commit()
     st = compute_statistics(c)
@@ -133,11 +139,16 @@ def test_wert_median_gerade_anzahl(tmp_path):
 def test_wert_median_ignoriert_nullwerte(tmp_path):
     """Objekte ohne Wert (alles NULL) zaehlen nicht in den Median."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "med3.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 50.0),
-         ("OBJ_0003", None), ("OBJ_0004", None)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 50.0),
+            ("OBJ_0003", None),
+            ("OBJ_0004", None),
+        ],
     )
     c.commit()
     st = compute_statistics(c)
@@ -149,6 +160,7 @@ def test_wert_median_ignoriert_nullwerte(tmp_path):
 
 def test_wert_median_leere_db(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_median_chf == 0.0
@@ -164,6 +176,7 @@ def test_wert_min_chf_aus_seed_db(tmp_path):
     objekte_mit_wert-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wmin.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -172,7 +185,7 @@ def test_wert_min_chf_aus_seed_db(tmp_path):
             ("OBJ_0002", 50.0),
             ("OBJ_0003", 200.0),
             ("OBJ_0004", None),  # ignoriert
-            ("OBJ_0005", 0.0),   # ignoriert (kein echter Wert)
+            ("OBJ_0005", 0.0),  # ignoriert (kein echter Wert)
         ],
     )
     c.commit()
@@ -193,6 +206,7 @@ def test_wert_min_chf_leer(tmp_path):
     Spiegelt test_gewicht_kennzahlen_leer auf die Wert-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_wert == 0
@@ -207,6 +221,7 @@ def test_wert_min_chf_einzelobjekt_gleich_max(tmp_path):
     Spiegelt test_gewicht_min_einzelobjekt_gleich_max auf die Wert-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wmin_single.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -229,6 +244,7 @@ def test_wert_min_chf_summiert_ueber_wert_felder(tmp_path):
     wert_summe_chf, die dieselbe Summe verwenden).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wmin_sum.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh, Wert_CHF_poliert, "
@@ -262,6 +278,7 @@ def test_wert_standardabweichung_aus_seed_db(tmp_path):
     Population-Divisor n (nicht n-1).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_std.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -271,14 +288,13 @@ def test_wert_standardabweichung_aus_seed_db(tmp_path):
             ("OBJ_0003", 300.0),
             ("OBJ_0004", 400.0),
             ("OBJ_0005", None),  # ignoriert
-            ("OBJ_0006", 0.0),   # ignoriert
+            ("OBJ_0006", 0.0),  # ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     assert st.wert_durchschnitt_chf == 250.0
-    assert st.wert_standardabweichung_chf == pytest.approx(
-        12500.0 ** 0.5, abs=1e-9)
+    assert st.wert_standardabweichung_chf == pytest.approx(12500.0**0.5, abs=1e-9)
     d = st.as_dict()
     assert d["wert_standardabweichung_chf"] == pytest.approx(111.80, abs=1e-2)
     c.close()
@@ -292,6 +308,7 @@ def test_wert_standardabweichung_leer(tmp_path):
     im ohne-Wert-Fall gar nicht ausgibt (if objekte_mit_wert:).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_std_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_standardabweichung_chf == 0.0
@@ -307,6 +324,7 @@ def test_wert_standardabweichung_einzelobjekt(tmp_path):
     Point-Kollaps auf die Wert-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_std_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -326,6 +344,7 @@ def test_wert_standardabweichung_uniform(tmp_path):
     sigma 0.0. Kern-Eigenschaft der Populations-Std.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_std_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -349,6 +368,7 @@ def test_wert_standardabweichung_reagiert_auf_ausreisser(tmp_path):
     die Wert-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_std_ausreisser.sqlite3")
     feldspat = [("OBJ_%04d" % i, 50.0) for i in range(1, 10)]
     feldspat.append(("OBJ_0010", 5000.0))
@@ -366,6 +386,7 @@ def test_wert_standardabweichung_reagiert_auf_ausreisser(tmp_path):
 
 def test_top_wert_limit_respektiert(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "limit.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?,?)",
@@ -395,18 +416,19 @@ def test_top_wert_pro_gewicht_objekte(tmp_path):
     Konvention von top_wert und Gewicht_g > 0 - Konvention von top_gewicht).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "twpg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Name, Gewicht_g, Wert_CHF_roh) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", "Bergkristall", 100.0, 500.0),   # 5.0 CHF/g
-            ("OBJ_0002", "Rubin-Splitter", 2.0, 200.0),    # 100.0 CHF/g
-            ("OBJ_0003", "Handstueck", 500.0, 50.0),       # 0.1 CHF/g
-            ("OBJ_0004", "Ohne Gewicht", None, 300.0),     # ausgeschlossen
-            ("OBJ_0005", "Null-Gewicht", 0.0, 100.0),      # ausgeschlossen (Guard)
-            ("OBJ_0006", "Wertlos", 10.0, 0.0),            # ausgeschlossen (0 Wert)
-            ("OBJ_0007", "Ohne Wert", 10.0, None),         # ausgeschlossen
+            ("OBJ_0001", "Bergkristall", 100.0, 500.0),  # 5.0 CHF/g
+            ("OBJ_0002", "Rubin-Splitter", 2.0, 200.0),  # 100.0 CHF/g
+            ("OBJ_0003", "Handstueck", 500.0, 50.0),  # 0.1 CHF/g
+            ("OBJ_0004", "Ohne Gewicht", None, 300.0),  # ausgeschlossen
+            ("OBJ_0005", "Null-Gewicht", 0.0, 100.0),  # ausgeschlossen (Guard)
+            ("OBJ_0006", "Wertlos", 10.0, 0.0),  # ausgeschlossen (0 Wert)
+            ("OBJ_0007", "Ohne Wert", 10.0, None),  # ausgeschlossen
         ],
     )
     c.commit()
@@ -431,6 +453,7 @@ def test_top_wert_pro_gewicht_limit_respektiert(tmp_path):
     test_top_wert_limit_respektiert auf die Wert-Dichte-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "twpglim.sqlite3")
     # 20 Objekte mit strikt aufsteigender CHF/g-Dichte (i CHF pro 1g)
     c.executemany(
@@ -448,6 +471,7 @@ def test_top_wert_pro_gewicht_limit_respektiert(tmp_path):
 def test_top_wert_pro_gewicht_leere_db(tmp_path):
     """Leere DB -> leere Top-Liste; kein Crash."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.top_wert_pro_gewicht_objekte == []
@@ -465,9 +489,9 @@ def test_by_funddatum_jahr_aus_seed_db(tmp_path):
             ("OBJ_0002", "2021-08-01"),
             ("OBJ_0003", "2023-01-01"),
             ("OBJ_0004", "2019-11-30"),
-            ("OBJ_0005", ""),          # leer
-            ("OBJ_0006", None),        # NULL
-            ("OBJ_0007", "Fruehling"), # ungueltig - kein Jahres-Praefix
+            ("OBJ_0005", ""),  # leer
+            ("OBJ_0006", None),  # NULL
+            ("OBJ_0007", "Fruehling"),  # ungueltig - kein Jahres-Praefix
         ],
     )
     c.commit()
@@ -525,7 +549,9 @@ def test_by_funddatum_jahrzehnt_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Chronologisch aufsteigend, Label mit 'er'-Suffix
     assert list(st.by_funddatum_jahrzehnt.items()) == [
-        ("1980er", 2), ("1990er", 1), ("2020er", 3),
+        ("1980er", 2),
+        ("1990er", 1),
+        ("2020er", 3),
     ]
     c.close()
 
@@ -533,6 +559,7 @@ def test_by_funddatum_jahrzehnt_aus_seed_db(tmp_path):
 def test_by_funddatum_jahrzehnt_leer(tmp_path):
     """Ohne Funddaten ist die Dekaden-Verteilung leer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "dl.sqlite3")
     st = compute_statistics(c)
     assert st.by_funddatum_jahrzehnt == {}
@@ -541,6 +568,7 @@ def test_by_funddatum_jahrzehnt_leer(tmp_path):
 
 def test_by_funddatum_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_funddatum_jahr == {}
@@ -560,8 +588,8 @@ def test_by_erstellt_am_jahr_aus_seed_db(tmp_path):
             ("OBJ_0003", "2025-03-01 11:00:00"),
             ("OBJ_0004", "2026-06-19 08:45:00"),
             ("OBJ_0005", "2026-06-19 09:00:00"),
-            ("OBJ_0006", ""),        # leer
-            ("OBJ_0007", None),      # NULL
+            ("OBJ_0006", ""),  # leer
+            ("OBJ_0007", None),  # NULL
             ("OBJ_0008", "kaputt"),  # kein Jahres-Praefix
         ],
     )
@@ -569,7 +597,9 @@ def test_by_erstellt_am_jahr_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Chronologisch aufsteigend, kaputte/leere Stempel ignoriert
     assert list(st.by_erstellt_am_jahr.items()) == [
-        ("2024", 2), ("2025", 1), ("2026", 2),
+        ("2024", 2),
+        ("2025", 1),
+        ("2026", 2),
     ]
     c.close()
 
@@ -628,7 +658,8 @@ def test_by_erstellt_am_jahrzehnt_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Chronologisch aufsteigend, Label mit 'er'-Suffix
     assert list(st.by_erstellt_am_jahrzehnt.items()) == [
-        ("2010er", 2), ("2020er", 4),
+        ("2010er", 2),
+        ("2020er", 4),
     ]
     c.close()
 
@@ -689,7 +720,9 @@ def test_by_erstellt_am_monat_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Aufsteigend nach Monat (01..12), kaputte Eintraege bleiben aussen vor
     assert list(st.by_erstellt_am_monat.items()) == [
-        ("01", 2), ("06", 3), ("08", 1),
+        ("01", 2),
+        ("06", 3),
+        ("08", 1),
     ]
     c.close()
 
@@ -712,15 +745,15 @@ def test_by_erstellt_am_wochentag_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-06-15 10:00:00"),   # Sa
-            ("OBJ_0002", "2024-06-15 11:00:00"),   # Sa (zweiter Erfassungs-Batch)
-            ("OBJ_0003", "2024-06-16 12:00:00"),   # So
-            ("OBJ_0004", "2024-06-17 09:00:00"),   # Mo
-            ("OBJ_0005", "2024-06-14 14:00:00"),   # Fr
+            ("OBJ_0001", "2024-06-15 10:00:00"),  # Sa
+            ("OBJ_0002", "2024-06-15 11:00:00"),  # Sa (zweiter Erfassungs-Batch)
+            ("OBJ_0003", "2024-06-16 12:00:00"),  # So
+            ("OBJ_0004", "2024-06-17 09:00:00"),  # Mo
+            ("OBJ_0005", "2024-06-14 14:00:00"),  # Fr
             # Kaputte Stempel (rollover / non-strict) fallen raus:
-            ("OBJ_0006", "2024-02-30 09:00:00"),   # rollover -> ignoriert
-            ("OBJ_0007", ""),                       # leer -> ignoriert
-            ("OBJ_0008", None),                     # NULL -> ignoriert
+            ("OBJ_0006", "2024-02-30 09:00:00"),  # rollover -> ignoriert
+            ("OBJ_0007", ""),  # leer -> ignoriert
+            ("OBJ_0008", None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -729,7 +762,10 @@ def test_by_erstellt_am_wochentag_aus_seed_db(tmp_path):
     # ISO-8601 Reihenfolge Mo..So:
     assert list(st.by_erstellt_am_wochentag.keys()) == ["Mo", "Fr", "Sa", "So"]
     assert st.as_dict()["by_erstellt_am_wochentag"] == {
-        "Mo": 1, "Fr": 1, "Sa": 2, "So": 1,
+        "Mo": 1,
+        "Fr": 1,
+        "Sa": 2,
+        "So": 1,
     }
     c.close()
 
@@ -775,17 +811,23 @@ def test_by_erstellt_am_quartal_aus_seed_db(tmp_path):
             ("OBJ_0010", ""),
             ("OBJ_0011", None),
             ("OBJ_0012", "kein-stempel"),
-            ("OBJ_0013", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0013", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Quartal, Quartale ohne Treffer fehlen
     assert list(st.by_erstellt_am_quartal.items()) == [
-        ("Q1", 3), ("Q2", 1), ("Q3", 2), ("Q4", 3),
+        ("Q1", 3),
+        ("Q2", 1),
+        ("Q3", 2),
+        ("Q4", 3),
     ]
     assert st.as_dict()["by_erstellt_am_quartal"] == {
-        "Q1": 3, "Q2": 1, "Q3": 2, "Q4": 3,
+        "Q1": 3,
+        "Q2": 1,
+        "Q3": 2,
+        "Q4": 3,
     }
     c.close()
 
@@ -802,9 +844,9 @@ def test_by_erstellt_am_quartal_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15 10:00:00"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01 11:00:00"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01 12:00:00"),   # Q3
+            ("OBJ_0001", "2024-00-15 10:00:00"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01 11:00:00"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01 12:00:00"),  # Q3
         ],
     )
     c.commit()
@@ -853,17 +895,21 @@ def test_by_erstellt_am_tertial_aus_seed_db(tmp_path):
             ("OBJ_0009", ""),
             ("OBJ_0010", None),
             ("OBJ_0011", "kein-stempel"),
-            ("OBJ_0012", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0012", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Tertial, Tertiale ohne Treffer fehlen
     assert list(st.by_erstellt_am_tertial.items()) == [
-        ("T1", 3), ("T2", 2), ("T3", 3),
+        ("T1", 3),
+        ("T2", 2),
+        ("T3", 3),
     ]
     assert st.as_dict()["by_erstellt_am_tertial"] == {
-        "T1": 3, "T2": 2, "T3": 3,
+        "T1": 3,
+        "T2": 2,
+        "T3": 3,
     }
     c.close()
 
@@ -882,9 +928,9 @@ def test_by_erstellt_am_tertial_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15 10:00:00"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01 11:00:00"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01 12:00:00"),   # T2
+            ("OBJ_0001", "2024-00-15 10:00:00"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01 11:00:00"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01 12:00:00"),  # T2
         ],
     )
     c.commit()
@@ -916,10 +962,10 @@ def test_by_erstellt_am_tertial_grenz_monate(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-04-30 09:00:00"),   # T1 (Apr-Rand)
-            ("OBJ_0002", "2024-05-01 10:00:00"),   # T2 (Mai-Rand)
-            ("OBJ_0003", "2024-08-31 11:00:00"),   # T2 (Aug-Rand)
-            ("OBJ_0004", "2024-09-01 12:00:00"),   # T3 (Sep-Rand)
+            ("OBJ_0001", "2024-04-30 09:00:00"),  # T1 (Apr-Rand)
+            ("OBJ_0002", "2024-05-01 10:00:00"),  # T2 (Mai-Rand)
+            ("OBJ_0003", "2024-08-31 11:00:00"),  # T2 (Aug-Rand)
+            ("OBJ_0004", "2024-09-01 12:00:00"),  # T3 (Sep-Rand)
         ],
     )
     c.commit()
@@ -956,7 +1002,7 @@ def test_by_erstellt_am_halbjahr_aus_seed_db(tmp_path):
             ("OBJ_0009", ""),
             ("OBJ_0010", None),
             ("OBJ_0011", "kein-stempel"),
-            ("OBJ_0012", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0012", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
@@ -979,9 +1025,9 @@ def test_by_erstellt_am_halbjahr_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15 10:00:00"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01 11:00:00"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01 12:00:00"),   # H2
+            ("OBJ_0001", "2024-00-15 10:00:00"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01 11:00:00"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01 12:00:00"),  # H2
         ],
     )
     c.commit()
@@ -1013,8 +1059,8 @@ def test_by_geaendert_am_jahr_aus_seed_db(tmp_path):
             ("OBJ_0003", "2025-03-01 11:00:00"),
             ("OBJ_0004", "2026-06-19 08:45:00"),
             ("OBJ_0005", "2026-06-19 09:00:00"),
-            ("OBJ_0006", ""),        # leer
-            ("OBJ_0007", None),      # NULL
+            ("OBJ_0006", ""),  # leer
+            ("OBJ_0007", None),  # NULL
             ("OBJ_0008", "kaputt"),  # kein Jahres-Praefix
         ],
     )
@@ -1022,7 +1068,9 @@ def test_by_geaendert_am_jahr_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Chronologisch aufsteigend, kaputte/leere Stempel ignoriert
     assert list(st.by_geaendert_am_jahr.items()) == [
-        ("2024", 2), ("2025", 1), ("2026", 2),
+        ("2024", 2),
+        ("2025", 1),
+        ("2026", 2),
     ]
     c.close()
 
@@ -1081,7 +1129,8 @@ def test_by_geaendert_am_jahrzehnt_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Chronologisch aufsteigend, Label mit 'er'-Suffix
     assert list(st.by_geaendert_am_jahrzehnt.items()) == [
-        ("2010er", 2), ("2020er", 4),
+        ("2010er", 2),
+        ("2020er", 4),
     ]
     c.close()
 
@@ -1142,7 +1191,9 @@ def test_by_geaendert_am_monat_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     # Aufsteigend nach Monat (01..12), kaputte Eintraege bleiben aussen vor
     assert list(st.by_geaendert_am_monat.items()) == [
-        ("01", 2), ("06", 3), ("08", 1),
+        ("01", 2),
+        ("06", 3),
+        ("08", 1),
     ]
     c.close()
 
@@ -1183,13 +1234,13 @@ def test_by_geaendert_am_wochentag_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-06-13 09:00:00"),   # Do
-            ("OBJ_0002", "2024-06-13 10:00:00"),   # Do (zweite Pflege-Tour)
-            ("OBJ_0003", "2024-06-17 08:00:00"),   # Mo
-            ("OBJ_0004", "2024-06-14 09:00:00"),   # Fr
+            ("OBJ_0001", "2024-06-13 09:00:00"),  # Do
+            ("OBJ_0002", "2024-06-13 10:00:00"),  # Do (zweite Pflege-Tour)
+            ("OBJ_0003", "2024-06-17 08:00:00"),  # Mo
+            ("OBJ_0004", "2024-06-14 09:00:00"),  # Fr
             # Kaputte Stempel fallen raus:
-            ("OBJ_0005", "unbekannt"),              # freitext -> ignoriert
-            ("OBJ_0006", "2024"),                   # nur Jahr -> ignoriert
+            ("OBJ_0005", "unbekannt"),  # freitext -> ignoriert
+            ("OBJ_0006", "2024"),  # nur Jahr -> ignoriert
         ],
     )
     c.commit()
@@ -1240,17 +1291,23 @@ def test_by_geaendert_am_quartal_aus_seed_db(tmp_path):
             ("OBJ_0009", ""),
             ("OBJ_0010", None),
             ("OBJ_0011", "kein-stempel"),
-            ("OBJ_0012", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0012", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Quartal, Quartale ohne Treffer fehlen
     assert list(st.by_geaendert_am_quartal.items()) == [
-        ("Q1", 2), ("Q2", 1), ("Q3", 3), ("Q4", 2),
+        ("Q1", 2),
+        ("Q2", 1),
+        ("Q3", 3),
+        ("Q4", 2),
     ]
     assert st.as_dict()["by_geaendert_am_quartal"] == {
-        "Q1": 2, "Q2": 1, "Q3": 3, "Q4": 2,
+        "Q1": 2,
+        "Q2": 1,
+        "Q3": 3,
+        "Q4": 2,
     }
     c.close()
 
@@ -1263,9 +1320,9 @@ def test_by_geaendert_am_quartal_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15 10:00:00"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01 11:00:00"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01 12:00:00"),   # Q3
+            ("OBJ_0001", "2024-00-15 10:00:00"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01 11:00:00"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01 12:00:00"),  # Q3
         ],
     )
     c.commit()
@@ -1316,17 +1373,21 @@ def test_by_geaendert_am_tertial_aus_seed_db(tmp_path):
             ("OBJ_0010", ""),
             ("OBJ_0011", None),
             ("OBJ_0012", "kein-stempel"),
-            ("OBJ_0013", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0013", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Tertial, Tertiale ohne Treffer fehlen
     assert list(st.by_geaendert_am_tertial.items()) == [
-        ("T1", 2), ("T2", 3), ("T3", 4),
+        ("T1", 2),
+        ("T2", 3),
+        ("T3", 4),
     ]
     assert st.as_dict()["by_geaendert_am_tertial"] == {
-        "T1": 2, "T2": 3, "T3": 4,
+        "T1": 2,
+        "T2": 3,
+        "T3": 4,
     }
     c.close()
 
@@ -1345,9 +1406,9 @@ def test_by_geaendert_am_tertial_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15 10:00:00"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01 11:00:00"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01 12:00:00"),   # T2
+            ("OBJ_0001", "2024-00-15 10:00:00"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01 11:00:00"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01 12:00:00"),  # T2
         ],
     )
     c.commit()
@@ -1379,10 +1440,10 @@ def test_by_geaendert_am_tertial_grenz_monate(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-04-30 09:00:00"),   # T1 (Apr-Rand)
-            ("OBJ_0002", "2024-05-01 10:00:00"),   # T2 (Mai-Rand)
-            ("OBJ_0003", "2024-08-31 11:00:00"),   # T2 (Aug-Rand)
-            ("OBJ_0004", "2024-09-01 12:00:00"),   # T3 (Sep-Rand)
+            ("OBJ_0001", "2024-04-30 09:00:00"),  # T1 (Apr-Rand)
+            ("OBJ_0002", "2024-05-01 10:00:00"),  # T2 (Mai-Rand)
+            ("OBJ_0003", "2024-08-31 11:00:00"),  # T2 (Aug-Rand)
+            ("OBJ_0004", "2024-09-01 12:00:00"),  # T3 (Sep-Rand)
         ],
     )
     c.commit()
@@ -1420,7 +1481,7 @@ def test_by_geaendert_am_halbjahr_aus_seed_db(tmp_path):
             ("OBJ_0009", ""),
             ("OBJ_0010", None),
             ("OBJ_0011", "kein-stempel"),
-            ("OBJ_0012", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0012", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
@@ -1439,9 +1500,9 @@ def test_by_geaendert_am_halbjahr_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15 10:00:00"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01 11:00:00"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01 12:00:00"),   # H2
+            ("OBJ_0001", "2024-00-15 10:00:00"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01 11:00:00"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01 12:00:00"),  # H2
         ],
     )
     c.commit()
@@ -1481,14 +1542,16 @@ def test_by_funddatum_monat_aus_seed_db(tmp_path):
             ("OBJ_0007", ""),
             ("OBJ_0008", None),
             ("OBJ_0009", "Fruehling"),
-            ("OBJ_0010", "2024"),         # ohne Monatsteil -> ignoriert
+            ("OBJ_0010", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Monatsziffer, Monate ohne Treffer fehlen
     assert list(st.by_funddatum_monat.items()) == [
-        ("07", 3), ("08", 2), ("12", 1),
+        ("07", 3),
+        ("08", 2),
+        ("12", 1),
     ]
     assert st.as_dict()["by_funddatum_monat"] == {"07": 3, "08": 2, "12": 1}
     c.close()
@@ -1502,8 +1565,8 @@ def test_by_funddatum_monat_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01"),   # Monat 13 -> ignoriert
+            ("OBJ_0001", "2024-00-15"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01"),  # Monat 13 -> ignoriert
             ("OBJ_0003", "2024-07-01"),
         ],
     )
@@ -1516,6 +1579,7 @@ def test_by_funddatum_monat_ignoriert_unsinnige_monatsteile(tmp_path):
 def test_by_funddatum_monat_leer(tmp_path):
     """Ohne gueltige Funddaten ist die Monatsverteilung leer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_funddatum_monat == {}
@@ -1537,13 +1601,13 @@ def test_by_funddatum_wochentag_aus_seed_db(tmp_path):
         [
             # Wochenend-Sammler-Muster: Sa/So doppelt so haeufig wie
             # Wochentage.
-            ("OBJ_0001", "2024-06-15"),   # Sa
-            ("OBJ_0002", "2024-06-15"),   # Sa (zweite Tour am selben Tag)
-            ("OBJ_0003", "2024-06-16"),   # So
-            ("OBJ_0004", "2024-06-16"),   # So
-            ("OBJ_0005", "2024-06-17"),   # Mo
-            ("OBJ_0006", "2024-06-13"),   # Do
-            ("OBJ_0007", "2024-06-14"),   # Fr
+            ("OBJ_0001", "2024-06-15"),  # Sa
+            ("OBJ_0002", "2024-06-15"),  # Sa (zweite Tour am selben Tag)
+            ("OBJ_0003", "2024-06-16"),  # So
+            ("OBJ_0004", "2024-06-16"),  # So
+            ("OBJ_0005", "2024-06-17"),  # Mo
+            ("OBJ_0006", "2024-06-13"),  # Do
+            ("OBJ_0007", "2024-06-14"),  # Fr
         ],
     )
     c.commit()
@@ -1552,7 +1616,11 @@ def test_by_funddatum_wochentag_aus_seed_db(tmp_path):
     # Reihenfolge ISO-8601 aufsteigend (Mo zuerst, So zuletzt):
     assert list(st.by_funddatum_wochentag.keys()) == ["Mo", "Do", "Fr", "Sa", "So"]
     assert st.as_dict()["by_funddatum_wochentag"] == {
-        "Mo": 1, "Do": 1, "Fr": 1, "Sa": 2, "So": 2,
+        "Mo": 1,
+        "Do": 1,
+        "Fr": 1,
+        "Sa": 2,
+        "So": 2,
     }
     c.close()
 
@@ -1572,14 +1640,14 @@ def test_by_funddatum_wochentag_ignoriert_nicht_strikte_form(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024"),           # nur Jahr -> ignoriert
-            ("OBJ_0002", "2024-07"),        # nur Jahr+Monat -> ignoriert
-            ("OBJ_0003", "2024-13-01"),     # Monat 13 -> ignoriert
-            ("OBJ_0004", "2024-02-30"),     # rollover auf Maerz -> ignoriert
-            ("OBJ_0005", "unbekannt"),      # Freitext -> ignoriert
-            ("OBJ_0006", ""),               # leer -> ignoriert
-            ("OBJ_0007", None),             # NULL -> ignoriert
-            ("OBJ_0008", "2024-06-14"),     # Fr -> zaehlt
+            ("OBJ_0001", "2024"),  # nur Jahr -> ignoriert
+            ("OBJ_0002", "2024-07"),  # nur Jahr+Monat -> ignoriert
+            ("OBJ_0003", "2024-13-01"),  # Monat 13 -> ignoriert
+            ("OBJ_0004", "2024-02-30"),  # rollover auf Maerz -> ignoriert
+            ("OBJ_0005", "unbekannt"),  # Freitext -> ignoriert
+            ("OBJ_0006", ""),  # leer -> ignoriert
+            ("OBJ_0007", None),  # NULL -> ignoriert
+            ("OBJ_0008", "2024-06-14"),  # Fr -> zaehlt
         ],
     )
     c.commit()
@@ -1612,34 +1680,40 @@ def test_by_funddatum_quartal_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
             # Q1 (Jan/Feb/Maerz): 3x - Tucson-Show-Anreise + Nachbereitung
-            ("OBJ_0001", "2024-01-15"),   # Q1 (Jan)
-            ("OBJ_0002", "2023-02-20"),   # Q1 (Feb, Tucson)
-            ("OBJ_0003", "2024-03-31"),   # Q1 (Maerz-Rand)
+            ("OBJ_0001", "2024-01-15"),  # Q1 (Jan)
+            ("OBJ_0002", "2023-02-20"),  # Q1 (Feb, Tucson)
+            ("OBJ_0003", "2024-03-31"),  # Q1 (Maerz-Rand)
             # Q2 (Apr..Jun): 1x - Fruehjahrs-Uebergangs-Phase
-            ("OBJ_0004", "2024-05-15"),   # Q2 (Mai)
+            ("OBJ_0004", "2024-05-15"),  # Q2 (Mai)
             # Q3 (Jul..Sep): 4x - Berg-Sommer / Feld-Saison
-            ("OBJ_0005", "2020-07-15"),   # Q3
-            ("OBJ_0006", "2021-08-10"),   # Q3
-            ("OBJ_0007", "2022-08-20"),   # Q3
-            ("OBJ_0008", "2024-09-30"),   # Q3 (Sep-Rand)
+            ("OBJ_0005", "2020-07-15"),  # Q3
+            ("OBJ_0006", "2021-08-10"),  # Q3
+            ("OBJ_0007", "2022-08-20"),  # Q3
+            ("OBJ_0008", "2024-09-30"),  # Q3 (Sep-Rand)
             # Q4 (Okt..Dez): 2x - Muenchen-Show, Boersen-Dezember
-            ("OBJ_0009", "2023-10-31"),   # Q4 (Muenchen)
-            ("OBJ_0010", "2024-12-05"),   # Q4 (Boerse)
+            ("OBJ_0009", "2023-10-31"),  # Q4 (Muenchen)
+            ("OBJ_0010", "2024-12-05"),  # Q4 (Boerse)
             # Ausgeschlossene: leer/NULL/ungueltig/reine Jahresangabe
             ("OBJ_0011", ""),
             ("OBJ_0012", None),
             ("OBJ_0013", "Fruehling"),
-            ("OBJ_0014", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0014", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Quartal, Quartale ohne Treffer fehlen
     assert list(st.by_funddatum_quartal.items()) == [
-        ("Q1", 3), ("Q2", 1), ("Q3", 4), ("Q4", 2),
+        ("Q1", 3),
+        ("Q2", 1),
+        ("Q3", 4),
+        ("Q4", 2),
     ]
     assert st.as_dict()["by_funddatum_quartal"] == {
-        "Q1": 3, "Q2": 1, "Q3": 4, "Q4": 2,
+        "Q1": 3,
+        "Q2": 1,
+        "Q3": 4,
+        "Q4": 2,
     }
     c.close()
 
@@ -1657,9 +1731,9 @@ def test_by_funddatum_quartal_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01"),   # Q3
+            ("OBJ_0001", "2024-00-15"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01"),  # Q3
         ],
     )
     c.commit()
@@ -1693,32 +1767,36 @@ def test_by_funddatum_tertial_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
             # T1 (Jan..Apr): 3x - Winter-/Fruehjahrs-Indoor-Phase, Tucson-Show
-            ("OBJ_0001", "2024-01-15"),   # T1 (Jan-Rand)
-            ("OBJ_0002", "2023-02-20"),   # T1 (Feb, Tucson)
-            ("OBJ_0003", "2024-04-30"),   # T1 (Apr-Rand)
+            ("OBJ_0001", "2024-01-15"),  # T1 (Jan-Rand)
+            ("OBJ_0002", "2023-02-20"),  # T1 (Feb, Tucson)
+            ("OBJ_0003", "2024-04-30"),  # T1 (Apr-Rand)
             # T2 (Mai..Aug): 4x - Feld-Saison, Berg-Sommer, Sainte-Marie-Juni
-            ("OBJ_0004", "2024-05-01"),   # T2 (Mai-Rand)
-            ("OBJ_0005", "2020-06-15"),   # T2 (Sainte-Marie-aux-Mines)
-            ("OBJ_0006", "2021-07-10"),   # T2
-            ("OBJ_0007", "2022-08-31"),   # T2 (Aug-Rand)
+            ("OBJ_0004", "2024-05-01"),  # T2 (Mai-Rand)
+            ("OBJ_0005", "2020-06-15"),  # T2 (Sainte-Marie-aux-Mines)
+            ("OBJ_0006", "2021-07-10"),  # T2
+            ("OBJ_0007", "2022-08-31"),  # T2 (Aug-Rand)
             # T3 (Sep..Dez): 2x - Herbst-/Winter-Auslauf, Muenchen-Show, Boersen-Dezember
-            ("OBJ_0008", "2023-11-05"),   # T3 (Muenchen)
-            ("OBJ_0009", "2024-12-25"),   # T3 (Boerse)
+            ("OBJ_0008", "2023-11-05"),  # T3 (Muenchen)
+            ("OBJ_0009", "2024-12-25"),  # T3 (Boerse)
             # Ausgeschlossene: leer/NULL/ungueltig/reine Jahresangabe
             ("OBJ_0010", ""),
             ("OBJ_0011", None),
             ("OBJ_0012", "Fruehling"),
-            ("OBJ_0013", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0013", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     # Chronologisch aufsteigend nach Tertial, Tertiale ohne Treffer fehlen
     assert list(st.by_funddatum_tertial.items()) == [
-        ("T1", 3), ("T2", 4), ("T3", 2),
+        ("T1", 3),
+        ("T2", 4),
+        ("T3", 2),
     ]
     assert st.as_dict()["by_funddatum_tertial"] == {
-        "T1": 3, "T2": 4, "T3": 2,
+        "T1": 3,
+        "T2": 4,
+        "T3": 2,
     }
     c.close()
 
@@ -1736,9 +1814,9 @@ def test_by_funddatum_tertial_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01"),   # T2
+            ("OBJ_0001", "2024-00-15"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01"),  # T2
         ],
     )
     c.commit()
@@ -1770,10 +1848,10 @@ def test_by_funddatum_tertial_grenz_monate(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-04-30"),   # T1 (Apr-Rand)
-            ("OBJ_0002", "2024-05-01"),   # T2 (Mai-Rand)
-            ("OBJ_0003", "2024-08-31"),   # T2 (Aug-Rand)
-            ("OBJ_0004", "2024-09-01"),   # T3 (Sep-Rand)
+            ("OBJ_0001", "2024-04-30"),  # T1 (Apr-Rand)
+            ("OBJ_0002", "2024-05-01"),  # T2 (Mai-Rand)
+            ("OBJ_0003", "2024-08-31"),  # T2 (Aug-Rand)
+            ("OBJ_0004", "2024-09-01"),  # T3 (Sep-Rand)
         ],
     )
     c.commit()
@@ -1796,19 +1874,19 @@ def test_by_funddatum_halbjahr_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
             # H1 (Jan..Jun): 4x - Fruehjahrs-Kampagne
-            ("OBJ_0001", "2024-01-15"),   # H1 (Jan-Rand)
-            ("OBJ_0002", "2023-03-20"),   # H1
-            ("OBJ_0003", "2024-05-15"),   # H1
-            ("OBJ_0004", "2024-06-30"),   # H1 (Jun-Rand)
+            ("OBJ_0001", "2024-01-15"),  # H1 (Jan-Rand)
+            ("OBJ_0002", "2023-03-20"),  # H1
+            ("OBJ_0003", "2024-05-15"),  # H1
+            ("OBJ_0004", "2024-06-30"),  # H1 (Jun-Rand)
             # H2 (Jul..Dez): 3x - Herbst-Kampagne
-            ("OBJ_0005", "2020-07-01"),   # H2 (Jul-Rand)
-            ("OBJ_0006", "2021-08-10"),   # H2
-            ("OBJ_0007", "2024-12-31"),   # H2 (Dez-Rand)
+            ("OBJ_0005", "2020-07-01"),  # H2 (Jul-Rand)
+            ("OBJ_0006", "2021-08-10"),  # H2
+            ("OBJ_0007", "2024-12-31"),  # H2 (Dez-Rand)
             # Ausgeschlossene: leer/NULL/ungueltig/reine Jahresangabe
             ("OBJ_0008", ""),
             ("OBJ_0009", None),
             ("OBJ_0010", "Fruehling"),
-            ("OBJ_0011", "2024"),          # ohne Monatsteil -> ignoriert
+            ("OBJ_0011", "2024"),  # ohne Monatsteil -> ignoriert
         ],
     )
     c.commit()
@@ -1833,9 +1911,9 @@ def test_by_funddatum_halbjahr_ignoriert_unsinnige_monatsteile(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-00-15"),   # Monat 0 -> ignoriert
-            ("OBJ_0002", "2024-13-01"),   # Monat 13 -> ignoriert
-            ("OBJ_0003", "2024-07-01"),   # H2
+            ("OBJ_0001", "2024-00-15"),  # Monat 0 -> ignoriert
+            ("OBJ_0002", "2024-13-01"),  # Monat 13 -> ignoriert
+            ("OBJ_0003", "2024-07-01"),  # H2
         ],
     )
     c.commit()
@@ -1857,6 +1935,7 @@ def test_by_funddatum_halbjahr_leer(tmp_path):
 def test_by_seltenheit_global_aus_seed_db(tmp_path):
     """Histogramm der globalen Seltenheit (1..10), aufsteigend nach Skalenwert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10) VALUES (?, ?)",
@@ -1874,10 +1953,16 @@ def test_by_seltenheit_global_aus_seed_db(tmp_path):
     # Reihenfolge: chronologisch nach Skalenwert (1..10 aufsteigend) - sorgt fuer
     # ein lesbares Rarity-Profil. Werte ohne Treffer fehlen im Dict.
     assert list(st.by_seltenheit_global.items()) == [
-        ("1", 2), ("5", 1), ("8", 1), ("10", 1),
+        ("1", 2),
+        ("5", 1),
+        ("8", 1),
+        ("10", 1),
     ]
     assert st.as_dict()["by_seltenheit_global"] == {
-        "1": 2, "5": 1, "8": 1, "10": 1,
+        "1": 2,
+        "5": 1,
+        "8": 1,
+        "10": 1,
     }
     c.close()
 
@@ -1885,13 +1970,14 @@ def test_by_seltenheit_global_aus_seed_db(tmp_path):
 def test_by_seltenheit_global_ignoriert_out_of_range(tmp_path):
     """Out-of-range-Werte (<1 / >10) zaehlen nicht (Integrity meldet die separat)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10) VALUES (?, ?)",
         [
-            ("OBJ_0001", 0),       # out-of-range
-            ("OBJ_0002", 11),      # out-of-range
-            ("OBJ_0003", 5),       # gueltig
+            ("OBJ_0001", 0),  # out-of-range
+            ("OBJ_0002", 11),  # out-of-range
+            ("OBJ_0003", 5),  # gueltig
         ],
     )
     c.commit()
@@ -1902,6 +1988,7 @@ def test_by_seltenheit_global_ignoriert_out_of_range(tmp_path):
 
 def test_by_seltenheit_global_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_seltenheit_global == {}
@@ -1911,6 +1998,7 @@ def test_by_seltenheit_global_leer(tmp_path):
 def test_by_seltenheit_fundort_aus_seed_db(tmp_path):
     """Standort-Rarity-Histogramm 1..10 spiegelt by_seltenheit_global."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt_fo.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10) VALUES (?, ?)",
@@ -1926,7 +2014,9 @@ def test_by_seltenheit_fundort_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert list(st.by_seltenheit_fundort.items()) == [
-        ("2", 3), ("6", 1), ("9", 1),
+        ("2", 3),
+        ("6", 1),
+        ("9", 1),
     ]
     assert st.as_dict()["by_seltenheit_fundort"] == {"2": 3, "6": 1, "9": 1}
     c.close()
@@ -1934,13 +2024,14 @@ def test_by_seltenheit_fundort_aus_seed_db(tmp_path):
 
 def test_by_seltenheit_fundort_ignoriert_out_of_range(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt_fo_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10) VALUES (?, ?)",
         [
-            ("OBJ_0001", 0),       # out-of-range
-            ("OBJ_0002", 11),      # out-of-range
-            ("OBJ_0003", 7),       # gueltig
+            ("OBJ_0001", 0),  # out-of-range
+            ("OBJ_0002", 11),  # out-of-range
+            ("OBJ_0003", 7),  # gueltig
         ],
     )
     c.commit()
@@ -1951,6 +2042,7 @@ def test_by_seltenheit_fundort_ignoriert_out_of_range(tmp_path):
 
 def test_by_seltenheit_fundort_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_fo.sqlite3")
     st = compute_statistics(c)
     assert st.by_seltenheit_fundort == {}
@@ -1960,6 +2052,7 @@ def test_by_seltenheit_fundort_leer(tmp_path):
 def test_by_nachfrage_aus_seed_db(tmp_path):
     """Marktnachfrage-Histogramm 1..10 spiegelt by_seltenheit_global."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nach.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10) VALUES (?, ?)",
@@ -1975,7 +2068,10 @@ def test_by_nachfrage_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert list(st.by_nachfrage.items()) == [
-        ("3", 2), ("7", 1), ("8", 1), ("10", 1),
+        ("3", 2),
+        ("7", 1),
+        ("8", 1),
+        ("10", 1),
     ]
     assert st.as_dict()["by_nachfrage"] == {"3": 2, "7": 1, "8": 1, "10": 1}
     c.close()
@@ -1983,13 +2079,14 @@ def test_by_nachfrage_aus_seed_db(tmp_path):
 
 def test_by_nachfrage_ignoriert_out_of_range(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nach_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10) VALUES (?, ?)",
         [
-            ("OBJ_0001", 0),       # out-of-range
-            ("OBJ_0002", 11),      # out-of-range
-            ("OBJ_0003", 4),       # gueltig
+            ("OBJ_0001", 0),  # out-of-range
+            ("OBJ_0002", 11),  # out-of-range
+            ("OBJ_0003", 4),  # gueltig
         ],
     )
     c.commit()
@@ -2000,6 +2097,7 @@ def test_by_nachfrage_ignoriert_out_of_range(tmp_path):
 
 def test_by_nachfrage_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_nach.sqlite3")
     st = compute_statistics(c)
     assert st.by_nachfrage == {}
@@ -2010,6 +2108,7 @@ def test_count_scale_1_10_validiert_spalte(tmp_path):
     """_count_scale_1_10 weist nicht-gewhitelistete Spalten ab (kein SQL-Injection-Vektor)."""
     from stonebook.db.database import open_db
     from stonebook.db.stats import _count_scale_1_10
+
     c = open_db(tmp_path / "v.sqlite3")
     with pytest.raises(ValueError, match="Skalen-Spalte"):
         _count_scale_1_10(c, "Confidence_Prozent")  # nicht in Whitelist
@@ -2021,6 +2120,7 @@ def test_count_scale_1_10_validiert_spalte(tmp_path):
 def test_wert_pro_funddatum_jahr_aus_seed_db(tmp_path):
     """Wertsumme pro Funddatum-Jahr, absteigend sortiert; Tie-Break chronologisch."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfj.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2030,7 +2130,7 @@ def test_wert_pro_funddatum_jahr_aus_seed_db(tmp_path):
             ("OBJ_0001", "2020-05-13", 1000.0, None),
             # 2021: zwei Stuecke -> 300
             ("OBJ_0002", "2021-04-01", 100.0, 200.0),
-            ("OBJ_0003", "2021-09-15", None, None),     # 0
+            ("OBJ_0003", "2021-09-15", None, None),  # 0
             # 2022: drei Stuecke -> 300 (Tie-Break: chronologisch nach 2021)
             ("OBJ_0004", "2022-03-01", 100.0, None),
             ("OBJ_0005", "2022-07-10", 100.0, None),
@@ -2052,7 +2152,9 @@ def test_wert_pro_funddatum_jahr_aus_seed_db(tmp_path):
         ("2022", 300.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_jahr"] == [
-        ("2020", 1000.0), ("2021", 300.0), ("2022", 300.0),
+        ("2020", 1000.0),
+        ("2021", 300.0),
+        ("2022", 300.0),
     ]
     c.close()
 
@@ -2060,6 +2162,7 @@ def test_wert_pro_funddatum_jahr_aus_seed_db(tmp_path):
 def test_wert_pro_funddatum_jahr_limit(tmp_path):
     """top_wert_funddatum_jahr begrenzt die Listenlaenge."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfj_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?,?,?)",
@@ -2075,6 +2178,7 @@ def test_wert_pro_funddatum_jahr_limit(tmp_path):
 
 def test_wert_pro_funddatum_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_jahr == []
@@ -2084,16 +2188,17 @@ def test_wert_pro_funddatum_jahr_leer(tmp_path):
 def test_gewicht_pro_funddatum_jahr_aus_seed_db(tmp_path):
     """Gewichtsumme pro Funddatum-Jahr; NULL/0 zaehlen nicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfj.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "2020-05-13", 1000.0),
             ("OBJ_0002", "2021-04-01", 100.0),
-            ("OBJ_0003", "2021-09-15", 150.0),   # 2021 total 250
+            ("OBJ_0003", "2021-09-15", 150.0),  # 2021 total 250
             ("OBJ_0004", "2022-03-01", 50.0),
-            ("OBJ_0005", "2022-07-10", None),    # NULL -> ignoriert
-            ("OBJ_0006", "2022-11-30", 0.0),     # 0 -> ignoriert
+            ("OBJ_0005", "2022-07-10", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2022-11-30", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -2104,13 +2209,16 @@ def test_gewicht_pro_funddatum_jahr_aus_seed_db(tmp_path):
         ("2022", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_jahr"] == [
-        ("2020", 1000.0), ("2021", 250.0), ("2022", 50.0),
+        ("2020", 1000.0),
+        ("2021", 250.0),
+        ("2022", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_funddatum_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_jahr == []
@@ -2126,6 +2234,7 @@ def test_wert_pro_erstellt_am_jahr_aus_seed_db(tmp_path):
     chronologisch wie beim Fund-Pendant.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpej.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2135,7 +2244,7 @@ def test_wert_pro_erstellt_am_jahr_aus_seed_db(tmp_path):
             ("OBJ_0001", "2024-05-13 09:00:00", 1000.0, None),
             # 2025: zwei Stuecke -> 300
             ("OBJ_0002", "2025-04-01 14:00:00", 100.0, 200.0),
-            ("OBJ_0003", "2025-09-15 10:00:00", None, None),     # 0
+            ("OBJ_0003", "2025-09-15 10:00:00", None, None),  # 0
             # 2026: drei Stuecke -> 300 (Tie-Break: chronologisch nach 2025)
             ("OBJ_0004", "2026-03-01 08:00:00", 100.0, None),
             ("OBJ_0005", "2026-07-10 11:30:00", 100.0, None),
@@ -2157,7 +2266,9 @@ def test_wert_pro_erstellt_am_jahr_aus_seed_db(tmp_path):
         ("2026", 300.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_jahr"] == [
-        ("2024", 1000.0), ("2025", 300.0), ("2026", 300.0),
+        ("2024", 1000.0),
+        ("2025", 300.0),
+        ("2026", 300.0),
     ]
     c.close()
 
@@ -2165,6 +2276,7 @@ def test_wert_pro_erstellt_am_jahr_aus_seed_db(tmp_path):
 def test_wert_pro_erstellt_am_jahr_limit(tmp_path):
     """top_wert_erstellt_am_jahr begrenzt die Listenlaenge; behalten die Top-N."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpej_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?,?,?)",
@@ -2180,6 +2292,7 @@ def test_wert_pro_erstellt_am_jahr_limit(tmp_path):
 
 def test_wert_pro_erstellt_am_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_jahr == []
@@ -2194,16 +2307,17 @@ def test_gewicht_pro_erstellt_am_jahr_aus_seed_db(tmp_path):
     fuer Migrations-Wellen mit Geroell-Altbestaenden.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpej.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "2024-05-13 09:00:00", 1000.0),
             ("OBJ_0002", "2025-04-01 14:00:00", 100.0),
-            ("OBJ_0003", "2025-09-15 10:00:00", 150.0),   # 2025 total 250
+            ("OBJ_0003", "2025-09-15 10:00:00", 150.0),  # 2025 total 250
             ("OBJ_0004", "2026-03-01 08:00:00", 50.0),
-            ("OBJ_0005", "2026-07-10 11:30:00", None),    # NULL -> ignoriert
-            ("OBJ_0006", "2026-11-30 16:00:00", 0.0),     # 0 -> ignoriert
+            ("OBJ_0005", "2026-07-10 11:30:00", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2026-11-30 16:00:00", 0.0),  # 0 -> ignoriert
             # Kaputte Stempel werden ignoriert
             ("OBJ_0007", "kaputt", 9999.0),
             ("OBJ_0008", None, 9999.0),
@@ -2217,13 +2331,16 @@ def test_gewicht_pro_erstellt_am_jahr_aus_seed_db(tmp_path):
         ("2026", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_jahr"] == [
-        ("2024", 1000.0), ("2025", 250.0), ("2026", 50.0),
+        ("2024", 1000.0),
+        ("2025", 250.0),
+        ("2026", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_erstellt_am_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_jahr == []
@@ -2239,6 +2356,7 @@ def test_wert_pro_geaendert_am_jahr_aus_seed_db(tmp_path):
     geaendert_am vom urspruenglichen Erfassungs-Jahr abdriftet.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgj.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2248,7 +2366,7 @@ def test_wert_pro_geaendert_am_jahr_aus_seed_db(tmp_path):
             ("OBJ_0001", "2024-05-13 09:00:00", 1000.0, None),
             # 2025 zwei Stuecke -> 300
             ("OBJ_0002", "2025-04-01 14:00:00", 100.0, 200.0),
-            ("OBJ_0003", "2025-09-15 10:00:00", None, None),     # 0
+            ("OBJ_0003", "2025-09-15 10:00:00", None, None),  # 0
             # 2026 drei Stuecke -> 300 (Tie-Break: chronologisch nach 2025)
             ("OBJ_0004", "2026-03-01 08:00:00", 100.0, None),
             ("OBJ_0005", "2026-07-10 11:30:00", 100.0, None),
@@ -2270,7 +2388,9 @@ def test_wert_pro_geaendert_am_jahr_aus_seed_db(tmp_path):
         ("2026", 300.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_jahr"] == [
-        ("2024", 1000.0), ("2025", 300.0), ("2026", 300.0),
+        ("2024", 1000.0),
+        ("2025", 300.0),
+        ("2026", 300.0),
     ]
     c.close()
 
@@ -2278,6 +2398,7 @@ def test_wert_pro_geaendert_am_jahr_aus_seed_db(tmp_path):
 def test_wert_pro_geaendert_am_jahr_limit(tmp_path):
     """top_wert_geaendert_am_jahr begrenzt die Listenlaenge; behalten die Top-N."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgj_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?,?,?)",
@@ -2293,6 +2414,7 @@ def test_wert_pro_geaendert_am_jahr_limit(tmp_path):
 
 def test_wert_pro_geaendert_am_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_jahr == []
@@ -2306,16 +2428,17 @@ def test_gewicht_pro_geaendert_am_jahr_aus_seed_db(tmp_path):
     nie-aktualisierten Alt-Eintraegen konvergieren beide Aggregate.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgj.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "2024-05-13 09:00:00", 1000.0),
             ("OBJ_0002", "2025-04-01 14:00:00", 100.0),
-            ("OBJ_0003", "2025-09-15 10:00:00", 150.0),   # 2025 total 250
+            ("OBJ_0003", "2025-09-15 10:00:00", 150.0),  # 2025 total 250
             ("OBJ_0004", "2026-03-01 08:00:00", 50.0),
-            ("OBJ_0005", "2026-07-10 11:30:00", None),    # NULL -> ignoriert
-            ("OBJ_0006", "2026-11-30 16:00:00", 0.0),     # 0 -> ignoriert
+            ("OBJ_0005", "2026-07-10 11:30:00", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2026-11-30 16:00:00", 0.0),  # 0 -> ignoriert
             # Kaputte Stempel werden ignoriert
             ("OBJ_0007", "kaputt", 9999.0),
             ("OBJ_0008", None, 9999.0),
@@ -2329,13 +2452,16 @@ def test_gewicht_pro_geaendert_am_jahr_aus_seed_db(tmp_path):
         ("2026", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_jahr"] == [
-        ("2024", 1000.0), ("2025", 250.0), ("2026", 50.0),
+        ("2024", 1000.0),
+        ("2025", 250.0),
+        ("2026", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_geaendert_am_jahr_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_jahr == []
@@ -2350,6 +2476,7 @@ def test_wert_pro_erstellt_am_monat_aus_seed_db(tmp_path):
     Sortierung absteigend nach Summe, Tie-Break aufsteigend nach Monat.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpem.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2382,13 +2509,16 @@ def test_wert_pro_erstellt_am_monat_aus_seed_db(tmp_path):
         ("08", 150.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_monat"] == [
-        ("01", 300.0), ("06", 150.0), ("08", 150.0),
+        ("01", 300.0),
+        ("06", 150.0),
+        ("08", 150.0),
     ]
     c.close()
 
 
 def test_wert_pro_erstellt_am_monat_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_monat == []
@@ -2402,6 +2532,7 @@ def test_gewicht_pro_erstellt_am_monat_aus_seed_db(tmp_path):
     (Geroell-Migrations-Wellen) entkoppeln sich oft vom Wert-Profil.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpem.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?,?,?)",
@@ -2427,13 +2558,15 @@ def test_gewicht_pro_erstellt_am_monat_aus_seed_db(tmp_path):
         ("06", 200.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_monat"] == [
-        ("01", 600.0), ("06", 200.0),
+        ("01", 600.0),
+        ("06", 200.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_erstellt_am_monat_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_monat == []
@@ -2448,6 +2581,7 @@ def test_wert_pro_geaendert_am_monat_aus_seed_db(tmp_path):
     Sortierung absteigend nach Summe, Tie-Break aufsteigend nach Monat.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2480,13 +2614,16 @@ def test_wert_pro_geaendert_am_monat_aus_seed_db(tmp_path):
         ("08", 150.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_monat"] == [
-        ("01", 300.0), ("06", 150.0), ("08", 150.0),
+        ("01", 300.0),
+        ("06", 150.0),
+        ("08", 150.0),
     ]
     c.close()
 
 
 def test_wert_pro_geaendert_am_monat_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_monat == []
@@ -2501,6 +2638,7 @@ def test_gewicht_pro_geaendert_am_monat_aus_seed_db(tmp_path):
     aber wenig Wert).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?,?,?)",
@@ -2526,13 +2664,15 @@ def test_gewicht_pro_geaendert_am_monat_aus_seed_db(tmp_path):
         ("06", 200.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_monat"] == [
-        ("01", 600.0), ("06", 200.0),
+        ("01", 600.0),
+        ("06", 200.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_geaendert_am_monat_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_monat == []
@@ -2542,6 +2682,7 @@ def test_gewicht_pro_geaendert_am_monat_leer(tmp_path):
 def test_wert_pro_funddatum_jahrzehnt_aus_seed_db(tmp_path):
     """Wertsumme pro Dekade; absteigend nach Summe, Tie-Break chronologisch."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfd.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2551,7 +2692,7 @@ def test_wert_pro_funddatum_jahrzehnt_aus_seed_db(tmp_path):
             ("OBJ_0001", "1995-06-13", 1000.0, None),
             # 2000er: zwei Stuecke -> 300
             ("OBJ_0002", "2003-01-01", 100.0, 200.0),
-            ("OBJ_0003", "2008-09-15", None, None),     # 0
+            ("OBJ_0003", "2008-09-15", None, None),  # 0
             # 2010er: drei Stuecke -> 300 (Tie-Break: chronologisch nach 2000er)
             ("OBJ_0004", "2010-03-01", 100.0, None),
             ("OBJ_0005", "2014-07-10", 100.0, None),
@@ -2571,13 +2712,16 @@ def test_wert_pro_funddatum_jahrzehnt_aus_seed_db(tmp_path):
         ("2010er", 300.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_jahrzehnt"] == [
-        ("1990er", 1000.0), ("2000er", 300.0), ("2010er", 300.0),
+        ("1990er", 1000.0),
+        ("2000er", 300.0),
+        ("2010er", 300.0),
     ]
     c.close()
 
 
 def test_wert_pro_funddatum_jahrzehnt_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_jahrzehnt == []
@@ -2587,16 +2731,17 @@ def test_wert_pro_funddatum_jahrzehnt_leer(tmp_path):
 def test_gewicht_pro_funddatum_jahrzehnt_aus_seed_db(tmp_path):
     """Gewichtsumme pro Dekade; NULL/0 zaehlen nicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfd.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "1995-06-13", 1000.0),
             ("OBJ_0002", "2003-04-01", 100.0),
-            ("OBJ_0003", "2008-09-15", 150.0),   # 2000er total 250
+            ("OBJ_0003", "2008-09-15", 150.0),  # 2000er total 250
             ("OBJ_0004", "2010-03-01", 50.0),
-            ("OBJ_0005", "2015-07-10", None),    # NULL -> ignoriert
-            ("OBJ_0006", "2019-11-30", 0.0),     # 0 -> ignoriert
+            ("OBJ_0005", "2015-07-10", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2019-11-30", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -2607,13 +2752,16 @@ def test_gewicht_pro_funddatum_jahrzehnt_aus_seed_db(tmp_path):
         ("2010er", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_jahrzehnt"] == [
-        ("1990er", 1000.0), ("2000er", 250.0), ("2010er", 50.0),
+        ("1990er", 1000.0),
+        ("2000er", 250.0),
+        ("2010er", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_funddatum_jahrzehnt_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_jahrzehnt == []
@@ -2628,6 +2776,7 @@ def test_wert_pro_erstellt_am_jahrzehnt_aus_seed_db(tmp_path):
     die im Einzeljahr-Histogramm durch Rauschen verdeckt sind.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeej.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2637,7 +2786,7 @@ def test_wert_pro_erstellt_am_jahrzehnt_aus_seed_db(tmp_path):
             ("OBJ_0001", "2005-06-13 09:00:00", 1000.0, None),
             # 2010er: zwei Stuecke -> 300
             ("OBJ_0002", "2013-01-01 14:00:00", 100.0, 200.0),
-            ("OBJ_0003", "2018-09-15 10:00:00", None, None),     # 0
+            ("OBJ_0003", "2018-09-15 10:00:00", None, None),  # 0
             # 2020er: drei Stuecke -> 300 (Tie-Break: chronologisch nach 2010er)
             ("OBJ_0004", "2020-03-01 08:00:00", 100.0, None),
             ("OBJ_0005", "2024-07-10 11:30:00", 100.0, None),
@@ -2657,13 +2806,16 @@ def test_wert_pro_erstellt_am_jahrzehnt_aus_seed_db(tmp_path):
         ("2020er", 300.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_jahrzehnt"] == [
-        ("2000er", 1000.0), ("2010er", 300.0), ("2020er", 300.0),
+        ("2000er", 1000.0),
+        ("2010er", 300.0),
+        ("2020er", 300.0),
     ]
     c.close()
 
 
 def test_wert_pro_erstellt_am_jahrzehnt_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_jahrzehnt == []
@@ -2678,16 +2830,17 @@ def test_gewicht_pro_erstellt_am_jahrzehnt_aus_seed_db(tmp_path):
     fuer Migrations-Wellen mit Geroell-Altbestaenden.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpeej.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "2005-06-13 09:00:00", 1000.0),
             ("OBJ_0002", "2013-04-01 14:00:00", 100.0),
-            ("OBJ_0003", "2018-09-15 10:00:00", 150.0),   # 2010er total 250
+            ("OBJ_0003", "2018-09-15 10:00:00", 150.0),  # 2010er total 250
             ("OBJ_0004", "2020-03-01 08:00:00", 50.0),
-            ("OBJ_0005", "2025-07-10 11:30:00", None),    # NULL -> ignoriert
-            ("OBJ_0006", "2029-11-30 16:00:00", 0.0),     # 0 -> ignoriert
+            ("OBJ_0005", "2025-07-10 11:30:00", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2029-11-30 16:00:00", 0.0),  # 0 -> ignoriert
             # Kaputte Stempel werden ignoriert
             ("OBJ_0007", "kaputt", 9999.0),
             ("OBJ_0008", None, 9999.0),
@@ -2701,13 +2854,16 @@ def test_gewicht_pro_erstellt_am_jahrzehnt_aus_seed_db(tmp_path):
         ("2020er", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_jahrzehnt"] == [
-        ("2000er", 1000.0), ("2010er", 250.0), ("2020er", 50.0),
+        ("2000er", 1000.0),
+        ("2010er", 250.0),
+        ("2020er", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_erstellt_am_jahrzehnt_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_jahrzehnt == []
@@ -2722,6 +2878,7 @@ def test_wert_pro_geaendert_am_jahrzehnt_aus_seed_db(tmp_path):
     Pflege-Dekade.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgaj.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2731,7 +2888,7 @@ def test_wert_pro_geaendert_am_jahrzehnt_aus_seed_db(tmp_path):
             ("OBJ_0001", "2005-06-13 09:00:00", 1000.0, None),
             # 2010er: zwei Stuecke -> 300
             ("OBJ_0002", "2013-01-01 14:00:00", 100.0, 200.0),
-            ("OBJ_0003", "2018-09-15 10:00:00", None, None),     # 0
+            ("OBJ_0003", "2018-09-15 10:00:00", None, None),  # 0
             # 2020er: drei Stuecke -> 300 (Tie-Break: chronologisch nach 2010er)
             ("OBJ_0004", "2020-03-01 08:00:00", 100.0, None),
             ("OBJ_0005", "2024-07-10 11:30:00", 100.0, None),
@@ -2751,13 +2908,16 @@ def test_wert_pro_geaendert_am_jahrzehnt_aus_seed_db(tmp_path):
         ("2020er", 300.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_jahrzehnt"] == [
-        ("2000er", 1000.0), ("2010er", 300.0), ("2020er", 300.0),
+        ("2000er", 1000.0),
+        ("2010er", 300.0),
+        ("2020er", 300.0),
     ]
     c.close()
 
 
 def test_wert_pro_geaendert_am_jahrzehnt_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_jahrzehnt == []
@@ -2770,16 +2930,17 @@ def test_gewicht_pro_geaendert_am_jahrzehnt_aus_seed_db(tmp_path):
     Spiegelt gewicht_pro_erstellt_am_jahrzehnt auf die Aenderungs-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgaj.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "2005-06-13 09:00:00", 1000.0),
             ("OBJ_0002", "2013-04-01 14:00:00", 100.0),
-            ("OBJ_0003", "2018-09-15 10:00:00", 150.0),   # 2010er total 250
+            ("OBJ_0003", "2018-09-15 10:00:00", 150.0),  # 2010er total 250
             ("OBJ_0004", "2020-03-01 08:00:00", 50.0),
-            ("OBJ_0005", "2025-07-10 11:30:00", None),    # NULL -> ignoriert
-            ("OBJ_0006", "2029-11-30 16:00:00", 0.0),     # 0 -> ignoriert
+            ("OBJ_0005", "2025-07-10 11:30:00", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2029-11-30 16:00:00", 0.0),  # 0 -> ignoriert
             # Kaputte Stempel werden ignoriert
             ("OBJ_0007", "kaputt", 9999.0),
             ("OBJ_0008", None, 9999.0),
@@ -2793,13 +2954,16 @@ def test_gewicht_pro_geaendert_am_jahrzehnt_aus_seed_db(tmp_path):
         ("2020er", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_jahrzehnt"] == [
-        ("2000er", 1000.0), ("2010er", 250.0), ("2020er", 50.0),
+        ("2000er", 1000.0),
+        ("2010er", 250.0),
+        ("2020er", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_geaendert_am_jahrzehnt_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_jahrzehnt == []
@@ -2809,6 +2973,7 @@ def test_gewicht_pro_geaendert_am_jahrzehnt_leer(tmp_path):
 def test_wert_pro_funddatum_monat_aus_seed_db(tmp_path):
     """Wertsumme pro Funddatum-Monat ueber alle Jahre; absteigend nach Summe."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -2825,7 +2990,7 @@ def test_wert_pro_funddatum_monat_aus_seed_db(tmp_path):
             ("OBJ_0005", "2024-03-01", None, None),
             # Ohne gueltiges Funddatum -> ignoriert
             ("OBJ_0006", "", 999.0, None),
-            ("OBJ_0007", "2024", 999.0, None),     # ohne Monatsteil
+            ("OBJ_0007", "2024", 999.0, None),  # ohne Monatsteil
         ],
     )
     c.commit()
@@ -2836,13 +3001,16 @@ def test_wert_pro_funddatum_monat_aus_seed_db(tmp_path):
         ("12", 50.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_monat"] == [
-        ("07", 700.0), ("08", 250.0), ("12", 50.0),
+        ("07", 700.0),
+        ("08", 250.0),
+        ("12", 50.0),
     ]
     c.close()
 
 
 def test_wert_pro_funddatum_monat_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_monat == []
@@ -2852,16 +3020,17 @@ def test_wert_pro_funddatum_monat_leer(tmp_path):
 def test_gewicht_pro_funddatum_monat_aus_seed_db(tmp_path):
     """Gewichtsumme pro Funddatum-Monat ueber alle Jahre; 0/NULL ignoriert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "2020-07-15", 100.0),
-            ("OBJ_0002", "2024-07-20", 400.0),    # Juli: 500
-            ("OBJ_0003", "2022-08-10", 250.0),    # August: 250
-            ("OBJ_0004", "2023-12-05", 50.0),     # Dezember: 50
-            ("OBJ_0005", "2024-03-01", None),     # NULL -> ignoriert
-            ("OBJ_0006", "2024-03-01", 0.0),      # 0 -> ignoriert
+            ("OBJ_0002", "2024-07-20", 400.0),  # Juli: 500
+            ("OBJ_0003", "2022-08-10", 250.0),  # August: 250
+            ("OBJ_0004", "2023-12-05", 50.0),  # Dezember: 50
+            ("OBJ_0005", "2024-03-01", None),  # NULL -> ignoriert
+            ("OBJ_0006", "2024-03-01", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -2872,13 +3041,16 @@ def test_gewicht_pro_funddatum_monat_aus_seed_db(tmp_path):
         ("12", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_monat"] == [
-        ("07", 500.0), ("08", 250.0), ("12", 50.0),
+        ("07", 500.0),
+        ("08", 250.0),
+        ("12", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_funddatum_monat_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_monat == []
@@ -2896,27 +3068,28 @@ def test_wert_pro_funddatum_wochentag_aus_seed_db(tmp_path):
     Wert-Konzentration nicht offenbaren.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfw.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
             # Samstage summieren ueber Wochen hinweg: 500 + 200 + 300 = 1000
-            ("OBJ_0001", "2024-06-15", 500.0, None),   # Sa
-            ("OBJ_0002", "2024-06-15", 200.0, None),   # Sa (zweiter Fund)
+            ("OBJ_0001", "2024-06-15", 500.0, None),  # Sa
+            ("OBJ_0002", "2024-06-15", 200.0, None),  # Sa (zweiter Fund)
             ("OBJ_0003", "2024-06-22", 100.0, 200.0),  # Sa (spaeter)
             # Sonntage: 400
-            ("OBJ_0004", "2024-06-16", 400.0, None),   # So
+            ("OBJ_0004", "2024-06-16", 400.0, None),  # So
             # Donnerstag: 250
-            ("OBJ_0005", "2024-06-13", 250.0, None),   # Do
+            ("OBJ_0005", "2024-06-13", 250.0, None),  # Do
             # Ohne Wert -> faellt raus
-            ("OBJ_0006", "2024-06-14", None, None),    # Fr, kein Wert
+            ("OBJ_0006", "2024-06-14", None, None),  # Fr, kein Wert
             # Ohne strikte YYYY-MM-DD-Form -> ignoriert
             ("OBJ_0007", "", 999.0, None),
             ("OBJ_0008", "2024", 999.0, None),
             ("OBJ_0009", "2024-07", 999.0, None),
             ("OBJ_0010", "2024-13-01", 999.0, None),
-            ("OBJ_0011", "2024-02-30", 999.0, None),   # rollover
+            ("OBJ_0011", "2024-02-30", 999.0, None),  # rollover
             ("OBJ_0012", "unbekannt", 999.0, None),
         ],
     )
@@ -2929,7 +3102,9 @@ def test_wert_pro_funddatum_wochentag_aus_seed_db(tmp_path):
         ("Do", 250.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_wochentag"] == [
-        ("Sa", 1000.0), ("So", 400.0), ("Do", 250.0),
+        ("Sa", 1000.0),
+        ("So", 400.0),
+        ("Do", 250.0),
     ]
     c.close()
 
@@ -2937,6 +3112,7 @@ def test_wert_pro_funddatum_wochentag_aus_seed_db(tmp_path):
 def test_wert_pro_funddatum_wochentag_leer(tmp_path):
     """Ohne CHF-Werte oder strikte Funddaten: leere Wochentag-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfw_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_wochentag == []
@@ -2950,6 +3126,7 @@ def test_wert_pro_funddatum_wochentag_tie_break_iso_dow(tmp_path):
     Wochentag-Reihenfolge (Mo->So).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfw_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -2978,16 +3155,17 @@ def test_gewicht_pro_funddatum_wochentag_aus_seed_db(tmp_path):
     genau der Vergleich, den das Wochentag-Paar sichtbar macht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfw.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
         [
             # Sonntag: Feld-Tour, schwere Handstuecke: 800 + 400 = 1200
-            ("OBJ_0001", "2024-06-16", 800.0),   # So
-            ("OBJ_0002", "2024-06-23", 400.0),   # So
+            ("OBJ_0001", "2024-06-16", 800.0),  # So
+            ("OBJ_0002", "2024-06-23", 400.0),  # So
             # Samstag: Boersen-Tour, kleine Stuecke: 100 + 50 = 150
-            ("OBJ_0003", "2024-06-15", 100.0),   # Sa
-            ("OBJ_0004", "2024-06-15", 50.0),    # Sa
+            ("OBJ_0003", "2024-06-15", 100.0),  # Sa
+            ("OBJ_0004", "2024-06-15", 50.0),  # Sa
             # NULL/0 -> raus
             ("OBJ_0005", "2024-06-14", None),
             ("OBJ_0006", "2024-06-13", 0.0),
@@ -3004,7 +3182,8 @@ def test_gewicht_pro_funddatum_wochentag_aus_seed_db(tmp_path):
         ("Sa", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_wochentag"] == [
-        ("So", 1200.0), ("Sa", 150.0),
+        ("So", 1200.0),
+        ("Sa", 150.0),
     ]
     c.close()
 
@@ -3012,6 +3191,7 @@ def test_gewicht_pro_funddatum_wochentag_aus_seed_db(tmp_path):
 def test_gewicht_pro_funddatum_wochentag_leer(tmp_path):
     """Ohne Gewicht: leere Wochentag-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfw_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_wochentag == []
@@ -3030,6 +3210,7 @@ def test_wert_pro_funddatum_quartal_aus_seed_db(tmp_path):
     Entkopplung, die das Wert-pro-Quartal-Paar sichtbar macht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -3049,7 +3230,7 @@ def test_wert_pro_funddatum_quartal_aus_seed_db(tmp_path):
             ("OBJ_0007", "2024-08-01", None, None),
             # Ohne gueltiges Funddatum -> ignoriert
             ("OBJ_0008", "", 999.0, None),
-            ("OBJ_0009", "2024", 999.0, None),     # ohne Monatsteil
+            ("OBJ_0009", "2024", 999.0, None),  # ohne Monatsteil
             ("OBJ_0010", "2024-00-15", 999.0, None),  # Monat 0
             ("OBJ_0011", "2024-13-01", 999.0, None),  # Monat 13
         ],
@@ -3064,7 +3245,10 @@ def test_wert_pro_funddatum_quartal_aus_seed_db(tmp_path):
         ("Q2", 60.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_quartal"] == [
-        ("Q1", 700.0), ("Q3", 500.0), ("Q4", 250.0), ("Q2", 60.0),
+        ("Q1", 700.0),
+        ("Q3", 500.0),
+        ("Q4", 250.0),
+        ("Q2", 60.0),
     ]
     c.close()
 
@@ -3072,6 +3256,7 @@ def test_wert_pro_funddatum_quartal_aus_seed_db(tmp_path):
 def test_wert_pro_funddatum_quartal_leer(tmp_path):
     """Ohne gueltige Wert-Traeger: leere Quartals-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfq_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_quartal == []
@@ -3087,6 +3272,7 @@ def test_wert_pro_funddatum_quartal_tie_break_quartals_nummer(tmp_path):
     Quartale chronologisch hintereinander stehen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfq_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?,?,?)",
@@ -3119,6 +3305,7 @@ def test_gewicht_pro_funddatum_quartal_aus_seed_db(tmp_path):
     Paar sichtbar macht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
@@ -3150,7 +3337,9 @@ def test_gewicht_pro_funddatum_quartal_aus_seed_db(tmp_path):
         ("Q1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_quartal"] == [
-        ("Q3", 1400.0), ("Q4", 300.0), ("Q1", 150.0),
+        ("Q3", 1400.0),
+        ("Q4", 300.0),
+        ("Q1", 150.0),
     ]
     c.close()
 
@@ -3158,6 +3347,7 @@ def test_gewicht_pro_funddatum_quartal_aus_seed_db(tmp_path):
 def test_gewicht_pro_funddatum_quartal_leer(tmp_path):
     """Ohne Gewicht: leere Quartals-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfq_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_quartal == []
@@ -3174,6 +3364,7 @@ def test_wert_pro_funddatum_halbjahr_aus_seed_db(tmp_path):
     Halbjahres-Buchhaltungs-/Steuer-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -3203,7 +3394,8 @@ def test_wert_pro_funddatum_halbjahr_aus_seed_db(tmp_path):
         ("H2", 650.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_halbjahr"] == [
-        ("H1", 1000.0), ("H2", 650.0),
+        ("H1", 1000.0),
+        ("H2", 650.0),
     ]
     c.close()
 
@@ -3211,6 +3403,7 @@ def test_wert_pro_funddatum_halbjahr_aus_seed_db(tmp_path):
 def test_wert_pro_funddatum_halbjahr_leer(tmp_path):
     """Ohne CHF-Werte oder gueltige Funddaten: leere Halbjahres-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfh_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_halbjahr == []
@@ -3224,6 +3417,7 @@ def test_wert_pro_funddatum_halbjahr_tie_break_halbjahres_nummer(tmp_path):
     der Zeit-Histogramme (H1->H2).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpfh_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -3251,6 +3445,7 @@ def test_gewicht_pro_funddatum_halbjahr_aus_seed_db(tmp_path):
     macht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
@@ -3277,7 +3472,8 @@ def test_gewicht_pro_funddatum_halbjahr_aus_seed_db(tmp_path):
         ("H1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_halbjahr"] == [
-        ("H2", 1200.0), ("H1", 150.0),
+        ("H2", 1200.0),
+        ("H1", 150.0),
     ]
     c.close()
 
@@ -3285,6 +3481,7 @@ def test_gewicht_pro_funddatum_halbjahr_aus_seed_db(tmp_path):
 def test_gewicht_pro_funddatum_halbjahr_leer(tmp_path):
     """Ohne Gewicht: leere Halbjahres-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpfh_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_halbjahr == []
@@ -3302,6 +3499,7 @@ def test_wert_pro_funddatum_tertial_aus_seed_db(tmp_path):
     Spiegelt die Sammler-Feld-Saison-Dreiteilung auf die Wert-Ertrags-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpft.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -3312,11 +3510,11 @@ def test_wert_pro_funddatum_tertial_aus_seed_db(tmp_path):
             ("OBJ_0002", "2023-04-30", 300.0, None),  # T1 (April-Rand)
             # T2 (Mai..Aug): Feld-Saison, viele Kleinstuecke -- 200 + 60 + 100 = 360
             ("OBJ_0003", "2024-05-01", 200.0, None),  # T2 (Mai-Rand)
-            ("OBJ_0004", "2020-07-15", 60.0, None),   # T2 (Feld)
+            ("OBJ_0004", "2020-07-15", 60.0, None),  # T2 (Feld)
             ("OBJ_0005", "2024-08-31", 100.0, None),  # T2 (August-Rand)
             # T3 (Sep..Dez): Muenchen-Show -- 250 + 400 = 650
             ("OBJ_0006", "2023-10-31", 250.0, None),  # T3 (Muenchen)
-            ("OBJ_0007", "2024-09-30", 200.0, 200.0), # T3 (Sep, doppelter Wert)
+            ("OBJ_0007", "2024-09-30", 200.0, 200.0),  # T3 (Sep, doppelter Wert)
             # Ohne Wert -> raus
             ("OBJ_0008", "2024-06-15", None, None),
             # Ohne gueltiges Funddatum / Monatsteil -> ignoriert
@@ -3335,7 +3533,9 @@ def test_wert_pro_funddatum_tertial_aus_seed_db(tmp_path):
         ("T2", 360.0),
     ]
     assert st.as_dict()["wert_pro_funddatum_tertial"] == [
-        ("T1", 800.0), ("T3", 650.0), ("T2", 360.0),
+        ("T1", 800.0),
+        ("T3", 650.0),
+        ("T2", 360.0),
     ]
     c.close()
 
@@ -3343,6 +3543,7 @@ def test_wert_pro_funddatum_tertial_aus_seed_db(tmp_path):
 def test_wert_pro_funddatum_tertial_leer(tmp_path):
     """Ohne CHF-Werte oder gueltige Funddaten: leere Tertial-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpft_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_funddatum_tertial == []
@@ -3359,6 +3560,7 @@ def test_wert_pro_funddatum_tertial_tie_break_tertial_nummer(tmp_path):
     und Halbjahres-Wert-Sicht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpft_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -3389,6 +3591,7 @@ def test_gewicht_pro_funddatum_tertial_aus_seed_db(tmp_path):
     Paar sichtbar macht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpft.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
@@ -3399,7 +3602,7 @@ def test_gewicht_pro_funddatum_tertial_aus_seed_db(tmp_path):
             ("OBJ_0003", "2024-08-01", 200.0),  # T2
             # T1 (Jan..Apr): Boerse, kleine Stuecke: 100 + 50 = 150
             ("OBJ_0004", "2024-02-15", 100.0),  # T1
-            ("OBJ_0005", "2024-03-01", 50.0),   # T1
+            ("OBJ_0005", "2024-03-01", 50.0),  # T1
             # T3: Muenchen-Show: 300
             ("OBJ_0006", "2024-10-31", 300.0),  # T3
             # NULL/0 -> raus
@@ -3419,7 +3622,9 @@ def test_gewicht_pro_funddatum_tertial_aus_seed_db(tmp_path):
         ("T1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_funddatum_tertial"] == [
-        ("T2", 1400.0), ("T3", 300.0), ("T1", 150.0),
+        ("T2", 1400.0),
+        ("T3", 300.0),
+        ("T1", 150.0),
     ]
     c.close()
 
@@ -3427,6 +3632,7 @@ def test_gewicht_pro_funddatum_tertial_aus_seed_db(tmp_path):
 def test_gewicht_pro_funddatum_tertial_leer(tmp_path):
     """Ohne Gewicht: leere Tertial-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpft_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_funddatum_tertial == []
@@ -3444,27 +3650,33 @@ def test_wert_pro_erstellt_am_wochentag_aus_seed_db(tmp_path):
     (by_erstellt_am_wochentag) wuerde diese Wert-Konzentration nicht offenbaren.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpew.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
             # Samstage summieren ueber Wochen hinweg: 500 + 200 + 300 = 1000
-            ("OBJ_0001", "2024-06-15 10:00:00", 500.0, None),   # Sa
-            ("OBJ_0002", "2024-06-15 11:00:00", 200.0, None),   # Sa (zweiter Erfassungs-Batch)
+            ("OBJ_0001", "2024-06-15 10:00:00", 500.0, None),  # Sa
+            (
+                "OBJ_0002",
+                "2024-06-15 11:00:00",
+                200.0,
+                None,
+            ),  # Sa (zweiter Erfassungs-Batch)
             ("OBJ_0003", "2024-06-22 09:00:00", 100.0, 200.0),  # Sa (spaeter)
             # Sonntage: 400
-            ("OBJ_0004", "2024-06-16 12:00:00", 400.0, None),   # So
+            ("OBJ_0004", "2024-06-16 12:00:00", 400.0, None),  # So
             # Donnerstag: 250
-            ("OBJ_0005", "2024-06-13 14:00:00", 250.0, None),   # Do
+            ("OBJ_0005", "2024-06-13 14:00:00", 250.0, None),  # Do
             # Ohne Wert -> faellt raus
-            ("OBJ_0006", "2024-06-14 08:00:00", None, None),    # Fr, kein Wert
+            ("OBJ_0006", "2024-06-14 08:00:00", None, None),  # Fr, kein Wert
             # Ohne strikte YYYY-MM-DD-Form -> ignoriert
             ("OBJ_0007", "", 999.0, None),
             ("OBJ_0008", "2024 10:00:00", 999.0, None),
             ("OBJ_0009", "2024-07", 999.0, None),
             ("OBJ_0010", "2024-13-01 10:00:00", 999.0, None),
-            ("OBJ_0011", "2024-02-30 10:00:00", 999.0, None),   # rollover
+            ("OBJ_0011", "2024-02-30 10:00:00", 999.0, None),  # rollover
             ("OBJ_0012", "unbekannt", 999.0, None),
         ],
     )
@@ -3477,7 +3689,9 @@ def test_wert_pro_erstellt_am_wochentag_aus_seed_db(tmp_path):
         ("Do", 250.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_wochentag"] == [
-        ("Sa", 1000.0), ("So", 400.0), ("Do", 250.0),
+        ("Sa", 1000.0),
+        ("So", 400.0),
+        ("Do", 250.0),
     ]
     c.close()
 
@@ -3485,6 +3699,7 @@ def test_wert_pro_erstellt_am_wochentag_aus_seed_db(tmp_path):
 def test_wert_pro_erstellt_am_wochentag_leer(tmp_path):
     """Ohne CHF-Werte oder strikte erstellt_am-Stempel: leere Wochentag-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpew_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_wochentag == []
@@ -3498,6 +3713,7 @@ def test_wert_pro_erstellt_am_wochentag_tie_break_iso_dow(tmp_path):
     Wochentag-Reihenfolge (Mo->So), identisch zu wert_pro_funddatum_wochentag.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpew_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -3527,16 +3743,17 @@ def test_gewicht_pro_erstellt_am_wochentag_aus_seed_db(tmp_path):
     sichtbar macht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpew.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?, ?, ?)",
         [
             # Sonntag: Marathon-Erfassung schwerer Handstuecke: 800 + 400 = 1200
-            ("OBJ_0001", "2024-06-16 10:00:00", 800.0),   # So
-            ("OBJ_0002", "2024-06-23 11:00:00", 400.0),   # So
+            ("OBJ_0001", "2024-06-16 10:00:00", 800.0),  # So
+            ("OBJ_0002", "2024-06-23 11:00:00", 400.0),  # So
             # Samstag: Kleinserien-Erfassung: 100 + 50 = 150
-            ("OBJ_0003", "2024-06-15 09:00:00", 100.0),   # Sa
-            ("OBJ_0004", "2024-06-15 12:00:00", 50.0),    # Sa
+            ("OBJ_0003", "2024-06-15 09:00:00", 100.0),  # Sa
+            ("OBJ_0004", "2024-06-15 12:00:00", 50.0),  # Sa
             # NULL/0 -> raus
             ("OBJ_0005", "2024-06-14 08:00:00", None),
             ("OBJ_0006", "2024-06-13 08:00:00", 0.0),
@@ -3553,7 +3770,8 @@ def test_gewicht_pro_erstellt_am_wochentag_aus_seed_db(tmp_path):
         ("Sa", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_wochentag"] == [
-        ("So", 1200.0), ("Sa", 150.0),
+        ("So", 1200.0),
+        ("Sa", 150.0),
     ]
     c.close()
 
@@ -3561,6 +3779,7 @@ def test_gewicht_pro_erstellt_am_wochentag_aus_seed_db(tmp_path):
 def test_gewicht_pro_erstellt_am_wochentag_leer(tmp_path):
     """Ohne Gewicht: leere Wochentag-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpew_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_wochentag == []
@@ -3577,6 +3796,7 @@ def test_wert_pro_erstellt_am_quartal_aus_seed_db(tmp_path):
     Digitalisierung liegt typisch bei Q1-Sammlern vorne.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -3608,7 +3828,9 @@ def test_wert_pro_erstellt_am_quartal_aus_seed_db(tmp_path):
         ("Q4", 250.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_quartal"] == [
-        ("Q1", 1000.0), ("Q3", 400.0), ("Q4", 250.0),
+        ("Q1", 1000.0),
+        ("Q3", 400.0),
+        ("Q4", 250.0),
     ]
     c.close()
 
@@ -3616,6 +3838,7 @@ def test_wert_pro_erstellt_am_quartal_aus_seed_db(tmp_path):
 def test_wert_pro_erstellt_am_quartal_leer(tmp_path):
     """Ohne CHF-Werte oder gueltiges erstellt_am: leere Quartals-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeq_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_quartal == []
@@ -3625,6 +3848,7 @@ def test_wert_pro_erstellt_am_quartal_leer(tmp_path):
 def test_wert_pro_erstellt_am_quartal_tie_break_quartal_nummer(tmp_path):
     """Bei gleicher Summe sortiert der Tie-Break aufsteigend nach Quartals-Nummer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeq_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -3653,6 +3877,7 @@ def test_gewicht_pro_erstellt_am_quartal_aus_seed_db(tmp_path):
     Handstuecken liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpeq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?, ?, ?)",
@@ -3679,7 +3904,8 @@ def test_gewicht_pro_erstellt_am_quartal_aus_seed_db(tmp_path):
         ("Q1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_quartal"] == [
-        ("Q3", 1200.0), ("Q1", 150.0),
+        ("Q3", 1200.0),
+        ("Q1", 150.0),
     ]
     c.close()
 
@@ -3687,6 +3913,7 @@ def test_gewicht_pro_erstellt_am_quartal_aus_seed_db(tmp_path):
 def test_gewicht_pro_erstellt_am_quartal_leer(tmp_path):
     """Ohne Gewicht: leere Quartals-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpeq_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_quartal == []
@@ -3704,6 +3931,7 @@ def test_wert_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
     Tertial-Dreiteilung.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpet.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -3715,11 +3943,16 @@ def test_wert_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
             # T2 (Mai..Aug): reduzierte Erfassung waehrend Feld-Saison
             #   200 + 60 + 100 = 360
             ("OBJ_0003", "2024-05-01 10:00:00", 200.0, None),  # T2 (Mai-Rand)
-            ("OBJ_0004", "2020-07-15 11:00:00", 60.0, None),   # T2
+            ("OBJ_0004", "2020-07-15 11:00:00", 60.0, None),  # T2
             ("OBJ_0005", "2024-08-31 14:00:00", 100.0, None),  # T2 (August-Rand)
             # T3 (Sep..Dez): Muenchen-Nachbereitung: 250 + 400 = 650
             ("OBJ_0006", "2023-10-31 12:00:00", 250.0, None),  # T3
-            ("OBJ_0007", "2024-09-30 08:00:00", 200.0, 200.0), # T3 (Sep-Rand, doppelter Wert)
+            (
+                "OBJ_0007",
+                "2024-09-30 08:00:00",
+                200.0,
+                200.0,
+            ),  # T3 (Sep-Rand, doppelter Wert)
             # Ohne Wert -> raus
             ("OBJ_0008", "2024-06-15 10:00:00", None, None),
             # Ohne gueltiges erstellt_am / Monatsteil -> ignoriert
@@ -3738,7 +3971,9 @@ def test_wert_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
         ("T2", 360.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_tertial"] == [
-        ("T1", 800.0), ("T3", 650.0), ("T2", 360.0),
+        ("T1", 800.0),
+        ("T3", 650.0),
+        ("T2", 360.0),
     ]
     c.close()
 
@@ -3746,6 +3981,7 @@ def test_wert_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
 def test_wert_pro_erstellt_am_tertial_leer(tmp_path):
     """Ohne CHF-Werte oder gueltiges erstellt_am: leere Tertial-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpet_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_tertial == []
@@ -3755,6 +3991,7 @@ def test_wert_pro_erstellt_am_tertial_leer(tmp_path):
 def test_wert_pro_erstellt_am_tertial_tie_break_tertial_nummer(tmp_path):
     """Bei gleicher Summe sortiert der Tie-Break aufsteigend nach Tertial-Nummer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpet_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -3784,6 +4021,7 @@ def test_gewicht_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
     liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpet.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?, ?, ?)",
@@ -3810,7 +4048,8 @@ def test_gewicht_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
         ("T1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_tertial"] == [
-        ("T3", 1200.0), ("T1", 150.0),
+        ("T3", 1200.0),
+        ("T1", 150.0),
     ]
     c.close()
 
@@ -3818,6 +4057,7 @@ def test_gewicht_pro_erstellt_am_tertial_aus_seed_db(tmp_path):
 def test_gewicht_pro_erstellt_am_tertial_leer(tmp_path):
     """Ohne Gewicht: leere Tertial-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpet_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_tertial == []
@@ -3834,6 +4074,7 @@ def test_wert_pro_erstellt_am_halbjahr_aus_seed_db(tmp_path):
     Nachbereitung) und die Excel-Halbjahres-Buchhaltungs-/Steuer-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -3863,7 +4104,8 @@ def test_wert_pro_erstellt_am_halbjahr_aus_seed_db(tmp_path):
         ("H2", 650.0),
     ]
     assert st.as_dict()["wert_pro_erstellt_am_halbjahr"] == [
-        ("H1", 1000.0), ("H2", 650.0),
+        ("H1", 1000.0),
+        ("H2", 650.0),
     ]
     c.close()
 
@@ -3871,6 +4113,7 @@ def test_wert_pro_erstellt_am_halbjahr_aus_seed_db(tmp_path):
 def test_wert_pro_erstellt_am_halbjahr_leer(tmp_path):
     """Ohne CHF-Werte oder gueltiges erstellt_am: leere Halbjahres-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeh_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_erstellt_am_halbjahr == []
@@ -3880,6 +4123,7 @@ def test_wert_pro_erstellt_am_halbjahr_leer(tmp_path):
 def test_wert_pro_erstellt_am_halbjahr_tie_break_halbjahres_nummer(tmp_path):
     """Bei gleicher Summe sortiert der Tie-Break aufsteigend nach Halbjahres-Nr."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpeh_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -3906,6 +4150,7 @@ def test_gewicht_pro_erstellt_am_halbjahr_aus_seed_db(tmp_path):
     Handstuecke liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpeh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?, ?, ?)",
@@ -3932,7 +4177,8 @@ def test_gewicht_pro_erstellt_am_halbjahr_aus_seed_db(tmp_path):
         ("H1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_erstellt_am_halbjahr"] == [
-        ("H2", 1200.0), ("H1", 150.0),
+        ("H2", 1200.0),
+        ("H1", 150.0),
     ]
     c.close()
 
@@ -3940,6 +4186,7 @@ def test_gewicht_pro_erstellt_am_halbjahr_aus_seed_db(tmp_path):
 def test_gewicht_pro_erstellt_am_halbjahr_leer(tmp_path):
     """Ohne Gewicht: leere Halbjahres-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpeh_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_erstellt_am_halbjahr == []
@@ -3957,27 +4204,28 @@ def test_wert_pro_geaendert_am_wochentag_aus_seed_db(tmp_path):
     den Wert flacher.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgw.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
             # Sonntag-Pflege-Slot summiert: 500 + 200 + 300 = 1000
-            ("OBJ_0001", "2024-06-16 20:00:00", 500.0, None),   # So
-            ("OBJ_0002", "2024-06-16 21:00:00", 200.0, None),   # So (zweiter Batch)
+            ("OBJ_0001", "2024-06-16 20:00:00", 500.0, None),  # So
+            ("OBJ_0002", "2024-06-16 21:00:00", 200.0, None),  # So (zweiter Batch)
             ("OBJ_0003", "2024-06-23 20:00:00", 100.0, 200.0),  # So (spaeter)
             # Samstag: 400
-            ("OBJ_0004", "2024-06-15 19:00:00", 400.0, None),   # Sa
+            ("OBJ_0004", "2024-06-15 19:00:00", 400.0, None),  # Sa
             # Mittwoch: 250
-            ("OBJ_0005", "2024-06-12 14:00:00", 250.0, None),   # Mi
+            ("OBJ_0005", "2024-06-12 14:00:00", 250.0, None),  # Mi
             # Ohne Wert -> faellt raus
-            ("OBJ_0006", "2024-06-14 08:00:00", None, None),    # Fr, kein Wert
+            ("OBJ_0006", "2024-06-14 08:00:00", None, None),  # Fr, kein Wert
             # Ohne strikte YYYY-MM-DD-Form -> ignoriert
             ("OBJ_0007", "", 999.0, None),
             ("OBJ_0008", "2024 10:00:00", 999.0, None),
             ("OBJ_0009", "2024-07", 999.0, None),
             ("OBJ_0010", "2024-13-01 10:00:00", 999.0, None),
-            ("OBJ_0011", "2024-02-30 10:00:00", 999.0, None),   # rollover
+            ("OBJ_0011", "2024-02-30 10:00:00", 999.0, None),  # rollover
             ("OBJ_0012", "unbekannt", 999.0, None),
         ],
     )
@@ -3990,7 +4238,9 @@ def test_wert_pro_geaendert_am_wochentag_aus_seed_db(tmp_path):
         ("Mi", 250.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_wochentag"] == [
-        ("So", 1000.0), ("Sa", 400.0), ("Mi", 250.0),
+        ("So", 1000.0),
+        ("Sa", 400.0),
+        ("Mi", 250.0),
     ]
     c.close()
 
@@ -3998,6 +4248,7 @@ def test_wert_pro_geaendert_am_wochentag_aus_seed_db(tmp_path):
 def test_wert_pro_geaendert_am_wochentag_leer(tmp_path):
     """Ohne CHF-Werte oder strikte geaendert_am-Stempel: leere Wochentag-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgw_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_wochentag == []
@@ -4011,6 +4262,7 @@ def test_wert_pro_geaendert_am_wochentag_tie_break_iso_dow(tmp_path):
     Wochentag-Reihenfolge (Mo->So), identisch zu wert_pro_erstellt_am_wochentag.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgw_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -4039,16 +4291,17 @@ def test_gewicht_pro_geaendert_am_wochentag_aus_seed_db(tmp_path):
     liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgw.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?, ?, ?)",
         [
             # Sonntag-Pflege-Slot fuer schwere Handstuecke: 800 + 400 = 1200
-            ("OBJ_0001", "2024-06-16 10:00:00", 800.0),   # So
-            ("OBJ_0002", "2024-06-23 11:00:00", 400.0),   # So
+            ("OBJ_0001", "2024-06-16 10:00:00", 800.0),  # So
+            ("OBJ_0002", "2024-06-23 11:00:00", 400.0),  # So
             # Samstag: Kleinserien-Nachbesserung: 100 + 50 = 150
-            ("OBJ_0003", "2024-06-15 09:00:00", 100.0),   # Sa
-            ("OBJ_0004", "2024-06-15 12:00:00", 50.0),    # Sa
+            ("OBJ_0003", "2024-06-15 09:00:00", 100.0),  # Sa
+            ("OBJ_0004", "2024-06-15 12:00:00", 50.0),  # Sa
             # NULL/0 -> raus
             ("OBJ_0005", "2024-06-14 08:00:00", None),
             ("OBJ_0006", "2024-06-13 08:00:00", 0.0),
@@ -4065,7 +4318,8 @@ def test_gewicht_pro_geaendert_am_wochentag_aus_seed_db(tmp_path):
         ("Sa", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_wochentag"] == [
-        ("So", 1200.0), ("Sa", 150.0),
+        ("So", 1200.0),
+        ("Sa", 150.0),
     ]
     c.close()
 
@@ -4073,6 +4327,7 @@ def test_gewicht_pro_geaendert_am_wochentag_aus_seed_db(tmp_path):
 def test_gewicht_pro_geaendert_am_wochentag_leer(tmp_path):
     """Ohne Gewicht: leere Wochentag-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgw_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_wochentag == []
@@ -4088,6 +4343,7 @@ def test_wert_pro_geaendert_am_quartal_aus_seed_db(tmp_path):
     Kampagnen-Rhythmik in Quartals-Schueben.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgq.sqlite3")
     c.executemany(
         "INSERT INTO objects "
@@ -4120,7 +4376,9 @@ def test_wert_pro_geaendert_am_quartal_aus_seed_db(tmp_path):
         ("Q4", 250.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_quartal"] == [
-        ("Q1", 1000.0), ("Q3", 400.0), ("Q4", 250.0),
+        ("Q1", 1000.0),
+        ("Q3", 400.0),
+        ("Q4", 250.0),
     ]
     c.close()
 
@@ -4128,6 +4386,7 @@ def test_wert_pro_geaendert_am_quartal_aus_seed_db(tmp_path):
 def test_wert_pro_geaendert_am_quartal_leer(tmp_path):
     """Ohne CHF-Werte oder gueltiges geaendert_am: leere Quartals-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgq_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_quartal == []
@@ -4137,6 +4396,7 @@ def test_wert_pro_geaendert_am_quartal_leer(tmp_path):
 def test_wert_pro_geaendert_am_quartal_tie_break_quartal_nummer(tmp_path):
     """Bei gleicher Summe sortiert der Tie-Break aufsteigend nach Quartals-Nummer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgq_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -4165,6 +4425,7 @@ def test_gewicht_pro_geaendert_am_quartal_aus_seed_db(tmp_path):
     Quartal mit schweren Handstuecken liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?, ?, ?)",
@@ -4191,7 +4452,8 @@ def test_gewicht_pro_geaendert_am_quartal_aus_seed_db(tmp_path):
         ("Q1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_quartal"] == [
-        ("Q3", 1200.0), ("Q1", 150.0),
+        ("Q3", 1200.0),
+        ("Q1", 150.0),
     ]
     c.close()
 
@@ -4199,6 +4461,7 @@ def test_gewicht_pro_geaendert_am_quartal_aus_seed_db(tmp_path):
 def test_gewicht_pro_geaendert_am_quartal_leer(tmp_path):
     """Ohne Gewicht: leere Quartals-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgq_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_quartal == []
@@ -4216,6 +4479,7 @@ def test_wert_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
     Spitze in das aktuelle Pflege-Tertial ab.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -4227,11 +4491,16 @@ def test_wert_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
             # T2 (Mai..Aug): reduzierte Nachpflege waehrend Feld-Saison
             #   200 + 60 + 100 = 360
             ("OBJ_0003", "2024-05-01 10:00:00", 200.0, None),  # T2 (Mai-Rand)
-            ("OBJ_0004", "2020-07-15 11:00:00", 60.0, None),   # T2
+            ("OBJ_0004", "2020-07-15 11:00:00", 60.0, None),  # T2
             ("OBJ_0005", "2024-08-31 14:00:00", 100.0, None),  # T2 (August-Rand)
             # T3 (Sep..Dez): Herbst-/Winter-Pflege: 250 + 400 = 650
             ("OBJ_0006", "2023-10-31 12:00:00", 250.0, None),  # T3
-            ("OBJ_0007", "2024-09-30 08:00:00", 200.0, 200.0), # T3 (Sep-Rand, doppelter Wert)
+            (
+                "OBJ_0007",
+                "2024-09-30 08:00:00",
+                200.0,
+                200.0,
+            ),  # T3 (Sep-Rand, doppelter Wert)
             # Ohne Wert -> raus
             ("OBJ_0008", "2024-06-15 10:00:00", None, None),
             # Ohne gueltiges geaendert_am / Monatsteil -> ignoriert
@@ -4250,7 +4519,9 @@ def test_wert_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
         ("T2", 360.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_tertial"] == [
-        ("T1", 800.0), ("T3", 650.0), ("T2", 360.0),
+        ("T1", 800.0),
+        ("T3", 650.0),
+        ("T2", 360.0),
     ]
     c.close()
 
@@ -4258,6 +4529,7 @@ def test_wert_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
 def test_wert_pro_geaendert_am_tertial_leer(tmp_path):
     """Ohne CHF-Werte oder gueltiges geaendert_am: leere Tertial-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgt_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_tertial == []
@@ -4267,6 +4539,7 @@ def test_wert_pro_geaendert_am_tertial_leer(tmp_path):
 def test_wert_pro_geaendert_am_tertial_tie_break_tertial_nummer(tmp_path):
     """Bei gleicher Summe sortiert der Tie-Break aufsteigend nach Tertial-Nummer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgt_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -4295,6 +4568,7 @@ def test_gewicht_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
     Herbst-/Winter-Pflege-Tertial mit schweren Feld-Nachbereitungen liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?, ?, ?)",
@@ -4321,7 +4595,8 @@ def test_gewicht_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
         ("T1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_tertial"] == [
-        ("T3", 1200.0), ("T1", 150.0),
+        ("T3", 1200.0),
+        ("T1", 150.0),
     ]
     c.close()
 
@@ -4329,6 +4604,7 @@ def test_gewicht_pro_geaendert_am_tertial_aus_seed_db(tmp_path):
 def test_gewicht_pro_geaendert_am_tertial_leer(tmp_path):
     """Ohne Gewicht: leere Tertial-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgt_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_tertial == []
@@ -4345,6 +4621,7 @@ def test_wert_pro_geaendert_am_halbjahr_aus_seed_db(tmp_path):
     und die Excel-Halbjahres-Buchhaltungs-/Steuer-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
@@ -4374,7 +4651,8 @@ def test_wert_pro_geaendert_am_halbjahr_aus_seed_db(tmp_path):
         ("H2", 650.0),
     ]
     assert st.as_dict()["wert_pro_geaendert_am_halbjahr"] == [
-        ("H1", 1000.0), ("H2", 650.0),
+        ("H1", 1000.0),
+        ("H2", 650.0),
     ]
     c.close()
 
@@ -4382,6 +4660,7 @@ def test_wert_pro_geaendert_am_halbjahr_aus_seed_db(tmp_path):
 def test_wert_pro_geaendert_am_halbjahr_leer(tmp_path):
     """Ohne CHF-Werte oder gueltiges geaendert_am: leere Halbjahres-Wert-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgh_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_geaendert_am_halbjahr == []
@@ -4391,6 +4670,7 @@ def test_wert_pro_geaendert_am_halbjahr_leer(tmp_path):
 def test_wert_pro_geaendert_am_halbjahr_tie_break_halbjahres_nummer(tmp_path):
     """Bei gleicher Summe sortiert der Tie-Break aufsteigend nach Halbjahres-Nr."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgh_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -4417,6 +4697,7 @@ def test_gewicht_pro_geaendert_am_halbjahr_aus_seed_db(tmp_path):
     schwerer Feld-Handstuecke liegen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?, ?, ?)",
@@ -4443,7 +4724,8 @@ def test_gewicht_pro_geaendert_am_halbjahr_aus_seed_db(tmp_path):
         ("H1", 150.0),
     ]
     assert st.as_dict()["gewicht_pro_geaendert_am_halbjahr"] == [
-        ("H2", 1200.0), ("H1", 150.0),
+        ("H2", 1200.0),
+        ("H1", 150.0),
     ]
     c.close()
 
@@ -4451,6 +4733,7 @@ def test_gewicht_pro_geaendert_am_halbjahr_aus_seed_db(tmp_path):
 def test_gewicht_pro_geaendert_am_halbjahr_leer(tmp_path):
     """Ohne Gewicht: leere Halbjahres-Gewicht-Liste."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpgh_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_geaendert_am_halbjahr == []
@@ -4468,7 +4751,7 @@ def test_funddatum_spanne_aus_seed_db(tmp_path):
             ("OBJ_0001", "2021-05-13"),
             ("OBJ_0002", "2019-01-01"),
             ("OBJ_0003", "2024-12-31"),
-            ("OBJ_0004", ""),           # ignoriert
+            ("OBJ_0004", ""),  # ignoriert
             ("OBJ_0005", "Fruehling"),  # ignoriert (kein Jahres-Praefix)
         ],
     )
@@ -4516,9 +4799,9 @@ def test_erstellt_am_spanne_aus_seed_db(tmp_path):
             ("OBJ_0001", "2024-03-15 12:30:00"),
             ("OBJ_0002", "2023-06-01 08:00:00"),  # frueheste
             ("OBJ_0003", "2026-01-10 17:45:33"),  # spaeteste
-            ("OBJ_0004", ""),                      # ignoriert
-            ("OBJ_0005", None),                    # ignoriert
-            ("OBJ_0006", "kaputt"),                # ignoriert (kein Jahres-Praefix)
+            ("OBJ_0004", ""),  # ignoriert
+            ("OBJ_0005", None),  # ignoriert
+            ("OBJ_0006", "kaputt"),  # ignoriert (kein Jahres-Praefix)
         ],
     )
     c.commit()
@@ -4572,9 +4855,9 @@ def test_geaendert_am_spanne_aus_seed_db(tmp_path):
             ("OBJ_0001", "2024-08-20 11:15:00"),
             ("OBJ_0002", "2023-12-01 09:00:00"),  # frueheste
             ("OBJ_0003", "2026-06-22 14:00:55"),  # spaeteste
-            ("OBJ_0004", ""),                      # ignoriert
-            ("OBJ_0005", None),                    # ignoriert
-            ("OBJ_0006", "kaputt"),                # ignoriert (kein Jahres-Praefix)
+            ("OBJ_0004", ""),  # ignoriert
+            ("OBJ_0005", None),  # ignoriert
+            ("OBJ_0006", "kaputt"),  # ignoriert (kein Jahres-Praefix)
         ],
     )
     c.commit()
@@ -4621,12 +4904,12 @@ def test_mohs_spanne_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 6.5, 7.0),     # Quarz-Bereich
-            ("OBJ_0002", 1.0, 1.0),     # Talk: untere Grenze der Sammlung
-            ("OBJ_0003", 8.5, 9.0),     # Topas/Korund: obere Grenze
-            ("OBJ_0004", 5.0, None),    # Point-only min → 5.0/5.0
-            ("OBJ_0005", None, 7.5),    # Point-only max → 7.5/7.5
-            ("OBJ_0006", None, None),   # ignoriert (keine Haerte-Pflege)
+            ("OBJ_0001", 6.5, 7.0),  # Quarz-Bereich
+            ("OBJ_0002", 1.0, 1.0),  # Talk: untere Grenze der Sammlung
+            ("OBJ_0003", 8.5, 9.0),  # Topas/Korund: obere Grenze
+            ("OBJ_0004", 5.0, None),  # Point-only min → 5.0/5.0
+            ("OBJ_0005", None, 7.5),  # Point-only max → 7.5/7.5
+            ("OBJ_0006", None, None),  # ignoriert (keine Haerte-Pflege)
         ],
     )
     c.commit()
@@ -4704,11 +4987,11 @@ def test_mohs_durchschnitt_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 6.0, 8.0),     # Mittelpunkt 7.0
-            ("OBJ_0002", 3.0, 5.0),     # Mittelpunkt 4.0
-            ("OBJ_0003", 7.0, None),    # Point-only min → 7.0
-            ("OBJ_0004", None, 2.0),    # Point-only max → 2.0
-            ("OBJ_0005", None, None),   # ignoriert (keine Pflege)
+            ("OBJ_0001", 6.0, 8.0),  # Mittelpunkt 7.0
+            ("OBJ_0002", 3.0, 5.0),  # Mittelpunkt 4.0
+            ("OBJ_0003", 7.0, None),  # Point-only min → 7.0
+            ("OBJ_0004", None, 2.0),  # Point-only max → 2.0
+            ("OBJ_0005", None, None),  # ignoriert (keine Pflege)
         ],
     )
     c.commit()
@@ -4775,12 +5058,12 @@ def test_mohs_median_ungerade_anzahl(tmp_path):
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 6.0, 8.0),     # Mittelpunkt 7.0
-            ("OBJ_0002", 3.0, 5.0),     # Mittelpunkt 4.0
-            ("OBJ_0003", 7.0, None),    # Point-only min → 7.0
-            ("OBJ_0004", None, 2.0),    # Point-only max → 2.0
-            ("OBJ_0005", 9.0, 10.0),    # Mittelpunkt 9.5
-            ("OBJ_0006", None, None),   # ignoriert (keine Pflege)
+            ("OBJ_0001", 6.0, 8.0),  # Mittelpunkt 7.0
+            ("OBJ_0002", 3.0, 5.0),  # Mittelpunkt 4.0
+            ("OBJ_0003", 7.0, None),  # Point-only min → 7.0
+            ("OBJ_0004", None, 2.0),  # Point-only max → 2.0
+            ("OBJ_0005", 9.0, 10.0),  # Mittelpunkt 9.5
+            ("OBJ_0006", None, None),  # ignoriert (keine Pflege)
         ],
     )
     c.commit()
@@ -4806,8 +5089,8 @@ def test_mohs_median_gerade_anzahl(tmp_path):
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 6.0, 8.0),   # Mittelpunkt 7.0
-            ("OBJ_0002", 3.0, 5.0),   # Mittelpunkt 4.0
+            ("OBJ_0001", 6.0, 8.0),  # Mittelpunkt 7.0
+            ("OBJ_0002", 3.0, 5.0),  # Mittelpunkt 4.0
             ("OBJ_0003", 7.0, None),  # Point-only min → 7.0
             ("OBJ_0004", None, 2.0),  # Point-only max → 2.0
         ],
@@ -4881,7 +5164,7 @@ def test_mohs_standardabweichung_aus_seed_db(tmp_path):
         "VALUES (?, ?, ?)",
         [
             ("OBJ_0001", 3.0, 3.0),
-            ("OBJ_0002", 2.0, 4.0),   # Mittelpunkt 3.0
+            ("OBJ_0002", 2.0, 4.0),  # Mittelpunkt 3.0
             ("OBJ_0003", 7.0, None),  # Point-only min → 7.0
             ("OBJ_0004", None, 7.0),  # Point-only max → 7.0
         ],
@@ -5003,12 +5286,12 @@ def test_dichte_spanne_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 2.65, 2.66),    # Quarz-Bereich
-            ("OBJ_0002", 1.00, 1.10),    # Bims/Opal: untere Grenze
-            ("OBJ_0003", 7.40, 7.60),    # Galenit: obere Grenze
-            ("OBJ_0004", 3.18, None),    # Point-only min → 3.18/3.18
-            ("OBJ_0005", None, 5.02),    # Point-only max → 5.02/5.02
-            ("OBJ_0006", None, None),    # ignoriert (keine Dichte-Pflege)
+            ("OBJ_0001", 2.65, 2.66),  # Quarz-Bereich
+            ("OBJ_0002", 1.00, 1.10),  # Bims/Opal: untere Grenze
+            ("OBJ_0003", 7.40, 7.60),  # Galenit: obere Grenze
+            ("OBJ_0004", 3.18, None),  # Point-only min → 3.18/3.18
+            ("OBJ_0005", None, 5.02),  # Point-only max → 5.02/5.02
+            ("OBJ_0006", None, None),  # ignoriert (keine Dichte-Pflege)
         ],
     )
     c.commit()
@@ -5085,11 +5368,11 @@ def test_dichte_durchschnitt_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 2.60, 2.80),   # Mittelpunkt 2.70 (Quarz-Range)
-            ("OBJ_0002", 1.00, 1.20),   # Mittelpunkt 1.10 (Bims)
-            ("OBJ_0003", 5.00, None),   # Point-only min → 5.00
-            ("OBJ_0004", None, 3.20),   # Point-only max → 3.20
-            ("OBJ_0005", None, None),   # ignoriert
+            ("OBJ_0001", 2.60, 2.80),  # Mittelpunkt 2.70 (Quarz-Range)
+            ("OBJ_0002", 1.00, 1.20),  # Mittelpunkt 1.10 (Bims)
+            ("OBJ_0003", 5.00, None),  # Point-only min → 5.00
+            ("OBJ_0004", None, 3.20),  # Point-only max → 3.20
+            ("OBJ_0005", None, None),  # ignoriert
         ],
     )
     c.commit()
@@ -5157,12 +5440,12 @@ def test_dichte_median_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 2.60, 2.80),   # Mittelpunkt 2.70 (Quarz-Range)
-            ("OBJ_0002", 1.00, 1.20),   # Mittelpunkt 1.10 (Bims)
-            ("OBJ_0003", 5.00, None),   # Point-only min → 5.00
-            ("OBJ_0004", None, 3.20),   # Point-only max → 3.20
-            ("OBJ_0005", 7.00, 8.00),   # Mittelpunkt 7.50 (Galenit)
-            ("OBJ_0006", None, None),   # ignoriert (keine Pflege)
+            ("OBJ_0001", 2.60, 2.80),  # Mittelpunkt 2.70 (Quarz-Range)
+            ("OBJ_0002", 1.00, 1.20),  # Mittelpunkt 1.10 (Bims)
+            ("OBJ_0003", 5.00, None),  # Point-only min → 5.00
+            ("OBJ_0004", None, 3.20),  # Point-only max → 3.20
+            ("OBJ_0005", 7.00, 8.00),  # Mittelpunkt 7.50 (Galenit)
+            ("OBJ_0006", None, None),  # ignoriert (keine Pflege)
         ],
     )
     c.commit()
@@ -5189,10 +5472,10 @@ def test_dichte_median_gerade_anzahl(tmp_path):
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 2.60, 2.80),   # Mittelpunkt 2.70
-            ("OBJ_0002", 1.00, 1.20),   # Mittelpunkt 1.10
-            ("OBJ_0003", 5.00, None),   # Point-only min → 5.00
-            ("OBJ_0004", None, 3.20),   # Point-only max → 3.20
+            ("OBJ_0001", 2.60, 2.80),  # Mittelpunkt 2.70
+            ("OBJ_0002", 1.00, 1.20),  # Mittelpunkt 1.10
+            ("OBJ_0003", 5.00, None),  # Point-only min → 5.00
+            ("OBJ_0004", None, 3.20),  # Point-only max → 3.20
         ],
     )
     c.commit()
@@ -5264,7 +5547,7 @@ def test_dichte_standardabweichung_aus_seed_db(tmp_path):
         "VALUES (?, ?, ?)",
         [
             ("OBJ_0001", 2.0, 2.0),
-            ("OBJ_0002", 1.5, 2.5),   # Mittelpunkt 2.0
+            ("OBJ_0002", 1.5, 2.5),  # Mittelpunkt 2.0
             ("OBJ_0003", 4.0, None),  # Point-only min → 4.0
             ("OBJ_0004", None, 4.0),  # Point-only max → 4.0
         ],
@@ -5360,8 +5643,7 @@ def test_dichte_standardabweichung_reagiert_auf_ausreisser(tmp_path):
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.dichte_kollektion_standardabweichung == pytest.approx(
-        1.4550, abs=1e-3)
+    assert st.dichte_kollektion_standardabweichung == pytest.approx(1.4550, abs=1e-3)
     # Median bleibt bei 2.65 (siehe test_dichte_median_ausreisser_robust)
     assert st.dichte_kollektion_median == 2.65
     c.close()
@@ -5369,6 +5651,7 @@ def test_dichte_standardabweichung_reagiert_auf_ausreisser(tmp_path):
 
 def test_durchschnitt_confidence_und_wert_roh(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent, Wert_CHF_roh, "
@@ -5381,14 +5664,15 @@ def test_durchschnitt_confidence_und_wert_roh(tmp_path):
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.durchschnitt_confidence_prozent == 70.0   # (80+60)/2, NULL ignoriert
-    assert st.wert_roh_summe_chf == 300.0               # nur Wert_CHF_roh
-    assert st.wert_summe_chf == 1349.0                  # alle Wertfelder
+    assert st.durchschnitt_confidence_prozent == 70.0  # (80+60)/2, NULL ignoriert
+    assert st.wert_roh_summe_chf == 300.0  # nur Wert_CHF_roh
+    assert st.wert_summe_chf == 1349.0  # alle Wertfelder
     c.close()
 
 
 def test_durchschnitt_confidence_ohne_werte(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.durchschnitt_confidence_prozent is None
@@ -5399,6 +5683,7 @@ def test_durchschnitt_confidence_ohne_werte(tmp_path):
 def test_median_confidence_ungerade_anzahl(tmp_path):
     """Median bei 3 Confidence-Werten = mittlerer Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mc1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -5414,35 +5699,36 @@ def test_median_confidence_ungerade_anzahl(tmp_path):
 def test_median_confidence_gerade_anzahl(tmp_path):
     """Median bei 4 Werten = Mittel der beiden mittleren."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mc2.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
-        [("OBJ_0001", 40), ("OBJ_0002", 50),
-         ("OBJ_0003", 70), ("OBJ_0004", 80)],
+        [("OBJ_0001", 40), ("OBJ_0002", 50), ("OBJ_0003", 70), ("OBJ_0004", 80)],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.median_confidence_prozent == 60.0    # (50+70)/2
+    assert st.median_confidence_prozent == 60.0  # (50+70)/2
     c.close()
 
 
 def test_median_confidence_ignoriert_null_und_out_of_range(tmp_path):
     """NULL und Out-of-Range-Werte zaehlen weder in Mittel noch Median."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mc3.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
             ("OBJ_0001", 50),
             ("OBJ_0002", 80),
-            ("OBJ_0003", None),     # ignoriert
-            ("OBJ_0004", -10),      # out-of-range, ignoriert
-            ("OBJ_0005", 150),      # out-of-range, ignoriert
+            ("OBJ_0003", None),  # ignoriert
+            ("OBJ_0004", -10),  # out-of-range, ignoriert
+            ("OBJ_0005", 150),  # out-of-range, ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.median_confidence_prozent == 65.0   # (50+80)/2 ueber [50, 80]
+    assert st.median_confidence_prozent == 65.0  # (50+80)/2 ueber [50, 80]
     c.close()
 
 
@@ -5450,18 +5736,19 @@ def test_confidence_buckets_verteilung(tmp_path):
     """Confidence-Werte landen in 25-Prozent-Klassen; NULL faellt auf 'ohne'."""
     from stonebook.db.database import open_db
     from stonebook.db.stats import CONFIDENCE_BUCKET_ORDER
+
     c = open_db(tmp_path / "buckets.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
-            ("OBJ_0001", 0),     # 0-24
-            ("OBJ_0002", 24),    # 0-24 (Grenze inklusiv)
-            ("OBJ_0003", 25),    # 25-49 (Grenze)
-            ("OBJ_0004", 49),    # 25-49 (Grenze inklusiv)
-            ("OBJ_0005", 50),    # 50-74
-            ("OBJ_0006", 74),    # 50-74 (Grenze inklusiv)
-            ("OBJ_0007", 75),    # 75-100
-            ("OBJ_0008", 100),   # 75-100 (Grenze inklusiv)
+            ("OBJ_0001", 0),  # 0-24
+            ("OBJ_0002", 24),  # 0-24 (Grenze inklusiv)
+            ("OBJ_0003", 25),  # 25-49 (Grenze)
+            ("OBJ_0004", 49),  # 25-49 (Grenze inklusiv)
+            ("OBJ_0005", 50),  # 50-74
+            ("OBJ_0006", 74),  # 50-74 (Grenze inklusiv)
+            ("OBJ_0007", 75),  # 75-100
+            ("OBJ_0008", 100),  # 75-100 (Grenze inklusiv)
             ("OBJ_0009", None),  # ohne
             ("OBJ_0010", None),  # ohne
         ],
@@ -5469,7 +5756,11 @@ def test_confidence_buckets_verteilung(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.confidence_buckets == {
-        "ohne": 2, "0-24": 2, "25-49": 2, "50-74": 2, "75-100": 2,
+        "ohne": 2,
+        "0-24": 2,
+        "25-49": 2,
+        "50-74": 2,
+        "75-100": 2,
     }
     # Reihenfolge ist stabil (Dashboard zeichnet in dieser Reihenfolge)
     assert list(st.confidence_buckets) == list(CONFIDENCE_BUCKET_ORDER)
@@ -5480,6 +5771,7 @@ def test_confidence_buckets_leere_db(tmp_path):
     """Leere DB → alle Klassen 0, Reihenfolge bleibt."""
     from stonebook.db.database import open_db
     from stonebook.db.stats import CONFIDENCE_BUCKET_ORDER
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.confidence_buckets == {k: 0 for k in CONFIDENCE_BUCKET_ORDER}
@@ -5489,6 +5781,7 @@ def test_confidence_buckets_leere_db(tmp_path):
 def test_ki_analysen_zaehler(tmp_path):
     """ki_analysen_total/uebernommen/objekte_mit_analyse zaehlen die KI-Spalten korrekt."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ki.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -5508,8 +5801,8 @@ def test_ki_analysen_zaehler(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.ki_analysen_total == 4
-    assert st.ki_analysen_uebernommen == 1   # nur OBJ_0001's erste
-    assert st.objekte_mit_ki_analyse == 2    # OBJ_0001 und OBJ_0002
+    assert st.ki_analysen_uebernommen == 1  # nur OBJ_0001's erste
+    assert st.objekte_mit_ki_analyse == 2  # OBJ_0001 und OBJ_0002
     # Nur OBJ_0001 hat eine uebernommene Analyse (die zweite mit None zaehlt nicht)
     assert st.objekte_mit_ki_analyse_uebernommen == 1
     c.close()
@@ -5518,6 +5811,7 @@ def test_ki_analysen_zaehler(tmp_path):
 def test_ki_analysen_leere_db(tmp_path):
     """Leere DB → alle KI-Zaehler 0 (kein Crash)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.ki_analysen_total == 0
@@ -5530,6 +5824,7 @@ def test_ki_analysen_leere_db(tmp_path):
 def test_objekte_mit_ki_analyse_uebernommen_distinct(tmp_path):
     """Mehrere uebernommene Analysen am selben Objekt zaehlen einmal (DISTINCT obj_id)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "kiu_distinct.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -5563,6 +5858,7 @@ def test_objekte_mit_ki_analyse_uebernommen_distinct(tmp_path):
 def test_objekte_mit_alias_distinct_canonical(tmp_path):
     """objekte_mit_alias zaehlt die unique Kanon-IDs, nicht die Alias-Eintraege."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "alias.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -5571,8 +5867,7 @@ def test_objekte_mit_alias_distinct_canonical(tmp_path):
     # OBJ_0001 hat drei Aliase (drei alte IDs reingefolgt), OBJ_0002 einen,
     # OBJ_0003 keinen.
     c.executemany(
-        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) VALUES (?, ?, ?)",
         [
             ("OBJ_0100", "OBJ_0001", "duplikat_gruppen.json"),
             ("OBJ_0101", "OBJ_0001", "manuell"),
@@ -5582,14 +5877,17 @@ def test_objekte_mit_alias_distinct_canonical(tmp_path):
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.aliase_total == 4         # vier Alias-Eintraege
-    assert st.objekte_mit_alias == 2    # OBJ_0001 und OBJ_0002 sind Kanon-Objekte mit Aliasen
+    assert st.aliase_total == 4  # vier Alias-Eintraege
+    assert (
+        st.objekte_mit_alias == 2
+    )  # OBJ_0001 und OBJ_0002 sind Kanon-Objekte mit Aliasen
     c.close()
 
 
 def test_objekte_mit_alias_leere_db(tmp_path):
     """Leere DB / keine Aliase → 0 (kein Crash)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_alias.sqlite3")
     st = compute_statistics(c)
     assert st.aliase_total == 0
@@ -5600,13 +5898,14 @@ def test_objekte_mit_alias_leere_db(tmp_path):
 def test_confidence_buckets_ignoriert_out_of_range(tmp_path):
     """Confidence < 0 oder > 100 ist out-of-range (Integrity meldet das separat) und faellt aus den Buckets."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
-            ("OBJ_0001", -5),     # out-of-range
-            ("OBJ_0002", 150),    # out-of-range
-            ("OBJ_0003", 80),     # 75-100
+            ("OBJ_0001", -5),  # out-of-range
+            ("OBJ_0002", 150),  # out-of-range
+            ("OBJ_0003", 80),  # 75-100
         ],
     )
     c.commit()
@@ -5619,18 +5918,19 @@ def test_confidence_buckets_ignoriert_out_of_range(tmp_path):
 def test_wert_pro_mineral_aus_seed_db(tmp_path):
     """Wertsumme pro Hauptmineral, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Wert_CHF_roh, "
         "Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Quarz", 100.0, 200.0),     # 300
-            ("OBJ_0002", "Quarz", 50.0, None),       # 50 → Quarz total 350
-            ("OBJ_0003", "Calcit", 1000.0, None),    # 1000
-            ("OBJ_0004", "Calcit", None, None),      # 0
-            ("OBJ_0005", "Achat", 10.0, None),       # 10
-            ("OBJ_0006", "", 999.0, None),           # leeres Mineral → ignoriert
-            ("OBJ_0007", None, 999.0, None),         # NULL Mineral → ignoriert
+            ("OBJ_0001", "Quarz", 100.0, 200.0),  # 300
+            ("OBJ_0002", "Quarz", 50.0, None),  # 50 → Quarz total 350
+            ("OBJ_0003", "Calcit", 1000.0, None),  # 1000
+            ("OBJ_0004", "Calcit", None, None),  # 0
+            ("OBJ_0005", "Achat", 10.0, None),  # 10
+            ("OBJ_0006", "", 999.0, None),  # leeres Mineral → ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL Mineral → ignoriert
         ],
     )
     c.commit()
@@ -5642,13 +5942,16 @@ def test_wert_pro_mineral_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_mineral"] == [
-        ("Calcit", 1000.0), ("Quarz", 350.0), ("Achat", 10.0),
+        ("Calcit", 1000.0),
+        ("Quarz", 350.0),
+        ("Achat", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_mineral_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpm_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Wert_CHF_roh) VALUES (?,?,?)",
@@ -5664,6 +5967,7 @@ def test_wert_pro_mineral_limit(tmp_path):
 
 def test_wert_pro_mineral_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_mineral == []
@@ -5673,6 +5977,7 @@ def test_wert_pro_mineral_leer(tmp_path):
 def test_by_kristallsystem_aus_seed_db(tmp_path):
     """Verteilung nach Kristallsystem ignoriert leere Eintraege."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "kris.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
@@ -5688,12 +5993,17 @@ def test_by_kristallsystem_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.by_kristallsystem == {"trigonal": 2, "hexagonal": 1, "kubisch": 1}
-    assert st.as_dict()["by_kristallsystem"] == {"trigonal": 2, "hexagonal": 1, "kubisch": 1}
+    assert st.as_dict()["by_kristallsystem"] == {
+        "trigonal": 2,
+        "hexagonal": 1,
+        "kubisch": 1,
+    }
     c.close()
 
 
 def test_by_kristallsystem_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_kristallsystem == {}
@@ -5703,6 +6013,7 @@ def test_by_kristallsystem_leer(tmp_path):
 def test_by_glanz_aus_seed_db(tmp_path):
     """Verteilung nach Glanz ignoriert leere Eintraege (optische Charakteristik)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "glz.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz) VALUES (?, ?)",
@@ -5725,6 +6036,7 @@ def test_by_glanz_aus_seed_db(tmp_path):
 
 def test_by_glanz_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_glanz == {}
@@ -5734,6 +6046,7 @@ def test_by_glanz_leer(tmp_path):
 def test_by_transparenz_aus_seed_db(tmp_path):
     """Verteilung nach Transparenz ignoriert leere Eintraege (3 Enum-Stufen)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "trz.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz) VALUES (?, ?)",
@@ -5757,6 +6070,7 @@ def test_by_transparenz_aus_seed_db(tmp_path):
 
 def test_by_transparenz_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_transparenz == {}
@@ -5771,6 +6085,7 @@ def test_by_magnetismus_aus_seed_db(tmp_path):
     durch alle Hauptgruppen - eine Sicht, die by_mineral nicht abdeckt.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mag.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)",
@@ -5794,6 +6109,7 @@ def test_by_magnetismus_aus_seed_db(tmp_path):
 
 def test_by_magnetismus_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_magnetismus == {}
@@ -5808,6 +6124,7 @@ def test_by_spaltbarkeit_aus_seed_db(tmp_path):
     mineralogischen Achse - praktisch fuer Polier-/Praeparier-Entscheidungen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "spk.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit) VALUES (?, ?)",
@@ -5826,7 +6143,10 @@ def test_by_spaltbarkeit_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.by_spaltbarkeit == {
-        "keine": 3, "vollkommen": 2, "deutlich": 1, "undeutlich": 1,
+        "keine": 3,
+        "vollkommen": 2,
+        "deutlich": 1,
+        "undeutlich": 1,
     }
     assert st.as_dict()["by_spaltbarkeit"]["keine"] == 3
     c.close()
@@ -5834,6 +6154,7 @@ def test_by_spaltbarkeit_aus_seed_db(tmp_path):
 
 def test_by_spaltbarkeit_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_spaltbarkeit == {}
@@ -5849,6 +6170,7 @@ def test_by_bruch_aus_seed_db(tmp_path):
     Bruchverhalten am deutlichsten.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "br.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch) VALUES (?, ?)",
@@ -5867,7 +6189,10 @@ def test_by_bruch_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.by_bruch == {
-        "muschelig": 3, "uneben": 2, "splittrig": 1, "faserig": 1,
+        "muschelig": 3,
+        "uneben": 2,
+        "splittrig": 1,
+        "faserig": 1,
     }
     assert st.as_dict()["by_bruch"]["muschelig"] == 3
     c.close()
@@ -5875,6 +6200,7 @@ def test_by_bruch_aus_seed_db(tmp_path):
 
 def test_by_bruch_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_bruch == {}
@@ -5884,6 +6210,7 @@ def test_by_bruch_leer(tmp_path):
 def test_by_varietaet_aus_seed_db(tmp_path):
     """Verteilung nach Varietaet ignoriert leere Eintraege (Quarz-Familie zerfaellt)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "var.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet) VALUES (?, ?)",
@@ -5899,7 +6226,9 @@ def test_by_varietaet_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.by_varietaet == {
-        "Bergkristall": 2, "Milchquarz": 1, "Rauchquarz": 1,
+        "Bergkristall": 2,
+        "Milchquarz": 1,
+        "Rauchquarz": 1,
     }
     assert st.as_dict()["by_varietaet"]["Bergkristall"] == 2
     c.close()
@@ -5907,6 +6236,7 @@ def test_by_varietaet_aus_seed_db(tmp_path):
 
 def test_by_varietaet_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_varietaet == {}
@@ -5916,6 +6246,7 @@ def test_by_varietaet_leer(tmp_path):
 def test_by_gesteinsart_aus_seed_db(tmp_path):
     """Verteilung nach Gesteinsart ignoriert leere Eintraege (petrologische Gruppen)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ges.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart) VALUES (?, ?)",
@@ -5937,6 +6268,7 @@ def test_by_gesteinsart_aus_seed_db(tmp_path):
 
 def test_by_gesteinsart_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_gesteinsart == {}
@@ -5948,11 +6280,14 @@ def test_bilder_by_kategorie_aus_migrierter_db(conn):
     # Migrierte DB hat 63 Bilder verteilt auf Kategorien
     assert sum(st.bilder_by_kategorie.values()) == st.bilder_total == 63
     # OBJ_0001 hat u.a. Kamera, Mikroskop, UV395, Sonderaufnahmen
-    assert {"Kamera", "Mikroskop", "UV395", "Sonderaufnahmen"} <= set(st.bilder_by_kategorie)
+    assert {"Kamera", "Mikroskop", "UV395", "Sonderaufnahmen"} <= set(
+        st.bilder_by_kategorie
+    )
 
 
 def test_bilder_by_kategorie_seed(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bilder.sqlite3")
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
     c.executemany(
@@ -5972,6 +6307,7 @@ def test_bilder_by_kategorie_seed(tmp_path):
 
 def test_bilder_by_kategorie_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.bilder_by_kategorie == {}
@@ -5980,6 +6316,7 @@ def test_bilder_by_kategorie_leer(tmp_path):
 
 def test_wert_kennzahlen_bei_leerer_db(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_total == 0
@@ -5993,6 +6330,7 @@ def test_wert_kennzahlen_bei_leerer_db(tmp_path):
 def test_quoten_aus_seed_db(tmp_path):
     """Coverage-Quoten = Anteil der Objekte mit Bildern/Funddatum/Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "q.sqlite3")
     # 4 Objekte: zwei mit Wert (50%), eines mit Funddatum (25%), zwei mit Bildern (50%)
     c.executemany(
@@ -6027,6 +6365,7 @@ def test_quoten_aus_seed_db(tmp_path):
 def test_quoten_bei_leerer_db_sind_none(tmp_path):
     """Bei 0 Objekten gibt es keine Quote (nicht 0%, sondern undefiniert)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_bildern_prozent is None
@@ -6082,6 +6421,7 @@ def test_quote_mit_gewicht_und_ki_analyse_aus_seed_db(tmp_path):
     Anteil der Objekte mit mindestens einem Gewicht-Wert bzw. mit einer
     KI-Analyse, gerechnet ueber objekte_total."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qkw.sqlite3")
     # 4 Objekte: zwei mit Gewicht (50%), eines mit KI-Analyse (25%; zwei
     # Eintraege auf demselben Objekt zaehlen distinkt nur einmal).
@@ -6089,7 +6429,7 @@ def test_quote_mit_gewicht_und_ki_analyse_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?,?)",
         [
             ("OBJ_0001", 12.5),
-            ("OBJ_0002", 0.0),       # 0 zaehlt wie kein Gewicht
+            ("OBJ_0002", 0.0),  # 0 zaehlt wie kein Gewicht
             ("OBJ_0003", 7.0),
             ("OBJ_0004", None),
         ],
@@ -6121,16 +6461,16 @@ def test_quote_mit_dimensionen_aus_seed_db(tmp_path):
     eine Achse genuegt). Die Differenz quote_mit_gewicht - quote_mit_dimensionen
     beziffert die Vermessungs-Luecke (gewogen, aber nicht vermessen)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qd.sqlite3")
     # 5 Objekte: drei mit mindestens einer Dimension (60%), zwei ohne (alle
     # drei NULL). Spiegelt die has_dimensionen-Konvention: eine Achse genuegt.
     c.executemany(
-        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
-        "VALUES (?,?,?,?)",
+        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) VALUES (?,?,?,?)",
         [
             ("OBJ_0001", 50.0, 30.0, 20.0),  # alle drei → zaehlt
             ("OBJ_0002", 80.0, None, None),  # nur Laenge → zaehlt
-            ("OBJ_0003", None, None, 5.0),   # nur Hoehe → zaehlt
+            ("OBJ_0003", None, None, 5.0),  # nur Hoehe → zaehlt
             ("OBJ_0004", None, None, None),  # nichts → zaehlt nicht
             ("OBJ_0005", None, None, None),
         ],
@@ -6159,6 +6499,7 @@ def test_quote_mit_volumen_aus_seed_db(tmp_path):
     Vermessung.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qv.sqlite3")
     # 5 Objekte: zwei mit allen drei Achsen (40%), einer mit zwei Achsen (nicht
     # ausreichend), einer mit nur Laenge (nicht ausreichend), einer ganz ohne.
@@ -6166,13 +6507,12 @@ def test_quote_mit_volumen_aus_seed_db(tmp_path):
     # disjunktiven quote_mit_dimensionen_prozent (60% mit den beiden Halb-
     # Vermessenen dabei) beziffert die Vermessungs-Restluecke.
     c.executemany(
-        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
-        "VALUES (?,?,?,?)",
+        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) VALUES (?,?,?,?)",
         [
             ("OBJ_0001", 50.0, 30.0, 20.0),  # alle drei → zaehlt
             ("OBJ_0002", 40.0, 20.0, 10.0),  # alle drei → zaehlt
             ("OBJ_0003", 80.0, 30.0, None),  # nur zwei → zaehlt nicht
-            ("OBJ_0004", 100.0, None, None), # nur Laenge → zaehlt nicht
+            ("OBJ_0004", 100.0, None, None),  # nur Laenge → zaehlt nicht
             ("OBJ_0005", None, None, None),  # nichts → zaehlt nicht
         ],
     )
@@ -6197,6 +6537,7 @@ def test_quote_mit_volumen_leere_db(tmp_path):
     objekte_total==0). objekte_mit_volumen ist 0 (Zaehl-Achse, kein NULL).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qvl.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_volumen == 0
@@ -6217,16 +6558,16 @@ def test_quote_mit_mohs_aus_seed_db(tmp_path):
     (Laenge/Breite/Hoehe). Niedriger Wert ist normal, weil Mohs typisch erst
     nach Mineral-Bestimmung gepflegt wird."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qm.sqlite3")
     # 5 Objekte: drei mit mindestens einer Haerte-Grenze (60%), zwei ohne.
     c.executemany(
-        "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) VALUES (?,?,?)",
         [
-            ("OBJ_0001", 7.0, 7.0),     # beide gesetzt → zaehlt
-            ("OBJ_0002", 5.0, None),    # nur min → zaehlt
-            ("OBJ_0003", None, 4.0),    # nur max → zaehlt
-            ("OBJ_0004", None, None),   # nichts → zaehlt nicht
+            ("OBJ_0001", 7.0, 7.0),  # beide gesetzt → zaehlt
+            ("OBJ_0002", 5.0, None),  # nur min → zaehlt
+            ("OBJ_0003", None, 4.0),  # nur max → zaehlt
+            ("OBJ_0004", None, None),  # nichts → zaehlt nicht
             ("OBJ_0005", None, None),
         ],
     )
@@ -6251,16 +6592,16 @@ def test_quote_mit_dichte_aus_seed_db(tmp_path):
     Niedriger Wert ist typisch in Sammler-Bestaenden, weil die Dichte-Messung
     nicht so trivial ist wie der Mohs-Kratztest."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qd.sqlite3")
     # 5 Objekte: drei mit mindestens einer Dichte-Grenze (60%), zwei ohne.
     c.executemany(
-        "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) VALUES (?,?,?)",
         [
-            ("OBJ_0001", 2.65, 2.66),    # beide gesetzt → zaehlt (Quarz-Punkt)
-            ("OBJ_0002", 2.60, None),    # nur min → zaehlt
-            ("OBJ_0003", None, 2.71),    # nur max → zaehlt (Calcit)
-            ("OBJ_0004", None, None),    # nichts → zaehlt nicht
+            ("OBJ_0001", 2.65, 2.66),  # beide gesetzt → zaehlt (Quarz-Punkt)
+            ("OBJ_0002", 2.60, None),  # nur min → zaehlt
+            ("OBJ_0003", None, 2.71),  # nur max → zaehlt (Calcit)
+            ("OBJ_0004", None, None),  # nichts → zaehlt nicht
             ("OBJ_0005", None, None),
         ],
     )
@@ -6282,6 +6623,7 @@ def test_quote_mit_kategorie_aus_seed_db(tmp_path):
     distinkte Kategorien-Werte zaehlt (Verteilung): quote_mit_kategorie beziffert
     Coverage (Anteil-Sicht), by_kategorie die Streuung ueber die Klassen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qk.sqlite3")
     # 5 Objekte: drei mit dokumentierter Kategorie (60%), zwei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert).
@@ -6291,7 +6633,7 @@ def test_quote_mit_kategorie_aus_seed_db(tmp_path):
             ("OBJ_0001", "Handstück"),
             ("OBJ_0002", "Kristall"),
             ("OBJ_0003", "Mineral-Korn"),
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6310,6 +6652,7 @@ def test_quote_mit_mineral_aus_seed_db(tmp_path):
     der Objekte mit dokumentiertem Hauptmineral, gerechnet ueber objekte_total.
     Whitespace/NULL zaehlt wie leer (spiegelt die has_mineral-Filter-Konvention)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qm.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Mineral (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert).
@@ -6318,8 +6661,8 @@ def test_quote_mit_mineral_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "Quarz"),
             ("OBJ_0002", "Calcit"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6344,6 +6687,7 @@ def test_quote_mit_varietaet_aus_seed_db(tmp_path):
     beziffert die Sub-Klassifizierungs-Luecke (Stuecke mit Familie, aber ohne
     Auspraegung)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qv.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Varietaet (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert).
@@ -6352,8 +6696,8 @@ def test_quote_mit_varietaet_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "Bergkristall"),
             ("OBJ_0002", "Rauchquarz"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6378,6 +6722,7 @@ def test_quote_mit_gesteinsart_aus_seed_db(tmp_path):
     has_gesteinsart-Filter-Konvention). Komplementaer zu by_gesteinsart, das
     distinkte Werte zaehlt (Streuung): quote_mit_gesteinsart beziffert Coverage."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qg.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Gesteinsart (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert).
@@ -6386,8 +6731,8 @@ def test_quote_mit_gesteinsart_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "Granit"),
             ("OBJ_0002", "Gneis"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6409,6 +6754,7 @@ def test_quote_mit_confidence_aus_seed_db(tmp_path):
     (BETWEEN 0 AND 100), damit out-of-range-Werte (Integrity-Pruefung) in
     keiner der drei Sichten gezaehlt werden. NULL zaehlt wie nicht erfasst."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qc.sqlite3")
     # 5 Objekte: drei mit gueltigem Score (60%), eins mit out-of-range
     # (zaehlt nicht; Integrity meldet das separat), eins mit NULL.
@@ -6417,8 +6763,8 @@ def test_quote_mit_confidence_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", 90),
             ("OBJ_0002", 50),
-            ("OBJ_0003", 0),     # 0 ist gueltig (Skala-Grenze)
-            ("OBJ_0004", 150),   # out-of-range, Integrity meldet das
+            ("OBJ_0003", 0),  # 0 ist gueltig (Skala-Grenze)
+            ("OBJ_0004", 150),  # out-of-range, Integrity meldet das
             ("OBJ_0005", None),
         ],
     )
@@ -6446,6 +6792,7 @@ def test_quote_mit_kristallsystem_aus_seed_db(tmp_path):
     by_kristallsystem, das distinkte Werte zaehlt (Streuung):
     quote_mit_kristallsystem beziffert Coverage."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qks.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Kristallsystem (40%), drei ohne (NULL/
     # leer/nur Whitespace zaehlen alle wie nicht-dokumentiert).
@@ -6454,8 +6801,8 @@ def test_quote_mit_kristallsystem_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "trigonal"),
             ("OBJ_0002", "kubisch"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6480,6 +6827,7 @@ def test_quote_mit_magnetismus_aus_seed_db(tmp_path):
     Komplementaer zu by_magnetismus, das distinkte Werte zaehlt (Streuung):
     quote_mit_magnetismus beziffert Coverage."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qmg.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Magnetismus (40%), drei ohne (NULL/
     # leer/nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei mit
@@ -6491,8 +6839,8 @@ def test_quote_mit_magnetismus_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "nein"),
             ("OBJ_0002", "ja"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6517,6 +6865,7 @@ def test_quote_mit_glanz_aus_seed_db(tmp_path):
     zu by_glanz, das distinkte Werte zaehlt (Streuung): quote_mit_glanz
     beziffert Coverage."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qg.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Glanz (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei mit demselben
@@ -6528,8 +6877,8 @@ def test_quote_mit_glanz_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "glasig"),
             ("OBJ_0002", "metallisch"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6554,6 +6903,7 @@ def test_quote_mit_transparenz_aus_seed_db(tmp_path):
     by_transparenz, das distinkte Werte zaehlt (Streuung): quote_mit_transparenz
     beziffert Coverage."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qt.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Transparenz (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei mit unterschied-
@@ -6564,8 +6914,8 @@ def test_quote_mit_transparenz_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "durchsichtig"),
             ("OBJ_0002", "opak"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6590,6 +6940,7 @@ def test_quote_mit_spaltbarkeit_aus_seed_db(tmp_path):
     (spiegelt has_spaltbarkeit-Filter-Konvention). Komplementaer zu by_spaltbarkeit,
     das distinkte Werte zaehlt (Streuung): quote_mit_spaltbarkeit beziffert Coverage."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qs.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Spaltbarkeit (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei mit unterschied-
@@ -6598,10 +6949,10 @@ def test_quote_mit_spaltbarkeit_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit) VALUES (?,?)",
         [
-            ("OBJ_0001", "vollkommen"),   # Glimmer-typisch
-            ("OBJ_0002", "keine"),        # Quarz-typisch
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0001", "vollkommen"),  # Glimmer-typisch
+            ("OBJ_0002", "keine"),  # Quarz-typisch
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6626,6 +6977,7 @@ def test_quote_mit_bruch_aus_seed_db(tmp_path):
     beziffert Coverage. Schliesst die mechanisch-strukturelle Diagnose-Doppel-
     Achse Spaltbarkeit -> Bruch."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qb.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Bruch (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei mit unter-
@@ -6635,10 +6987,10 @@ def test_quote_mit_bruch_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch) VALUES (?,?)",
         [
-            ("OBJ_0001", "muschelig"),   # Quarz/Obsidian-typisch
-            ("OBJ_0002", "faserig"),     # Asbest-typisch
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0001", "muschelig"),  # Quarz/Obsidian-typisch
+            ("OBJ_0002", "faserig"),  # Asbest-typisch
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6667,6 +7019,7 @@ def test_quote_mit_beste_verwendung_aus_seed_db(tmp_path):
     verwendung beziffert Coverage, beide gemeinsam ergeben Vollstaendigkeit vs.
     Streuung der Verwendungs-Planung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qbv.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Verwendungs-Empfehlung (40%), drei
     # ohne (NULL/leer/nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei
@@ -6678,8 +7031,8 @@ def test_quote_mit_beste_verwendung_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "Schmuck"),
             ("OBJ_0002", "Sammlung"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6700,6 +7053,7 @@ def test_quote_mit_fundort_aus_seed_db(tmp_path):
     Komplementaer zu fundorte_total, das distinkte Fundorte zaehlt (Diversitaet):
     quote_mit_fundort beziffert Coverage, fundorte_total Streuung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qf.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Fundort (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei dokumentierte
@@ -6709,8 +7063,8 @@ def test_quote_mit_fundort_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "Davos"),
             ("OBJ_0002", "Davos"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6736,6 +7090,7 @@ def test_quote_mit_farbe_aus_seed_db(tmp_path):
     Farbe, gerechnet ueber objekte_total. Whitespace/NULL zaehlt wie leer
     (spiegelt has_farbe-Filter-Konvention der repository.filter_objects-API)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qfb.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Farbe (40%), drei ohne (NULL/leer/
     # nur Whitespace zaehlen alle wie nicht-dokumentiert). Zwei unterschied-
@@ -6745,10 +7100,10 @@ def test_quote_mit_farbe_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Farbe_beobachtet) VALUES (?,?)",
         [
-            ("OBJ_0001", "rauchgrau"),    # Quarz-typische Farbe
-            ("OBJ_0002", "ziegelrot"),    # Haematit-typische Farbe
-            ("OBJ_0003", ""),             # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),          # nur Whitespace → ignoriert
+            ("OBJ_0001", "rauchgrau"),  # Quarz-typische Farbe
+            ("OBJ_0002", "ziegelrot"),  # Haematit-typische Farbe
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6766,6 +7121,7 @@ def test_quote_mit_farbe_leere_db(tmp_path):
     """Leere DB: quote_mit_farbe_prozent ist None (nicht 0%) - keine Objekte
     zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_farbe_prozent is None
@@ -6787,6 +7143,7 @@ def test_quote_mit_strichfarbe_aus_seed_db(tmp_path):
     Strichplaette erfordert - er wird erst nach erster Mineral-Hypothese als
     Bestaetigung durchgefuehrt, nicht routinemaessig fuer jedes Stueck."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qsf.sqlite3")
     # 5 Objekte: zwei mit dokumentierter Strichfarbe (40%), drei ohne
     # (NULL/leer/Whitespace zaehlen alle wie nicht-dokumentiert). Zwei
@@ -6797,10 +7154,10 @@ def test_quote_mit_strichfarbe_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Strichfarbe) VALUES (?,?)",
         [
-            ("OBJ_0001", "gelblich-weiss"),    # Calcit-typische Farbe
-            ("OBJ_0002", "gruenlich-schwarz"), # Pyrit-typische Farbe
-            ("OBJ_0003", ""),                  # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),               # nur Whitespace → ignoriert
+            ("OBJ_0001", "gelblich-weiss"),  # Calcit-typische Farbe
+            ("OBJ_0002", "gruenlich-schwarz"),  # Pyrit-typische Farbe
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6818,6 +7175,7 @@ def test_quote_mit_strichfarbe_leere_db(tmp_path):
     """Leere DB: quote_mit_strichfarbe_prozent ist None (nicht 0%) - keine
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_strichfarbe_prozent is None
@@ -6833,16 +7191,17 @@ def test_quote_mit_hcl_reaktion_aus_seed_db(tmp_path):
     gerechnet ueber objekte_total. Whitespace/NULL zaehlt wie leer (spiegelt
     has_hcl_reaktion-Filter-Konvention)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qhcl.sqlite3")
     # 5 Objekte: zwei mit dokumentierter HCl-Reaktion (40%), drei ohne
     # (NULL/leer/Whitespace zaehlen alle wie nicht-dokumentiert).
     c.executemany(
         "INSERT INTO objects (obj_id, HCl_Reaktion) VALUES (?,?)",
         [
-            ("OBJ_0001", "stark"),           # Calcit-typisch
-            ("OBJ_0002", "keine"),           # Quarz-typisch
-            ("OBJ_0003", ""),                # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),             # nur Whitespace → ignoriert
+            ("OBJ_0001", "stark"),  # Calcit-typisch
+            ("OBJ_0002", "keine"),  # Quarz-typisch
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6860,6 +7219,7 @@ def test_quote_mit_hcl_reaktion_leere_db(tmp_path):
     """Leere DB: quote_mit_hcl_reaktion_prozent ist None (nicht 0%) - keine
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_hcl_reaktion_prozent is None
@@ -6875,16 +7235,17 @@ def test_quote_mit_uv_365nm_aus_seed_db(tmp_path):
     Reaktion, gerechnet ueber objekte_total. Whitespace/NULL zaehlt wie
     leer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "quv.sqlite3")
     # 5 Objekte: zwei mit dokumentierter UV-Reaktion (40%), drei ohne
     # (NULL/leer/Whitespace zaehlen alle wie nicht-dokumentiert).
     c.executemany(
         "INSERT INTO objects (obj_id, UV_365nm) VALUES (?,?)",
         [
-            ("OBJ_0001", "stark gruen"),     # Willemit-typisch
-            ("OBJ_0002", "keine"),           # Quarz-typisch
-            ("OBJ_0003", ""),                # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),             # nur Whitespace → ignoriert
+            ("OBJ_0001", "stark gruen"),  # Willemit-typisch
+            ("OBJ_0002", "keine"),  # Quarz-typisch
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6902,6 +7263,7 @@ def test_quote_mit_uv_365nm_leere_db(tmp_path):
     """Leere DB: quote_mit_uv_365nm_prozent ist None (nicht 0%) - keine
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_uv_365nm_prozent is None
@@ -6916,6 +7278,7 @@ def test_quote_mit_uv_254nm_aus_seed_db(tmp_path):
     mit dokumentierter Kurzwellen-Reaktion, gerechnet ueber objekte_total.
     Whitespace/NULL zaehlt wie leer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "quv254.sqlite3")
     # 5 Objekte: zwei mit dokumentierter UV_254nm (40%), drei ohne
     # (NULL/leer/Whitespace zaehlen alle wie nicht-dokumentiert).
@@ -6923,9 +7286,9 @@ def test_quote_mit_uv_254nm_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, UV_254nm) VALUES (?,?)",
         [
             ("OBJ_0001", "stark blauweiss"),  # Scheelit-typisch
-            ("OBJ_0002", "keine"),            # Quarz-typisch
-            ("OBJ_0003", ""),                 # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),              # nur Whitespace → ignoriert
+            ("OBJ_0002", "keine"),  # Quarz-typisch
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6943,6 +7306,7 @@ def test_quote_mit_uv_254nm_leere_db(tmp_path):
     """Leere DB: quote_mit_uv_254nm_prozent ist None (nicht 0%) - keine
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_uv_254nm_prozent is None
@@ -6958,6 +7322,7 @@ def test_quote_mit_reaktionshinweis_aus_seed_db(tmp_path):
     Interpretations-Notiz, gerechnet ueber objekte_total. Whitespace/NULL
     zaehlt wie leer (spiegelt has_reaktionshinweis-Filter-Konvention)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qrh.sqlite3")
     # 5 Objekte: zwei mit dokumentiertem Reaktionshinweis (40%), drei ohne
     # (NULL/leer/Whitespace zaehlen alle wie nicht-dokumentiert). Mehrzeiliger
@@ -6971,8 +7336,8 @@ def test_quote_mit_reaktionshinweis_aus_seed_db(tmp_path):
             ("OBJ_0001", "schwaeche Reaktion wegen Mg-Anteil (Dolomit-Mischphase)"),
             # Fluorit-typische Begleit-Notiz
             ("OBJ_0002", "Fluoreszenz nur unter Langwelle\nKurzwelle ohne Antwort"),
-            ("OBJ_0003", ""),       # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),    # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -6990,6 +7355,7 @@ def test_quote_mit_reaktionshinweis_leere_db(tmp_path):
     """Leere DB: quote_mit_reaktionshinweis_prozent ist None (nicht 0%) - keine
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_reaktionshinweis_prozent is None
@@ -7007,6 +7373,7 @@ def test_quote_mit_pruefempfehlungen_aus_seed_db(tmp_path):
     objekte_total. Whitespace/NULL zaehlt wie leer (spiegelt die
     has_pruefempfehlungen-Filter-Konvention aus stonebook.db.repository)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qpe.sqlite3")
     # 5 Objekte: zwei mit dokumentierten Pruefempfehlungen (40%), drei ohne
     # (NULL/leer/Whitespace zaehlen alle wie nicht-dokumentiert). Mehrzeiliger
@@ -7020,8 +7387,8 @@ def test_quote_mit_pruefempfehlungen_aus_seed_db(tmp_path):
             ("OBJ_0001", "Dichtebestimmung mit Pyknometer zur Trennung Quarz vs. Glas"),
             # Mehrzeiliger Pruef-Plan mit mehreren Methoden
             ("OBJ_0002", "EDX-Analyse VHS-Kurs\nXRD-Messung Uni-Labor"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -7040,6 +7407,7 @@ def test_quote_mit_pruefempfehlungen_leere_db(tmp_path):
     keine Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-
     Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_pruefempfehlungen_prozent is None
@@ -7056,6 +7424,7 @@ def test_quote_mit_notizen_aus_seed_db(tmp_path):
     Wert ist typisch - notizen ist die "Sonstiges"-Spalte, die nur bei
     Beobachtungs-Anlass gepflegt wird."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qn.sqlite3")
     # 5 Objekte: zwei mit Notizen (40%), drei ohne (NULL/leer/Whitespace
     # zaehlen alle wie nicht-dokumentiert). Multi-Line-Eintrag (Newline) ist
@@ -7066,8 +7435,8 @@ def test_quote_mit_notizen_aus_seed_db(tmp_path):
         [
             ("OBJ_0001", "Auffaelliger Habitus, saeulenfoermig"),
             ("OBJ_0002", "Geerbt von Onkel\nProvenienz unsicher"),
-            ("OBJ_0003", ""),        # leerer Eintrag → ignoriert
-            ("OBJ_0004", "   "),     # nur Whitespace → ignoriert
+            ("OBJ_0003", ""),  # leerer Eintrag → ignoriert
+            ("OBJ_0004", "   "),  # nur Whitespace → ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -7087,6 +7456,7 @@ def test_quote_mit_ki_analyse_uebernommen_aus_seed_db(tmp_path):
     verbessert wurde". Differenz beider Quoten beziffert die Akzeptanz-/Pflege-
     Luecke (KI lief, aber Vorschlaege wurden nicht uebernommen)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qkiu.sqlite3")
     # 5 Objekte: zwei mit uebernommener KI-Analyse (40%), eines mit KI-Analyse
     # ohne Uebernahme (zaehlt nicht), zwei ohne Analyse.
@@ -7121,6 +7491,7 @@ def test_quote_mit_ki_analyse_uebernommen_aus_seed_db(tmp_path):
 def test_quote_mit_ki_analyse_uebernommen_leere_db(tmp_path):
     """Leere DB: quote_mit_ki_analyse_uebernommen_prozent ist None (nicht 0%)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_ki_analyse_uebernommen_prozent is None
@@ -7135,18 +7506,17 @@ def test_quote_mit_alias_aus_seed_db(tmp_path):
     Eintraege, eine Kanon-ID kann mehrfach gemergt sein) und objekte_mit_alias
     (Anzahl-Sicht) - quote_mit_alias bezieht das auf den Gesamtbestand."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qal.sqlite3")
     # 5 Objekte: OBJ_0001 hat zwei Aliase (zweimal gemergt), OBJ_0002 einen,
     # OBJ_0003/04/05 keinen. objekte_mit_alias = 2 (DISTINCT canonical_id),
     # aliase_total = 3 (Summe Eintraege), quote_mit_alias = 2/5 = 40 %.
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
-        [("OBJ_0001",), ("OBJ_0002",), ("OBJ_0003",),
-         ("OBJ_0004",), ("OBJ_0005",)],
+        [("OBJ_0001",), ("OBJ_0002",), ("OBJ_0003",), ("OBJ_0004",), ("OBJ_0005",)],
     )
     c.executemany(
-        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) VALUES (?, ?, ?)",
         [
             ("OBJ_0100", "OBJ_0001", "duplikat_gruppen.json"),
             ("OBJ_0101", "OBJ_0001", "manuell"),
@@ -7167,6 +7537,7 @@ def test_quote_mit_alias_leere_db(tmp_path):
     """Leere DB: quote_mit_alias_prozent ist None (nicht 0%), spiegelt das
     Verhalten der uebrigen Coverage-Quoten bei 0 Objekten."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.quote_mit_alias_prozent is None
@@ -7177,6 +7548,7 @@ def test_quote_mit_alias_leere_db(tmp_path):
 def test_quote_mit_alias_ohne_merges(tmp_path):
     """Sammlung ohne Merges: quote_mit_alias_prozent = 0 % (saubere Erfassungs-Linie)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nomerge.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -7194,6 +7566,7 @@ def test_quote_mit_alias_ohne_merges(tmp_path):
 def test_mineral_und_fundort_arten_total(tmp_path):
     """mineral_arten_total/fundorte_total zaehlen distinct Werte (unabhaengig von Top-N)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "div.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Fundort) VALUES (?,?,?)",
@@ -7201,15 +7574,15 @@ def test_mineral_und_fundort_arten_total(tmp_path):
             ("OBJ_0001", "Quarz", "Davos"),
             ("OBJ_0002", "Quarz", "Davos"),
             ("OBJ_0003", "Calcit", "Zermatt"),
-            ("OBJ_0004", "Achat", ""),         # leerer Fundort → ignoriert
-            ("OBJ_0005", "", "Andermatt"),     # leeres Mineral → ignoriert
+            ("OBJ_0004", "Achat", ""),  # leerer Fundort → ignoriert
+            ("OBJ_0005", "", "Andermatt"),  # leeres Mineral → ignoriert
             ("OBJ_0006", None, None),
         ],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.mineral_arten_total == 3   # Quarz, Calcit, Achat
-    assert st.fundorte_total == 3        # Davos, Zermatt, Andermatt
+    assert st.mineral_arten_total == 3  # Quarz, Calcit, Achat
+    assert st.fundorte_total == 3  # Davos, Zermatt, Andermatt
     d = st.as_dict()
     assert d["mineral_arten_total"] == 3
     assert d["fundorte_total"] == 3
@@ -7218,6 +7591,7 @@ def test_mineral_und_fundort_arten_total(tmp_path):
 
 def test_mineral_arten_total_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.mineral_arten_total == 0
@@ -7250,22 +7624,23 @@ def test_kategorien_total_zaehlt_distinct(tmp_path):
     lesen den Skalar direkt statt len(by_kategorie) zu berechnen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "kdiv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie) VALUES (?, ?)",
         [
             ("OBJ_0001", "Handstueck"),
-            ("OBJ_0002", "Handstueck"),   # Duplikat, zaehlt nur 1x
+            ("OBJ_0002", "Handstueck"),  # Duplikat, zaehlt nur 1x
             ("OBJ_0003", "Kristall"),
             ("OBJ_0004", "Duennschliff"),
-            ("OBJ_0005", ""),             # leere Kategorie -> ignoriert
-            ("OBJ_0006", "   "),          # Whitespace-only -> ignoriert
-            ("OBJ_0007", None),           # NULL -> ignoriert
+            ("OBJ_0005", ""),  # leere Kategorie -> ignoriert
+            ("OBJ_0006", "   "),  # Whitespace-only -> ignoriert
+            ("OBJ_0007", None),  # NULL -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.kategorien_total == 3   # Handstueck, Kristall, Duennschliff
+    assert st.kategorien_total == 3  # Handstueck, Kristall, Duennschliff
     d = st.as_dict()
     assert d["kategorien_total"] == 3
     # by_kategorie enthaelt die drei Kategorien - kategorien_total spiegelt
@@ -7286,6 +7661,7 @@ def test_varietaeten_total_zaehlt_distinct(tmp_path):
     andere Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vdiv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Varietaet) VALUES (?, ?, ?)",
@@ -7294,14 +7670,14 @@ def test_varietaeten_total_zaehlt_distinct(tmp_path):
             ("OBJ_0002", "Quarz", "Bergkristall"),  # Duplikat, zaehlt nur 1x
             ("OBJ_0003", "Quarz", "Amethyst"),
             ("OBJ_0004", "Quarz", "Rauchquarz"),
-            ("OBJ_0005", "Calcit", ""),             # leere Varietaet -> ignoriert
-            ("OBJ_0006", "Calcit", "   "),          # Whitespace-only -> ignoriert
-            ("OBJ_0007", "Calcit", None),           # NULL -> ignoriert
+            ("OBJ_0005", "Calcit", ""),  # leere Varietaet -> ignoriert
+            ("OBJ_0006", "Calcit", "   "),  # Whitespace-only -> ignoriert
+            ("OBJ_0007", "Calcit", None),  # NULL -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.varietaeten_total == 3   # Bergkristall, Amethyst, Rauchquarz
+    assert st.varietaeten_total == 3  # Bergkristall, Amethyst, Rauchquarz
     d = st.as_dict()
     assert d["varietaeten_total"] == 3
     # by_varietaet enthaelt die drei Varietaeten - varietaeten_total spiegelt
@@ -7328,22 +7704,23 @@ def test_gesteinsarten_total_zaehlt_distinct(tmp_path):
     fizierungs-Achse).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gdiv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Gesteinsart) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "Quarz", "Granit"),
-            ("OBJ_0002", "Quarz", "Granit"),      # Duplikat, zaehlt nur 1x
+            ("OBJ_0002", "Quarz", "Granit"),  # Duplikat, zaehlt nur 1x
             ("OBJ_0003", "Quarz", "Sandstein"),
             ("OBJ_0004", "Calcit", "Kalkstein"),
-            ("OBJ_0005", "Calcit", ""),           # leere Gesteinsart -> ignoriert
-            ("OBJ_0006", "Calcit", "   "),        # Whitespace-only -> ignoriert
-            ("OBJ_0007", "Achat", None),          # NULL -> ignoriert
+            ("OBJ_0005", "Calcit", ""),  # leere Gesteinsart -> ignoriert
+            ("OBJ_0006", "Calcit", "   "),  # Whitespace-only -> ignoriert
+            ("OBJ_0007", "Achat", None),  # NULL -> ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.gesteinsarten_total == 3   # Granit, Sandstein, Kalkstein
+    assert st.gesteinsarten_total == 3  # Granit, Sandstein, Kalkstein
     d = st.as_dict()
     assert d["gesteinsarten_total"] == 3
     # by_gesteinsart enthaelt die drei Gesteinsarten - gesteinsarten_total
@@ -7363,17 +7740,18 @@ def test_gesteinsarten_total_zaehlt_distinct(tmp_path):
 def test_wert_pro_fundort_aus_seed_db(tmp_path):
     """Wertsumme pro Fundort, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort, Wert_CHF_roh) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Davos", 100.0),
-            ("OBJ_0002", "Davos", 50.0),       # Davos total 150
-            ("OBJ_0003", "Zermatt", 1000.0),   # Zermatt total 1000
-            ("OBJ_0004", "Zermatt", None),     # NULL → 0
+            ("OBJ_0002", "Davos", 50.0),  # Davos total 150
+            ("OBJ_0003", "Zermatt", 1000.0),  # Zermatt total 1000
+            ("OBJ_0004", "Zermatt", None),  # NULL → 0
             ("OBJ_0005", "Andermatt", 10.0),
-            ("OBJ_0006", "", 999.0),           # leerer Fundort → ignoriert
-            ("OBJ_0007", None, 999.0),         # NULL Fundort → ignoriert
+            ("OBJ_0006", "", 999.0),  # leerer Fundort → ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL Fundort → ignoriert
         ],
     )
     c.commit()
@@ -7385,13 +7763,16 @@ def test_wert_pro_fundort_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_fundort"] == [
-        ("Zermatt", 1000.0), ("Davos", 150.0), ("Andermatt", 10.0),
+        ("Zermatt", 1000.0),
+        ("Davos", 150.0),
+        ("Andermatt", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_fundort_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpf_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort, Wert_CHF_roh) VALUES (?,?,?)",
@@ -7407,6 +7788,7 @@ def test_wert_pro_fundort_limit(tmp_path):
 
 def test_wert_pro_fundort_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_fundort == []
@@ -7416,18 +7798,19 @@ def test_wert_pro_fundort_leer(tmp_path):
 def test_wert_pro_kategorie_aus_seed_db(tmp_path):
     """Wertsumme pro Objekt-Kategorie, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpk.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Kristall", 100.0, 200.0),    # 300
-            ("OBJ_0002", "Kristall", 50.0, None),      # 50 -> Kristall 350
-            ("OBJ_0003", "Handstück", 1000.0, None),   # 1000
-            ("OBJ_0004", "Handstück", None, None),     # 0
-            ("OBJ_0005", "Geröll", 10.0, None),        # 10
-            ("OBJ_0006", "", 999.0, None),             # leere Kategorie -> ignoriert
-            ("OBJ_0007", None, 999.0, None),           # NULL -> ignoriert
+            ("OBJ_0001", "Kristall", 100.0, 200.0),  # 300
+            ("OBJ_0002", "Kristall", 50.0, None),  # 50 -> Kristall 350
+            ("OBJ_0003", "Handstück", 1000.0, None),  # 1000
+            ("OBJ_0004", "Handstück", None, None),  # 0
+            ("OBJ_0005", "Geröll", 10.0, None),  # 10
+            ("OBJ_0006", "", 999.0, None),  # leere Kategorie -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -7439,13 +7822,16 @@ def test_wert_pro_kategorie_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_kategorie"] == [
-        ("Handstück", 1000.0), ("Kristall", 350.0), ("Geröll", 10.0),
+        ("Handstück", 1000.0),
+        ("Kristall", 350.0),
+        ("Geröll", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_kategorie_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpk_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Wert_CHF_roh) VALUES (?,?,?)",
@@ -7461,6 +7847,7 @@ def test_wert_pro_kategorie_limit(tmp_path):
 
 def test_wert_pro_kategorie_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_kategorie == []
@@ -7470,18 +7857,19 @@ def test_wert_pro_kategorie_leer(tmp_path):
 def test_gewicht_pro_kategorie_aus_seed_db(tmp_path):
     """Gewichtsumme pro Objekt-Kategorie, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpk.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Kristall", 100.0),
-            ("OBJ_0002", "Kristall", 50.0),       # Kristall total 150
-            ("OBJ_0003", "Handstück", 1000.0),    # Handstück total 1000
-            ("OBJ_0004", "Handstück", None),      # NULL → ignoriert
+            ("OBJ_0002", "Kristall", 50.0),  # Kristall total 150
+            ("OBJ_0003", "Handstück", 1000.0),  # Handstück total 1000
+            ("OBJ_0004", "Handstück", None),  # NULL → ignoriert
             ("OBJ_0005", "Geröll", 10.0),
-            ("OBJ_0006", "", 999.0),              # leere Kategorie → ignoriert
-            ("OBJ_0007", None, 999.0),            # NULL Kategorie → ignoriert
-            ("OBJ_0008", "Mineral-Korn", 0.0),    # 0 zaehlt nicht
+            ("OBJ_0006", "", 999.0),  # leere Kategorie → ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL Kategorie → ignoriert
+            ("OBJ_0008", "Mineral-Korn", 0.0),  # 0 zaehlt nicht
         ],
     )
     c.commit()
@@ -7492,13 +7880,16 @@ def test_gewicht_pro_kategorie_aus_seed_db(tmp_path):
         ("Geröll", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_kategorie"] == [
-        ("Handstück", 1000.0), ("Kristall", 150.0), ("Geröll", 10.0),
+        ("Handstück", 1000.0),
+        ("Kristall", 150.0),
+        ("Geröll", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_kategorie_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpk_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Gewicht_g) VALUES (?,?,?)",
@@ -7514,6 +7905,7 @@ def test_gewicht_pro_kategorie_limit(tmp_path):
 
 def test_gewicht_pro_kategorie_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_kategorie == []
@@ -7523,16 +7915,17 @@ def test_gewicht_pro_kategorie_leer(tmp_path):
 def test_wert_pro_status_aus_seed_db(tmp_path):
     """Wertsumme pro Status (aktiv/platzhalter/archiviert), absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wps.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, status, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "aktiv", 100.0, 200.0),       # aktiv: 300
-            ("OBJ_0002", "aktiv", 50.0, None),         # aktiv: +50 -> 350
+            ("OBJ_0001", "aktiv", 100.0, 200.0),  # aktiv: 300
+            ("OBJ_0002", "aktiv", 50.0, None),  # aktiv: +50 -> 350
             ("OBJ_0003", "archiviert", 1000.0, None),  # archiviert: 1000
-            ("OBJ_0004", "platzhalter", 10.0, None),   # platzhalter: 10
-            ("OBJ_0005", "platzhalter", None, None),   # 0 -> egal
+            ("OBJ_0004", "platzhalter", 10.0, None),  # platzhalter: 10
+            ("OBJ_0005", "platzhalter", None, None),  # 0 -> egal
         ],
     )
     c.commit()
@@ -7543,7 +7936,9 @@ def test_wert_pro_status_aus_seed_db(tmp_path):
         ("platzhalter", 10.0),
     ]
     assert st.as_dict()["wert_pro_status"] == [
-        ("archiviert", 1000.0), ("aktiv", 350.0), ("platzhalter", 10.0),
+        ("archiviert", 1000.0),
+        ("aktiv", 350.0),
+        ("platzhalter", 10.0),
     ]
     c.close()
 
@@ -7551,6 +7946,7 @@ def test_wert_pro_status_aus_seed_db(tmp_path):
 def test_wert_pro_status_leer(tmp_path):
     """Leere DB → leere Liste, kein Crash."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_status == []
@@ -7560,16 +7956,17 @@ def test_wert_pro_status_leer(tmp_path):
 def test_gewicht_pro_status_aus_seed_db(tmp_path):
     """Gewichtsumme pro Status, absteigend sortiert; 0/NULL zaehlen nicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gps.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, status, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "aktiv", 100.0),
-            ("OBJ_0002", "aktiv", 50.0),          # aktiv total 150
-            ("OBJ_0003", "archiviert", 1000.0),   # archiviert 1000
-            ("OBJ_0004", "platzhalter", 10.0),    # platzhalter 10
-            ("OBJ_0005", "platzhalter", None),    # NULL → ignoriert
-            ("OBJ_0006", "aktiv", 0.0),           # 0 zaehlt nicht
+            ("OBJ_0002", "aktiv", 50.0),  # aktiv total 150
+            ("OBJ_0003", "archiviert", 1000.0),  # archiviert 1000
+            ("OBJ_0004", "platzhalter", 10.0),  # platzhalter 10
+            ("OBJ_0005", "platzhalter", None),  # NULL → ignoriert
+            ("OBJ_0006", "aktiv", 0.0),  # 0 zaehlt nicht
         ],
     )
     c.commit()
@@ -7580,13 +7977,16 @@ def test_gewicht_pro_status_aus_seed_db(tmp_path):
         ("platzhalter", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_status"] == [
-        ("archiviert", 1000.0), ("aktiv", 150.0), ("platzhalter", 10.0),
+        ("archiviert", 1000.0),
+        ("aktiv", 150.0),
+        ("platzhalter", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_status_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_status == []
@@ -7596,18 +7996,19 @@ def test_gewicht_pro_status_leer(tmp_path):
 def test_gewicht_pro_fundort_aus_seed_db(tmp_path):
     """Gewichtsumme pro Fundort, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Davos", 100.0),
-            ("OBJ_0002", "Davos", 50.0),       # Davos total 150
+            ("OBJ_0002", "Davos", 50.0),  # Davos total 150
             ("OBJ_0003", "Zermatt", 1000.0),
-            ("OBJ_0004", "Zermatt", None),     # NULL → ignoriert
+            ("OBJ_0004", "Zermatt", None),  # NULL → ignoriert
             ("OBJ_0005", "Andermatt", 10.0),
-            ("OBJ_0006", "", 999.0),           # leerer Fundort
-            ("OBJ_0007", None, 999.0),         # NULL Fundort
-            ("OBJ_0008", "Davos", 0.0),        # Null-Gewicht zaehlt nicht
+            ("OBJ_0006", "", 999.0),  # leerer Fundort
+            ("OBJ_0007", None, 999.0),  # NULL Fundort
+            ("OBJ_0008", "Davos", 0.0),  # Null-Gewicht zaehlt nicht
         ],
     )
     c.commit()
@@ -7618,13 +8019,16 @@ def test_gewicht_pro_fundort_aus_seed_db(tmp_path):
         ("Andermatt", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_fundort"] == [
-        ("Zermatt", 1000.0), ("Davos", 150.0), ("Andermatt", 10.0),
+        ("Zermatt", 1000.0),
+        ("Davos", 150.0),
+        ("Andermatt", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_fundort_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpf_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort, Gewicht_g) VALUES (?,?,?)",
@@ -7638,18 +8042,19 @@ def test_gewicht_pro_fundort_limit(tmp_path):
 def test_gewicht_pro_mineral_aus_seed_db(tmp_path):
     """Gewichtsumme pro Hauptmineral, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Quarz", 100.0),
-            ("OBJ_0002", "Quarz", 50.0),       # Quarz total 150
-            ("OBJ_0003", "Calcit", 1000.0),    # Calcit total 1000
-            ("OBJ_0004", "Calcit", None),      # NULL → ignoriert
+            ("OBJ_0002", "Quarz", 50.0),  # Quarz total 150
+            ("OBJ_0003", "Calcit", 1000.0),  # Calcit total 1000
+            ("OBJ_0004", "Calcit", None),  # NULL → ignoriert
             ("OBJ_0005", "Achat", 10.0),
-            ("OBJ_0006", "", 999.0),           # leeres Mineral → ignoriert
-            ("OBJ_0007", None, 999.0),         # NULL Mineral → ignoriert
-            ("OBJ_0008", "Pyrit", 0.0),        # 0 → keine echte Masse
+            ("OBJ_0006", "", 999.0),  # leeres Mineral → ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL Mineral → ignoriert
+            ("OBJ_0008", "Pyrit", 0.0),  # 0 → keine echte Masse
         ],
     )
     c.commit()
@@ -7661,13 +8066,16 @@ def test_gewicht_pro_mineral_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["gewicht_pro_mineral"] == [
-        ("Calcit", 1000.0), ("Quarz", 150.0), ("Achat", 10.0),
+        ("Calcit", 1000.0),
+        ("Quarz", 150.0),
+        ("Achat", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_mineral_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpm_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Gewicht_g) VALUES (?,?,?)",
@@ -7683,6 +8091,7 @@ def test_gewicht_pro_mineral_limit(tmp_path):
 
 def test_gewicht_pro_mineral_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_mineral == []
@@ -7692,6 +8101,7 @@ def test_gewicht_pro_mineral_leer(tmp_path):
 def test_gewicht_kennzahlen_aus_seed_db(tmp_path):
     """Avg/Median/Max ueber Gewicht_g; NULL und 0 zaehlen nicht mit."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -7700,7 +8110,7 @@ def test_gewicht_kennzahlen_aus_seed_db(tmp_path):
             ("OBJ_0002", 50.0),
             ("OBJ_0003", 200.0),
             ("OBJ_0004", None),  # ignoriert
-            ("OBJ_0005", 0.0),   # ignoriert (kein echtes Gewicht)
+            ("OBJ_0005", 0.0),  # ignoriert (kein echtes Gewicht)
         ],
     )
     c.commit()
@@ -7709,7 +8119,7 @@ def test_gewicht_kennzahlen_aus_seed_db(tmp_path):
     assert st.gewicht_summe_g == 260.0
     assert st.gewicht_min_g == 10.0
     assert st.gewicht_max_g == 200.0
-    assert st.gewicht_median_g == 50.0           # mittlerer von [10, 50, 200]
+    assert st.gewicht_median_g == 50.0  # mittlerer von [10, 50, 200]
     assert st.gewicht_durchschnitt_g == pytest.approx(260.0 / 3)
     d = st.as_dict()
     assert d["objekte_mit_gewicht"] == 3
@@ -7721,20 +8131,26 @@ def test_gewicht_kennzahlen_aus_seed_db(tmp_path):
 
 def test_gewicht_median_gerade_anzahl(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g2.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 20.0),
-         ("OBJ_0003", 30.0), ("OBJ_0004", 40.0)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 20.0),
+            ("OBJ_0003", 30.0),
+            ("OBJ_0004", 40.0),
+        ],
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.gewicht_median_g == 25.0           # (20+30)/2
+    assert st.gewicht_median_g == 25.0  # (20+30)/2
     c.close()
 
 
 def test_gewicht_kennzahlen_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_gewicht == 0
@@ -7748,6 +8164,7 @@ def test_gewicht_kennzahlen_leer(tmp_path):
 def test_gewicht_min_einzelobjekt_gleich_max(tmp_path):
     """Bei genau einem Objekt mit Gewicht kollabieren Min und Max auf denselben Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_single.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -7771,6 +8188,7 @@ def test_gewicht_standardabweichung_aus_seed_db(tmp_path):
     auf die Massen-Achse; Population-Divisor n (nicht n-1).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_std.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -7780,14 +8198,13 @@ def test_gewicht_standardabweichung_aus_seed_db(tmp_path):
             ("OBJ_0003", 30.0),
             ("OBJ_0004", 40.0),
             ("OBJ_0005", None),  # ignoriert
-            ("OBJ_0006", 0.0),   # ignoriert
+            ("OBJ_0006", 0.0),  # ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     assert st.gewicht_durchschnitt_g == 25.0
-    assert st.gewicht_standardabweichung_g == pytest.approx(
-        125.0 ** 0.5, abs=1e-9)
+    assert st.gewicht_standardabweichung_g == pytest.approx(125.0**0.5, abs=1e-9)
     d = st.as_dict()
     assert d["gewicht_standardabweichung_g"] == pytest.approx(11.18, abs=1e-2)
     c.close()
@@ -7802,6 +8219,7 @@ def test_gewicht_standardabweichung_leer(tmp_path):
     ausgibt (if objekte_mit_gewicht:).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_std_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_standardabweichung_g == 0.0
@@ -7817,6 +8235,7 @@ def test_gewicht_standardabweichung_einzelobjekt(tmp_path):
     Single-Point-Kollaps auf die Massen-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_std_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -7837,6 +8256,7 @@ def test_gewicht_standardabweichung_uniform(tmp_path):
     Achse. Fuenf Stuecke mit 100 g → sigma 0.0.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_std_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -7858,6 +8278,7 @@ def test_gewicht_standardabweichung_reagiert_auf_ausreisser(tmp_path):
     (882.09 + 7938.81)/10 = 8820.9/10 = 882.09 → σ ≈ 29.7.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_std_ausreisser.sqlite3")
     splitter = [("OBJ_%04d" % i, 1.0) for i in range(1, 10)]
     splitter.append(("OBJ_0010", 100.0))
@@ -7884,6 +8305,7 @@ def test_quoten_auf_migrierter_db_plausibel(conn):
 def test_top_gewicht_objekte_aus_seed_db(tmp_path):
     """Schwerste Objekte absteigend nach Gewicht_g (NULL/0 ignoriert)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Name, Gewicht_g) VALUES (?,?,?)",
@@ -7913,6 +8335,7 @@ def test_top_gewicht_objekte_aus_seed_db(tmp_path):
 
 def test_top_gewicht_objekte_limit_respektiert(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tg_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?,?)",
@@ -7928,6 +8351,7 @@ def test_top_gewicht_objekte_limit_respektiert(tmp_path):
 
 def test_top_gewicht_objekte_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.top_gewicht_objekte == []
@@ -7937,6 +8361,7 @@ def test_top_gewicht_objekte_leer(tmp_path):
 def test_top_bilder_objekte_aus_seed_db(tmp_path):
     """Best-fotografierte Objekte absteigend nach Bildanzahl (Objekte ohne Foto ignoriert)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tb.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Name) VALUES (?,?)",
@@ -7952,13 +8377,13 @@ def test_top_bilder_objekte_aus_seed_db(tmp_path):
     image_rows = [
         ("OBJ_0001", "uebersicht", "OBJ_0001/uebersicht.jpg"),
         ("OBJ_0002", "uebersicht", "OBJ_0002/u.jpg"),
-        ("OBJ_0002", "kamera",     "OBJ_0002/k.jpg"),
-        ("OBJ_0002", "mikroskop",  "OBJ_0002/m.jpg"),
+        ("OBJ_0002", "kamera", "OBJ_0002/k.jpg"),
+        ("OBJ_0002", "mikroskop", "OBJ_0002/m.jpg"),
         ("OBJ_0003", "uebersicht", "OBJ_0003/u.jpg"),
-        ("OBJ_0003", "kamera",     "OBJ_0003/k.jpg"),
-        ("OBJ_0003", "mikroskop",  "OBJ_0003/m.jpg"),
-        ("OBJ_0003", "uv_365nm",   "OBJ_0003/uv.jpg"),
-        ("OBJ_0003", "sonder",     "OBJ_0003/s.jpg"),
+        ("OBJ_0003", "kamera", "OBJ_0003/k.jpg"),
+        ("OBJ_0003", "mikroskop", "OBJ_0003/m.jpg"),
+        ("OBJ_0003", "uv_365nm", "OBJ_0003/uv.jpg"),
+        ("OBJ_0003", "sonder", "OBJ_0003/s.jpg"),
     ]
     c.executemany(
         "INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?,?,?)",
@@ -7984,6 +8409,7 @@ def test_top_bilder_objekte_aus_seed_db(tmp_path):
 def test_top_bilder_objekte_limit_respektiert(tmp_path):
     """top_bilder=3 schneidet die Top-3 ab; sonst werden bis zu top_bilder Eintraege geliefert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tb_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -7992,7 +8418,8 @@ def test_top_bilder_objekte_limit_respektiert(tmp_path):
     # OBJ_n bekommt n Bilder (n=1..7)
     image_rows = [
         (f"OBJ_{i:04d}", "uebersicht", f"u{i}_{j}.jpg")
-        for i in range(1, 8) for j in range(1, i + 1)
+        for i in range(1, 8)
+        for j in range(1, i + 1)
     ]
     c.executemany(
         "INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?,?,?)",
@@ -8009,6 +8436,7 @@ def test_top_bilder_objekte_limit_respektiert(tmp_path):
 def test_top_bilder_objekte_leer(tmp_path):
     """Ohne Bilder bleibt die Liste leer (HAVING n > 0 schliesst Null-Eintraege aus)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -8023,6 +8451,7 @@ def test_top_bilder_objekte_leer(tmp_path):
 def test_by_beste_verwendung_aus_seed_db(tmp_path):
     """Verteilung nach 'Beste Verwendung' (Enum); leere Werte ignoriert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
@@ -8031,14 +8460,16 @@ def test_by_beste_verwendung_aus_seed_db(tmp_path):
             ("OBJ_0002", "Sammlung"),
             ("OBJ_0003", "Schmuck"),
             ("OBJ_0004", "Forschung"),
-            ("OBJ_0005", ""),       # leer → ignoriert
-            ("OBJ_0006", None),     # NULL → ignoriert
+            ("OBJ_0005", ""),  # leer → ignoriert
+            ("OBJ_0006", None),  # NULL → ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     assert st.by_beste_verwendung == {
-        "Sammlung": 2, "Forschung": 1, "Schmuck": 1,
+        "Sammlung": 2,
+        "Forschung": 1,
+        "Schmuck": 1,
     }
     d = st.as_dict()
     assert d["by_beste_verwendung"]["Sammlung"] == 2
@@ -8047,6 +8478,7 @@ def test_by_beste_verwendung_aus_seed_db(tmp_path):
 
 def test_by_beste_verwendung_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.by_beste_verwendung == {}
@@ -8056,18 +8488,19 @@ def test_by_beste_verwendung_leer(tmp_path):
 def test_wert_pro_kristallsystem_aus_seed_db(tmp_path):
     """Wertsumme pro Kristallsystem, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpks.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem, Wert_CHF_roh, "
         "Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "trigonal", 100.0, 200.0),     # trigonal: 300
-            ("OBJ_0002", "trigonal", 50.0, None),       # trigonal: +50 -> 350
-            ("OBJ_0003", "kubisch", 1000.0, None),      # kubisch: 1000
-            ("OBJ_0004", "kubisch", None, None),        # 0
+            ("OBJ_0001", "trigonal", 100.0, 200.0),  # trigonal: 300
+            ("OBJ_0002", "trigonal", 50.0, None),  # trigonal: +50 -> 350
+            ("OBJ_0003", "kubisch", 1000.0, None),  # kubisch: 1000
+            ("OBJ_0004", "kubisch", None, None),  # 0
             ("OBJ_0005", "hexagonal", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),              # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),            # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8079,17 +8512,19 @@ def test_wert_pro_kristallsystem_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_kristallsystem"] == [
-        ("kubisch", 1000.0), ("trigonal", 350.0), ("hexagonal", 10.0),
+        ("kubisch", 1000.0),
+        ("trigonal", 350.0),
+        ("hexagonal", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_kristallsystem_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpks_lim.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, Kristallsystem, Wert_CHF_roh) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Kristallsystem, Wert_CHF_roh) VALUES (?,?,?)",
         [(f"OBJ_{i:04d}", f"Sys{i}", float(i)) for i in range(1, 8)],
     )
     c.commit()
@@ -8102,6 +8537,7 @@ def test_wert_pro_kristallsystem_limit(tmp_path):
 
 def test_wert_pro_kristallsystem_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_kristallsystem == []
@@ -8111,18 +8547,19 @@ def test_wert_pro_kristallsystem_leer(tmp_path):
 def test_gewicht_pro_kristallsystem_aus_seed_db(tmp_path):
     """Gewichtsumme pro Kristallsystem, absteigend sortiert; 0/NULL zaehlen nicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpks.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "trigonal", 100.0),
-            ("OBJ_0002", "trigonal", 50.0),       # trigonal total 150
-            ("OBJ_0003", "kubisch", 1000.0),      # kubisch total 1000
-            ("OBJ_0004", "kubisch", None),        # NULL -> ignoriert
+            ("OBJ_0002", "trigonal", 50.0),  # trigonal total 150
+            ("OBJ_0003", "kubisch", 1000.0),  # kubisch total 1000
+            ("OBJ_0004", "kubisch", None),  # NULL -> ignoriert
             ("OBJ_0005", "hexagonal", 10.0),
-            ("OBJ_0006", "", 999.0),              # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),            # NULL -> ignoriert
-            ("OBJ_0008", "monoklin", 0.0),        # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "monoklin", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8133,13 +8570,16 @@ def test_gewicht_pro_kristallsystem_aus_seed_db(tmp_path):
         ("hexagonal", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_kristallsystem"] == [
-        ("kubisch", 1000.0), ("trigonal", 150.0), ("hexagonal", 10.0),
+        ("kubisch", 1000.0),
+        ("trigonal", 150.0),
+        ("hexagonal", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_kristallsystem_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpks_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem, Gewicht_g) VALUES (?,?,?)",
@@ -8155,6 +8595,7 @@ def test_gewicht_pro_kristallsystem_limit(tmp_path):
 
 def test_gewicht_pro_kristallsystem_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_kristallsystem == []
@@ -8164,18 +8605,19 @@ def test_gewicht_pro_kristallsystem_leer(tmp_path):
 def test_wert_pro_glanz_aus_seed_db(tmp_path):
     """Wertsumme pro Glanz, absteigend sortiert (optische Wert-Sicht)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "glasig", 100.0, 200.0),    # glasig: 300
-            ("OBJ_0002", "glasig", 50.0, None),      # glasig: +50 -> 350
+            ("OBJ_0001", "glasig", 100.0, 200.0),  # glasig: 300
+            ("OBJ_0002", "glasig", 50.0, None),  # glasig: +50 -> 350
             ("OBJ_0003", "metallisch", 1000.0, None),  # metallisch: 1000
             ("OBJ_0004", "metallisch", None, None),  # 0
             ("OBJ_0005", "matt", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),           # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),         # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8187,13 +8629,16 @@ def test_wert_pro_glanz_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_glanz"] == [
-        ("metallisch", 1000.0), ("glasig", 350.0), ("matt", 10.0),
+        ("metallisch", 1000.0),
+        ("glasig", 350.0),
+        ("matt", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_glanz_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpg_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8209,6 +8654,7 @@ def test_wert_pro_glanz_limit(tmp_path):
 
 def test_wert_pro_glanz_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_glanz == []
@@ -8218,18 +8664,19 @@ def test_wert_pro_glanz_leer(tmp_path):
 def test_gewicht_pro_glanz_aus_seed_db(tmp_path):
     """Gewichtsumme pro Glanz, absteigend sortiert; 0/NULL zaehlen nicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "matt", 1000.0),         # matt total 1000 (Geroelle schwer)
-            ("OBJ_0002", "matt", 500.0),          # matt total 1500
-            ("OBJ_0003", "glasig", 100.0),        # glasig total 100 (Kristalle leicht)
-            ("OBJ_0004", "glasig", None),         # NULL -> ignoriert
+            ("OBJ_0001", "matt", 1000.0),  # matt total 1000 (Geroelle schwer)
+            ("OBJ_0002", "matt", 500.0),  # matt total 1500
+            ("OBJ_0003", "glasig", 100.0),  # glasig total 100 (Kristalle leicht)
+            ("OBJ_0004", "glasig", None),  # NULL -> ignoriert
             ("OBJ_0005", "metallisch", 200.0),
-            ("OBJ_0006", "", 999.0),              # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),            # NULL -> ignoriert
-            ("OBJ_0008", "seidig", 0.0),          # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "seidig", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8240,13 +8687,16 @@ def test_gewicht_pro_glanz_aus_seed_db(tmp_path):
         ("glasig", 100.0),
     ]
     assert st.as_dict()["gewicht_pro_glanz"] == [
-        ("matt", 1500.0), ("metallisch", 200.0), ("glasig", 100.0),
+        ("matt", 1500.0),
+        ("metallisch", 200.0),
+        ("glasig", 100.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_glanz_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpg_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz, Gewicht_g) VALUES (?,?,?)",
@@ -8262,6 +8712,7 @@ def test_gewicht_pro_glanz_limit(tmp_path):
 
 def test_gewicht_pro_glanz_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_glanz == []
@@ -8276,18 +8727,19 @@ def test_wert_pro_transparenz_aus_seed_db(tmp_path):
     unterschiedlichen Niveaus, der Block macht das transparent.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "durchsichtig", 100.0, 200.0),   # durchsichtig: 300
-            ("OBJ_0002", "durchsichtig", 50.0, None),     # +50 -> 350
-            ("OBJ_0003", "opak", 1000.0, None),           # opak: 1000
-            ("OBJ_0004", "opak", None, None),             # 0
+            ("OBJ_0001", "durchsichtig", 100.0, 200.0),  # durchsichtig: 300
+            ("OBJ_0002", "durchsichtig", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "opak", 1000.0, None),  # opak: 1000
+            ("OBJ_0004", "opak", None, None),  # 0
             ("OBJ_0005", "durchscheinend", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),                # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),              # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8299,13 +8751,16 @@ def test_wert_pro_transparenz_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_transparenz"] == [
-        ("opak", 1000.0), ("durchsichtig", 350.0), ("durchscheinend", 10.0),
+        ("opak", 1000.0),
+        ("durchsichtig", 350.0),
+        ("durchscheinend", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_transparenz_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpt_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8321,6 +8776,7 @@ def test_wert_pro_transparenz_limit(tmp_path):
 
 def test_wert_pro_transparenz_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_transparenz == []
@@ -8335,18 +8791,19 @@ def test_gewicht_pro_transparenz_aus_seed_db(tmp_path):
     Entkopplung wird auf der Lichtdurchlaessigkeits-Achse sichtbar.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "opak", 1000.0),          # opak total 1000
-            ("OBJ_0002", "opak", 500.0),           # opak total 1500
-            ("OBJ_0003", "durchsichtig", 100.0),   # durchsichtig total 100
-            ("OBJ_0004", "durchsichtig", None),    # NULL -> ignoriert
+            ("OBJ_0001", "opak", 1000.0),  # opak total 1000
+            ("OBJ_0002", "opak", 500.0),  # opak total 1500
+            ("OBJ_0003", "durchsichtig", 100.0),  # durchsichtig total 100
+            ("OBJ_0004", "durchsichtig", None),  # NULL -> ignoriert
             ("OBJ_0005", "durchscheinend", 200.0),
-            ("OBJ_0006", "", 999.0),               # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),             # NULL -> ignoriert
-            ("OBJ_0008", "durchsichtig", 0.0),     # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "durchsichtig", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8357,13 +8814,16 @@ def test_gewicht_pro_transparenz_aus_seed_db(tmp_path):
         ("durchsichtig", 100.0),
     ]
     assert st.as_dict()["gewicht_pro_transparenz"] == [
-        ("opak", 1500.0), ("durchscheinend", 200.0), ("durchsichtig", 100.0),
+        ("opak", 1500.0),
+        ("durchscheinend", 200.0),
+        ("durchsichtig", 100.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_transparenz_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpt_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz, Gewicht_g) VALUES (?,?,?)",
@@ -8379,6 +8839,7 @@ def test_gewicht_pro_transparenz_limit(tmp_path):
 
 def test_gewicht_pro_transparenz_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_transparenz == []
@@ -8394,18 +8855,19 @@ def test_wert_pro_magnetismus_aus_seed_db(tmp_path):
     liegen dazwischen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "ja", 100.0, 200.0),       # ja: 300
-            ("OBJ_0002", "ja", 50.0, None),         # +50 -> 350
-            ("OBJ_0003", "nein", 1000.0, None),     # nein: 1000
-            ("OBJ_0004", "nein", None, None),       # 0
+            ("OBJ_0001", "ja", 100.0, 200.0),  # ja: 300
+            ("OBJ_0002", "ja", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "nein", 1000.0, None),  # nein: 1000
+            ("OBJ_0004", "nein", None, None),  # 0
             ("OBJ_0005", "schwach", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),          # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),        # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8417,13 +8879,16 @@ def test_wert_pro_magnetismus_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_magnetismus"] == [
-        ("nein", 1000.0), ("ja", 350.0), ("schwach", 10.0),
+        ("nein", 1000.0),
+        ("ja", 350.0),
+        ("schwach", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_magnetismus_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpm_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8439,6 +8904,7 @@ def test_wert_pro_magnetismus_limit(tmp_path):
 
 def test_wert_pro_magnetismus_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_magnetismus == []
@@ -8454,18 +8920,19 @@ def test_gewicht_pro_magnetismus_aus_seed_db(tmp_path):
     auch hier sichtbar.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "ja", 1000.0),         # ja total 1000 (Magnetit dicht)
-            ("OBJ_0002", "ja", 500.0),          # ja total 1500
-            ("OBJ_0003", "nein", 100.0),        # nein total 100
-            ("OBJ_0004", "nein", None),         # NULL -> ignoriert
+            ("OBJ_0001", "ja", 1000.0),  # ja total 1000 (Magnetit dicht)
+            ("OBJ_0002", "ja", 500.0),  # ja total 1500
+            ("OBJ_0003", "nein", 100.0),  # nein total 100
+            ("OBJ_0004", "nein", None),  # NULL -> ignoriert
             ("OBJ_0005", "schwach", 200.0),
-            ("OBJ_0006", "", 999.0),            # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),          # NULL -> ignoriert
-            ("OBJ_0008", "ja", 0.0),            # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "ja", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8476,13 +8943,16 @@ def test_gewicht_pro_magnetismus_aus_seed_db(tmp_path):
         ("nein", 100.0),
     ]
     assert st.as_dict()["gewicht_pro_magnetismus"] == [
-        ("ja", 1500.0), ("schwach", 200.0), ("nein", 100.0),
+        ("ja", 1500.0),
+        ("schwach", 200.0),
+        ("nein", 100.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_magnetismus_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpm_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus, Gewicht_g) VALUES (?,?,?)",
@@ -8498,6 +8968,7 @@ def test_gewicht_pro_magnetismus_limit(tmp_path):
 
 def test_gewicht_pro_magnetismus_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_magnetismus == []
@@ -8512,18 +8983,19 @@ def test_wert_pro_spaltbarkeit_aus_seed_db(tmp_path):
     wertlich oft auf einem anderen Niveau als Quarz-Stuecke (keine).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wps.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "vollkommen", 100.0, 200.0),    # vollkommen: 300
-            ("OBJ_0002", "vollkommen", 50.0, None),      # +50 -> 350
-            ("OBJ_0003", "keine", 1000.0, None),         # keine: 1000
-            ("OBJ_0004", "keine", None, None),           # 0
+            ("OBJ_0001", "vollkommen", 100.0, 200.0),  # vollkommen: 300
+            ("OBJ_0002", "vollkommen", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "keine", 1000.0, None),  # keine: 1000
+            ("OBJ_0004", "keine", None, None),  # 0
             ("OBJ_0005", "deutlich", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),               # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),             # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8535,13 +9007,16 @@ def test_wert_pro_spaltbarkeit_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_spaltbarkeit"] == [
-        ("keine", 1000.0), ("vollkommen", 350.0), ("deutlich", 10.0),
+        ("keine", 1000.0),
+        ("vollkommen", 350.0),
+        ("deutlich", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_spaltbarkeit_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wps_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8557,6 +9032,7 @@ def test_wert_pro_spaltbarkeit_limit(tmp_path):
 
 def test_wert_pro_spaltbarkeit_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_spaltbarkeit == []
@@ -8572,18 +9048,19 @@ def test_gewicht_pro_spaltbarkeit_aus_seed_db(tmp_path):
     Entkopplung wird auch auf der Spaltflaechen-Achse sichtbar.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gps.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "keine", 1000.0),       # keine total 1000 (Quarz dicht)
-            ("OBJ_0002", "keine", 500.0),        # keine total 1500
-            ("OBJ_0003", "vollkommen", 100.0),   # vollkommen total 100
-            ("OBJ_0004", "vollkommen", None),    # NULL -> ignoriert
+            ("OBJ_0001", "keine", 1000.0),  # keine total 1000 (Quarz dicht)
+            ("OBJ_0002", "keine", 500.0),  # keine total 1500
+            ("OBJ_0003", "vollkommen", 100.0),  # vollkommen total 100
+            ("OBJ_0004", "vollkommen", None),  # NULL -> ignoriert
             ("OBJ_0005", "deutlich", 200.0),
-            ("OBJ_0006", "", 999.0),             # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),           # NULL -> ignoriert
-            ("OBJ_0008", "keine", 0.0),          # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "keine", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8594,13 +9071,16 @@ def test_gewicht_pro_spaltbarkeit_aus_seed_db(tmp_path):
         ("vollkommen", 100.0),
     ]
     assert st.as_dict()["gewicht_pro_spaltbarkeit"] == [
-        ("keine", 1500.0), ("deutlich", 200.0), ("vollkommen", 100.0),
+        ("keine", 1500.0),
+        ("deutlich", 200.0),
+        ("vollkommen", 100.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_spaltbarkeit_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gps_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit, Gewicht_g) VALUES (?,?,?)",
@@ -8616,6 +9096,7 @@ def test_gewicht_pro_spaltbarkeit_limit(tmp_path):
 
 def test_gewicht_pro_spaltbarkeit_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_spaltbarkeit == []
@@ -8630,18 +9111,19 @@ def test_wert_pro_bruch_aus_seed_db(tmp_path):
     liegen wertlich oft auf einem anderen Niveau als fasrige Asbest-Stuecke.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpb.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "muschelig", 100.0, 200.0),    # muschelig: 300
-            ("OBJ_0002", "muschelig", 50.0, None),      # +50 -> 350
-            ("OBJ_0003", "uneben", 1000.0, None),       # uneben: 1000
-            ("OBJ_0004", "uneben", None, None),         # 0
+            ("OBJ_0001", "muschelig", 100.0, 200.0),  # muschelig: 300
+            ("OBJ_0002", "muschelig", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "uneben", 1000.0, None),  # uneben: 1000
+            ("OBJ_0004", "uneben", None, None),  # 0
             ("OBJ_0005", "faserig", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),              # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),            # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8653,13 +9135,16 @@ def test_wert_pro_bruch_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_bruch"] == [
-        ("uneben", 1000.0), ("muschelig", 350.0), ("faserig", 10.0),
+        ("uneben", 1000.0),
+        ("muschelig", 350.0),
+        ("faserig", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_bruch_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpb_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8675,6 +9160,7 @@ def test_wert_pro_bruch_limit(tmp_path):
 
 def test_wert_pro_bruch_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_bruch == []
@@ -8690,18 +9176,19 @@ def test_gewicht_pro_bruch_aus_seed_db(tmp_path):
     Achse sichtbar.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpb.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "muschelig", 1000.0),    # muschelig total 1000
-            ("OBJ_0002", "muschelig", 500.0),     # muschelig total 1500
-            ("OBJ_0003", "uneben", 100.0),        # uneben total 100
-            ("OBJ_0004", "uneben", None),         # NULL -> ignoriert
+            ("OBJ_0001", "muschelig", 1000.0),  # muschelig total 1000
+            ("OBJ_0002", "muschelig", 500.0),  # muschelig total 1500
+            ("OBJ_0003", "uneben", 100.0),  # uneben total 100
+            ("OBJ_0004", "uneben", None),  # NULL -> ignoriert
             ("OBJ_0005", "faserig", 200.0),
-            ("OBJ_0006", "", 999.0),              # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),            # NULL -> ignoriert
-            ("OBJ_0008", "muschelig", 0.0),       # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "muschelig", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8712,13 +9199,16 @@ def test_gewicht_pro_bruch_aus_seed_db(tmp_path):
         ("uneben", 100.0),
     ]
     assert st.as_dict()["gewicht_pro_bruch"] == [
-        ("muschelig", 1500.0), ("faserig", 200.0), ("uneben", 100.0),
+        ("muschelig", 1500.0),
+        ("faserig", 200.0),
+        ("uneben", 100.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_bruch_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpb_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch, Gewicht_g) VALUES (?,?,?)",
@@ -8734,6 +9224,7 @@ def test_gewicht_pro_bruch_limit(tmp_path):
 
 def test_gewicht_pro_bruch_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_bruch == []
@@ -8743,18 +9234,19 @@ def test_gewicht_pro_bruch_leer(tmp_path):
 def test_wert_pro_varietaet_aus_seed_db(tmp_path):
     """Wertsumme pro Varietaet, absteigend sortiert (feinere Aufteilung unter Mineral)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Bergkristall", 100.0, 200.0),   # 300
-            ("OBJ_0002", "Bergkristall", 50.0, None),     # +50 -> 350
-            ("OBJ_0003", "Milchquarz", 1000.0, None),     # 1000
-            ("OBJ_0004", "Milchquarz", None, None),       # 0
+            ("OBJ_0001", "Bergkristall", 100.0, 200.0),  # 300
+            ("OBJ_0002", "Bergkristall", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "Milchquarz", 1000.0, None),  # 1000
+            ("OBJ_0004", "Milchquarz", None, None),  # 0
             ("OBJ_0005", "Rauchquarz", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),                # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),              # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8765,13 +9257,16 @@ def test_wert_pro_varietaet_aus_seed_db(tmp_path):
         ("Rauchquarz", 10.0),
     ]
     assert st.as_dict()["wert_pro_varietaet"] == [
-        ("Milchquarz", 1000.0), ("Bergkristall", 350.0), ("Rauchquarz", 10.0),
+        ("Milchquarz", 1000.0),
+        ("Bergkristall", 350.0),
+        ("Rauchquarz", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_varietaet_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpv_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8787,6 +9282,7 @@ def test_wert_pro_varietaet_limit(tmp_path):
 
 def test_wert_pro_varietaet_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_varietaet == []
@@ -8796,18 +9292,19 @@ def test_wert_pro_varietaet_leer(tmp_path):
 def test_gewicht_pro_varietaet_aus_seed_db(tmp_path):
     """Gewichtsumme pro Varietaet, absteigend; 0/NULL zaehlen nicht (analog zu Kristallsystem)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Bergkristall", 100.0),
-            ("OBJ_0002", "Bergkristall", 50.0),   # 150
-            ("OBJ_0003", "Milchquarz", 1000.0),   # 1000
-            ("OBJ_0004", "Milchquarz", None),     # NULL -> ignoriert
+            ("OBJ_0002", "Bergkristall", 50.0),  # 150
+            ("OBJ_0003", "Milchquarz", 1000.0),  # 1000
+            ("OBJ_0004", "Milchquarz", None),  # NULL -> ignoriert
             ("OBJ_0005", "Rauchquarz", 10.0),
-            ("OBJ_0006", "", 999.0),              # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),            # NULL -> ignoriert
-            ("OBJ_0008", "Jaspis", 0.0),          # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "Jaspis", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8818,13 +9315,16 @@ def test_gewicht_pro_varietaet_aus_seed_db(tmp_path):
         ("Rauchquarz", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_varietaet"] == [
-        ("Milchquarz", 1000.0), ("Bergkristall", 150.0), ("Rauchquarz", 10.0),
+        ("Milchquarz", 1000.0),
+        ("Bergkristall", 150.0),
+        ("Rauchquarz", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_varietaet_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpv_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Gewicht_g) VALUES (?,?,?)",
@@ -8840,6 +9340,7 @@ def test_gewicht_pro_varietaet_limit(tmp_path):
 
 def test_gewicht_pro_varietaet_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_varietaet == []
@@ -8849,18 +9350,19 @@ def test_gewicht_pro_varietaet_leer(tmp_path):
 def test_wert_pro_gesteinsart_aus_seed_db(tmp_path):
     """Wertsumme pro Gesteinsart, absteigend sortiert (petrologische Sicht)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Granit", 100.0, 200.0),    # Granit 300
-            ("OBJ_0002", "Granit", 50.0, None),      # +50 -> 350
-            ("OBJ_0003", "Gneis", 1000.0, None),     # Gneis 1000
-            ("OBJ_0004", "Gneis", None, None),       # 0
+            ("OBJ_0001", "Granit", 100.0, 200.0),  # Granit 300
+            ("OBJ_0002", "Granit", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "Gneis", 1000.0, None),  # Gneis 1000
+            ("OBJ_0004", "Gneis", None, None),  # 0
             ("OBJ_0005", "Basalt", 10.0, None),
-            ("OBJ_0006", "", 999.0, None),           # leer -> ignoriert
-            ("OBJ_0007", None, 999.0, None),         # NULL -> ignoriert
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -8871,13 +9373,16 @@ def test_wert_pro_gesteinsart_aus_seed_db(tmp_path):
         ("Basalt", 10.0),
     ]
     assert st.as_dict()["wert_pro_gesteinsart"] == [
-        ("Gneis", 1000.0), ("Granit", 350.0), ("Basalt", 10.0),
+        ("Gneis", 1000.0),
+        ("Granit", 350.0),
+        ("Basalt", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_gesteinsart_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpg_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart, Wert_CHF_roh) VALUES (?,?,?)",
@@ -8893,6 +9398,7 @@ def test_wert_pro_gesteinsart_limit(tmp_path):
 
 def test_wert_pro_gesteinsart_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_gesteinsart == []
@@ -8902,18 +9408,19 @@ def test_wert_pro_gesteinsart_leer(tmp_path):
 def test_gewicht_pro_gesteinsart_aus_seed_db(tmp_path):
     """Gewichtsumme pro Gesteinsart, absteigend; 0/NULL zaehlen nicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Granit", 100.0),
-            ("OBJ_0002", "Granit", 50.0),       # Granit 150
-            ("OBJ_0003", "Gneis", 1000.0),      # Gneis 1000
-            ("OBJ_0004", "Gneis", None),        # NULL -> ignoriert
+            ("OBJ_0002", "Granit", 50.0),  # Granit 150
+            ("OBJ_0003", "Gneis", 1000.0),  # Gneis 1000
+            ("OBJ_0004", "Gneis", None),  # NULL -> ignoriert
             ("OBJ_0005", "Basalt", 10.0),
-            ("OBJ_0006", "", 999.0),            # leer -> ignoriert
-            ("OBJ_0007", None, 999.0),          # NULL -> ignoriert
-            ("OBJ_0008", "Sandstein", 0.0),     # 0 -> ignoriert
+            ("OBJ_0006", "", 999.0),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL -> ignoriert
+            ("OBJ_0008", "Sandstein", 0.0),  # 0 -> ignoriert
         ],
     )
     c.commit()
@@ -8924,13 +9431,16 @@ def test_gewicht_pro_gesteinsart_aus_seed_db(tmp_path):
         ("Basalt", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_gesteinsart"] == [
-        ("Gneis", 1000.0), ("Granit", 150.0), ("Basalt", 10.0),
+        ("Gneis", 1000.0),
+        ("Granit", 150.0),
+        ("Basalt", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_gesteinsart_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpg_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart, Gewicht_g) VALUES (?,?,?)",
@@ -8946,6 +9456,7 @@ def test_gewicht_pro_gesteinsart_limit(tmp_path):
 
 def test_gewicht_pro_gesteinsart_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_gesteinsart == []
@@ -8955,14 +9466,15 @@ def test_gewicht_pro_gesteinsart_leer(tmp_path):
 def test_top_confidence_objekte_aus_seed_db(tmp_path):
     """Am verlaesslichsten identifizierte Objekte absteigend nach Confidence."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Name, Confidence_Prozent) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Unsicher", 30),
-            ("OBJ_0002", "Solide",   75),
-            ("OBJ_0003", "Sicher",   95),
-            ("OBJ_0004", "OhneConf", None),    # ignoriert (NULL)
+            ("OBJ_0002", "Solide", 75),
+            ("OBJ_0003", "Sicher", 95),
+            ("OBJ_0004", "OhneConf", None),  # ignoriert (NULL)
         ],
     )
     c.commit()
@@ -8984,12 +9496,13 @@ def test_top_confidence_objekte_aus_seed_db(tmp_path):
 def test_top_confidence_objekte_ignoriert_out_of_range(tmp_path):
     """Out-of-Range-Werte (<0 / >100) tauchen nicht in der Liste auf."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tc_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Name, Confidence_Prozent) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "Negativ", -5),    # out-of-range
-            ("OBJ_0002", "Ueber",  150),    # out-of-range
+            ("OBJ_0001", "Negativ", -5),  # out-of-range
+            ("OBJ_0002", "Ueber", 150),  # out-of-range
             ("OBJ_0003", "Gueltig", 80),
         ],
     )
@@ -9002,6 +9515,7 @@ def test_top_confidence_objekte_ignoriert_out_of_range(tmp_path):
 def test_top_confidence_objekte_limit_respektiert(tmp_path):
     """top_confidence=3 schneidet die Liste auf 3 Eintraege."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tc_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -9018,6 +9532,7 @@ def test_top_confidence_objekte_limit_respektiert(tmp_path):
 def test_top_confidence_objekte_leer(tmp_path):
     """Ohne Confidence-Werte bleibt die Liste leer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -9032,18 +9547,19 @@ def test_top_confidence_objekte_leer(tmp_path):
 def test_wert_pro_beste_verwendung_aus_seed_db(tmp_path):
     """Wertsumme pro Beste_Verwendung, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpbv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung, Wert_CHF_roh, "
         "Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Schmuck",   100.0, 200.0),    # Schmuck 300
-            ("OBJ_0002", "Schmuck",    50.0, None),     # +50 -> 350
-            ("OBJ_0003", "Sammlung", 1000.0, None),     # Sammlung 1000
-            ("OBJ_0004", "Sammlung",  None, None),      # 0
-            ("OBJ_0005", "Forschung",  10.0, None),     # Forschung 10
-            ("OBJ_0006", "",          999.0, None),     # leer -> ignoriert
-            ("OBJ_0007", None,        999.0, None),     # NULL -> ignoriert
+            ("OBJ_0001", "Schmuck", 100.0, 200.0),  # Schmuck 300
+            ("OBJ_0002", "Schmuck", 50.0, None),  # +50 -> 350
+            ("OBJ_0003", "Sammlung", 1000.0, None),  # Sammlung 1000
+            ("OBJ_0004", "Sammlung", None, None),  # 0
+            ("OBJ_0005", "Forschung", 10.0, None),  # Forschung 10
+            ("OBJ_0006", "", 999.0, None),  # leer -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -9055,17 +9571,19 @@ def test_wert_pro_beste_verwendung_aus_seed_db(tmp_path):
     ]
     d = st.as_dict()
     assert d["wert_pro_beste_verwendung"] == [
-        ("Sammlung", 1000.0), ("Schmuck", 350.0), ("Forschung", 10.0),
+        ("Sammlung", 1000.0),
+        ("Schmuck", 350.0),
+        ("Forschung", 10.0),
     ]
     c.close()
 
 
 def test_wert_pro_beste_verwendung_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpbv_lim.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, Beste_Verwendung, Wert_CHF_roh) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Beste_Verwendung, Wert_CHF_roh) VALUES (?,?,?)",
         [(f"OBJ_{i:04d}", f"Use{i}", float(i)) for i in range(1, 8)],
     )
     c.commit()
@@ -9078,6 +9596,7 @@ def test_wert_pro_beste_verwendung_limit(tmp_path):
 
 def test_wert_pro_beste_verwendung_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_beste_verwendung == []
@@ -9087,18 +9606,19 @@ def test_wert_pro_beste_verwendung_leer(tmp_path):
 def test_gewicht_pro_beste_verwendung_aus_seed_db(tmp_path):
     """Gewichtsumme pro Beste_Verwendung, absteigend sortiert; 0/NULL ignoriert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpbv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", "Industrie", 1000.0),
-            ("OBJ_0002", "Sammlung",   100.0),
-            ("OBJ_0003", "Sammlung",    50.0),   # Sammlung total 150
-            ("OBJ_0004", "Schmuck",     10.0),
-            ("OBJ_0005", "Schmuck",   None),     # NULL ignoriert
-            ("OBJ_0006", "",          999.0),    # leer ignoriert
-            ("OBJ_0007", None,        999.0),    # NULL ignoriert
-            ("OBJ_0008", "Talisman",    0.0),    # 0 ignoriert
+            ("OBJ_0002", "Sammlung", 100.0),
+            ("OBJ_0003", "Sammlung", 50.0),  # Sammlung total 150
+            ("OBJ_0004", "Schmuck", 10.0),
+            ("OBJ_0005", "Schmuck", None),  # NULL ignoriert
+            ("OBJ_0006", "", 999.0),  # leer ignoriert
+            ("OBJ_0007", None, 999.0),  # NULL ignoriert
+            ("OBJ_0008", "Talisman", 0.0),  # 0 ignoriert
         ],
     )
     c.commit()
@@ -9109,13 +9629,16 @@ def test_gewicht_pro_beste_verwendung_aus_seed_db(tmp_path):
         ("Schmuck", 10.0),
     ]
     assert st.as_dict()["gewicht_pro_beste_verwendung"] == [
-        ("Industrie", 1000.0), ("Sammlung", 150.0), ("Schmuck", 10.0),
+        ("Industrie", 1000.0),
+        ("Sammlung", 150.0),
+        ("Schmuck", 10.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_beste_verwendung_limit(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpbv_lim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung, Gewicht_g) VALUES (?,?,?)",
@@ -9131,6 +9654,7 @@ def test_gewicht_pro_beste_verwendung_limit(tmp_path):
 
 def test_gewicht_pro_beste_verwendung_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_beste_verwendung == []
@@ -9146,19 +9670,20 @@ def test_wert_pro_seltenheit_global_aus_seed_db(tmp_path):
     (>=8). Out-of-Range-Werte (<1 / >10) bleiben ausgeschlossen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpsg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 1, 50.0, None),       # Stufe 1: 50
-            ("OBJ_0002", 1, 30.0, None),       # +30 -> 80
-            ("OBJ_0003", 8, 1000.0, 500.0),    # Stufe 8: 1500
-            ("OBJ_0004", 8, None, None),       # 0 -> bleibt 1500
-            ("OBJ_0005", 5, 100.0, None),      # Stufe 5: 100
-            ("OBJ_0006", 0, 999.0, None),      # out-of-range -> ignoriert
-            ("OBJ_0007", 11, 999.0, None),     # out-of-range -> ignoriert
-            ("OBJ_0008", None, 999.0, None),   # NULL -> ignoriert
+            ("OBJ_0001", 1, 50.0, None),  # Stufe 1: 50
+            ("OBJ_0002", 1, 30.0, None),  # +30 -> 80
+            ("OBJ_0003", 8, 1000.0, 500.0),  # Stufe 8: 1500
+            ("OBJ_0004", 8, None, None),  # 0 -> bleibt 1500
+            ("OBJ_0005", 5, 100.0, None),  # Stufe 5: 100
+            ("OBJ_0006", 0, 999.0, None),  # out-of-range -> ignoriert
+            ("OBJ_0007", 11, 999.0, None),  # out-of-range -> ignoriert
+            ("OBJ_0008", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -9169,7 +9694,9 @@ def test_wert_pro_seltenheit_global_aus_seed_db(tmp_path):
         ("1", 80.0),
     ]
     assert st.as_dict()["wert_pro_seltenheit_global"] == [
-        ("8", 1500.0), ("5", 100.0), ("1", 80.0),
+        ("8", 1500.0),
+        ("5", 100.0),
+        ("1", 80.0),
     ]
     c.close()
 
@@ -9177,6 +9704,7 @@ def test_wert_pro_seltenheit_global_aus_seed_db(tmp_path):
 def test_wert_pro_seltenheit_global_tiebreaker_aufsteigend(tmp_path):
     """Bei Gleichstand sortiert nach Skalenwert aufsteigend (analog _sum_by)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpsg_tie.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, Wert_CHF_roh) "
@@ -9190,13 +9718,16 @@ def test_wert_pro_seltenheit_global_tiebreaker_aufsteigend(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.wert_pro_seltenheit_global == [
-        ("3", 100.0), ("5", 100.0), ("7", 100.0),
+        ("3", 100.0),
+        ("5", 100.0),
+        ("7", 100.0),
     ]
     c.close()
 
 
 def test_wert_pro_seltenheit_global_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_seltenheit_global == []
@@ -9212,19 +9743,20 @@ def test_gewicht_pro_seltenheit_global_aus_seed_db(tmp_path):
     sichtbar.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpsg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, Gewicht_g) "
         "VALUES (?,?,?)",
         [
-            ("OBJ_0001", 1, 5000.0),       # Stufe 1: 5000
-            ("OBJ_0002", 1, 3000.0),       # +3000 -> 8000
-            ("OBJ_0003", 8, 50.0),         # Stufe 8: 50
-            ("OBJ_0004", 5, 100.0),        # Stufe 5: 100
-            ("OBJ_0005", 5, 0.0),          # 0 -> ignoriert
-            ("OBJ_0006", 5, None),         # NULL -> ignoriert
-            ("OBJ_0007", 0, 999.0),        # out-of-range -> ignoriert
-            ("OBJ_0008", 11, 999.0),       # out-of-range -> ignoriert
+            ("OBJ_0001", 1, 5000.0),  # Stufe 1: 5000
+            ("OBJ_0002", 1, 3000.0),  # +3000 -> 8000
+            ("OBJ_0003", 8, 50.0),  # Stufe 8: 50
+            ("OBJ_0004", 5, 100.0),  # Stufe 5: 100
+            ("OBJ_0005", 5, 0.0),  # 0 -> ignoriert
+            ("OBJ_0006", 5, None),  # NULL -> ignoriert
+            ("OBJ_0007", 0, 999.0),  # out-of-range -> ignoriert
+            ("OBJ_0008", 11, 999.0),  # out-of-range -> ignoriert
         ],
     )
     c.commit()
@@ -9235,13 +9767,16 @@ def test_gewicht_pro_seltenheit_global_aus_seed_db(tmp_path):
         ("8", 50.0),
     ]
     assert st.as_dict()["gewicht_pro_seltenheit_global"] == [
-        ("1", 8000.0), ("5", 100.0), ("8", 50.0),
+        ("1", 8000.0),
+        ("5", 100.0),
+        ("8", 50.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_seltenheit_global_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_seltenheit_global == []
@@ -9256,18 +9791,19 @@ def test_wert_pro_seltenheit_fundort_aus_seed_db(tmp_path):
     wo lokal der Wert sitzt; out-of-range bleibt ausgeschlossen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpsf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 2, 50.0, None),       # Stufe 2: 50
-            ("OBJ_0002", 7, 800.0, 200.0),     # Stufe 7: 1000
-            ("OBJ_0003", 7, None, None),       # +0 -> 1000
-            ("OBJ_0004", 4, 100.0, None),      # Stufe 4: 100
-            ("OBJ_0005", 0, 999.0, None),      # out-of-range -> ignoriert
-            ("OBJ_0006", 11, 999.0, None),     # out-of-range -> ignoriert
-            ("OBJ_0007", None, 999.0, None),   # NULL -> ignoriert
+            ("OBJ_0001", 2, 50.0, None),  # Stufe 2: 50
+            ("OBJ_0002", 7, 800.0, 200.0),  # Stufe 7: 1000
+            ("OBJ_0003", 7, None, None),  # +0 -> 1000
+            ("OBJ_0004", 4, 100.0, None),  # Stufe 4: 100
+            ("OBJ_0005", 0, 999.0, None),  # out-of-range -> ignoriert
+            ("OBJ_0006", 11, 999.0, None),  # out-of-range -> ignoriert
+            ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
     c.commit()
@@ -9278,13 +9814,16 @@ def test_wert_pro_seltenheit_fundort_aus_seed_db(tmp_path):
         ("2", 50.0),
     ]
     assert st.as_dict()["wert_pro_seltenheit_fundort"] == [
-        ("7", 1000.0), ("4", 100.0), ("2", 50.0),
+        ("7", 1000.0),
+        ("4", 100.0),
+        ("2", 50.0),
     ]
     c.close()
 
 
 def test_wert_pro_seltenheit_fundort_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_seltenheit_fundort == []
@@ -9294,18 +9833,19 @@ def test_wert_pro_seltenheit_fundort_leer(tmp_path):
 def test_gewicht_pro_seltenheit_fundort_aus_seed_db(tmp_path):
     """Standort-Rarity-Gewicht-Aggregat: 0/NULL zaehlen nicht; spiegelt Global-Sicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpsf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10, Gewicht_g) "
         "VALUES (?,?,?)",
         [
-            ("OBJ_0001", 2, 4000.0),       # Stufe 2: 4000
-            ("OBJ_0002", 2, 1000.0),       # +1000 -> 5000
-            ("OBJ_0003", 7, 80.0),         # Stufe 7: 80
-            ("OBJ_0004", 4, 0.0),          # 0 -> ignoriert
-            ("OBJ_0005", 4, None),         # NULL -> ignoriert
-            ("OBJ_0006", 0, 999.0),        # out-of-range -> ignoriert
-            ("OBJ_0007", 11, 999.0),       # out-of-range -> ignoriert
+            ("OBJ_0001", 2, 4000.0),  # Stufe 2: 4000
+            ("OBJ_0002", 2, 1000.0),  # +1000 -> 5000
+            ("OBJ_0003", 7, 80.0),  # Stufe 7: 80
+            ("OBJ_0004", 4, 0.0),  # 0 -> ignoriert
+            ("OBJ_0005", 4, None),  # NULL -> ignoriert
+            ("OBJ_0006", 0, 999.0),  # out-of-range -> ignoriert
+            ("OBJ_0007", 11, 999.0),  # out-of-range -> ignoriert
         ],
     )
     c.commit()
@@ -9315,13 +9855,15 @@ def test_gewicht_pro_seltenheit_fundort_aus_seed_db(tmp_path):
         ("7", 80.0),
     ]
     assert st.as_dict()["gewicht_pro_seltenheit_fundort"] == [
-        ("2", 5000.0), ("7", 80.0),
+        ("2", 5000.0),
+        ("7", 80.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_seltenheit_fundort_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_seltenheit_fundort == []
@@ -9336,17 +9878,18 @@ def test_wert_pro_nachfrage_aus_seed_db(tmp_path):
     Tauschmaterial (<=3) gebunden bleibt. Out-of-Range ignoriert.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpn.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 9, 900.0, 600.0),    # Stufe 9: 1500
-            ("OBJ_0002", 6, 200.0, None),     # Stufe 6: 200
-            ("OBJ_0003", 3, 100.0, None),     # Stufe 3: 100
-            ("OBJ_0004", 3, None, None),      # 0 -> bleibt 100
-            ("OBJ_0005", 0, 999.0, None),     # out-of-range -> ignoriert
-            ("OBJ_0006", 11, 999.0, None),    # out-of-range -> ignoriert
+            ("OBJ_0001", 9, 900.0, 600.0),  # Stufe 9: 1500
+            ("OBJ_0002", 6, 200.0, None),  # Stufe 6: 200
+            ("OBJ_0003", 3, 100.0, None),  # Stufe 3: 100
+            ("OBJ_0004", 3, None, None),  # 0 -> bleibt 100
+            ("OBJ_0005", 0, 999.0, None),  # out-of-range -> ignoriert
+            ("OBJ_0006", 11, 999.0, None),  # out-of-range -> ignoriert
             ("OBJ_0007", None, 999.0, None),  # NULL -> ignoriert
         ],
     )
@@ -9358,13 +9901,16 @@ def test_wert_pro_nachfrage_aus_seed_db(tmp_path):
         ("3", 100.0),
     ]
     assert st.as_dict()["wert_pro_nachfrage"] == [
-        ("9", 1500.0), ("6", 200.0), ("3", 100.0),
+        ("9", 1500.0),
+        ("6", 200.0),
+        ("3", 100.0),
     ]
     c.close()
 
 
 def test_wert_pro_nachfrage_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_nachfrage == []
@@ -9374,18 +9920,18 @@ def test_wert_pro_nachfrage_leer(tmp_path):
 def test_gewicht_pro_nachfrage_aus_seed_db(tmp_path):
     """Marktnachfrage-Gewicht-Aggregat: 0/NULL zaehlen nicht; spiegelt Wert-Sicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gpn.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, Nachfrage_1_10, Gewicht_g) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Nachfrage_1_10, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", 2, 2500.0),       # Stufe 2: 2500
-            ("OBJ_0002", 2, 1500.0),       # +1500 -> 4000
-            ("OBJ_0003", 7, 60.0),         # Stufe 7: 60
-            ("OBJ_0004", 5, 0.0),          # 0 -> ignoriert
-            ("OBJ_0005", 5, None),         # NULL -> ignoriert
-            ("OBJ_0006", 0, 999.0),        # out-of-range -> ignoriert
-            ("OBJ_0007", 11, 999.0),       # out-of-range -> ignoriert
+            ("OBJ_0001", 2, 2500.0),  # Stufe 2: 2500
+            ("OBJ_0002", 2, 1500.0),  # +1500 -> 4000
+            ("OBJ_0003", 7, 60.0),  # Stufe 7: 60
+            ("OBJ_0004", 5, 0.0),  # 0 -> ignoriert
+            ("OBJ_0005", 5, None),  # NULL -> ignoriert
+            ("OBJ_0006", 0, 999.0),  # out-of-range -> ignoriert
+            ("OBJ_0007", 11, 999.0),  # out-of-range -> ignoriert
         ],
     )
     c.commit()
@@ -9395,13 +9941,15 @@ def test_gewicht_pro_nachfrage_aus_seed_db(tmp_path):
         ("7", 60.0),
     ]
     assert st.as_dict()["gewicht_pro_nachfrage"] == [
-        ("2", 4000.0), ("7", 60.0),
+        ("2", 4000.0),
+        ("7", 60.0),
     ]
     c.close()
 
 
 def test_gewicht_pro_nachfrage_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_nachfrage == []
@@ -9412,6 +9960,7 @@ def test_sum_by_scale_1_10_validiert_spalte(tmp_path):
     """SQL-Injection-Schutz: nur SCALE_1_10_COLUMNS-Werte zulaessig (analog _count_scale_1_10)."""
     from stonebook.db.database import open_db
     from stonebook.db.stats import _sum_by_scale_1_10
+
     c = open_db(tmp_path / "guard.sqlite3")
     with pytest.raises(ValueError):
         _sum_by_scale_1_10(c, "Beliebige_Spalte", "Wert_CHF_roh")
@@ -9434,15 +9983,15 @@ def test_wert_pro_confidence_bucket_aus_seed_db(tmp_path):
         "INSERT INTO objects (obj_id, Confidence_Prozent, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 95, 800.0, 200.0),   # 75-100: 1000
-            ("OBJ_0002", 80, 400.0, None),    # +400 -> 1400
-            ("OBJ_0003", 60, 300.0, None),    # 50-74: 300
-            ("OBJ_0004", 30, 150.0, None),    # 25-49: 150
-            ("OBJ_0005", 10, 50.0, None),     # 0-24:  50
+            ("OBJ_0001", 95, 800.0, 200.0),  # 75-100: 1000
+            ("OBJ_0002", 80, 400.0, None),  # +400 -> 1400
+            ("OBJ_0003", 60, 300.0, None),  # 50-74: 300
+            ("OBJ_0004", 30, 150.0, None),  # 25-49: 150
+            ("OBJ_0005", 10, 50.0, None),  # 0-24:  50
             ("OBJ_0006", None, 600.0, None),  # ohne:  600
-            ("OBJ_0007", 50, 0.0, None),      # 0-Wert -> ignoriert
-            ("OBJ_0008", -5, 999.0, None),    # out-of-range -> ignoriert
-            ("OBJ_0009", 150, 999.0, None),   # out-of-range -> ignoriert
+            ("OBJ_0007", 50, 0.0, None),  # 0-Wert -> ignoriert
+            ("OBJ_0008", -5, 999.0, None),  # out-of-range -> ignoriert
+            ("OBJ_0009", 150, 999.0, None),  # out-of-range -> ignoriert
         ],
     )
     c.commit()
@@ -9472,10 +10021,10 @@ def test_wert_pro_confidence_bucket_tiebreak_in_bucket_order(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent, Wert_CHF_roh) VALUES (?,?,?)",
         [
-            ("OBJ_0001", 80, 100.0),   # 75-100: 100
-            ("OBJ_0002", 60, 100.0),   # 50-74:  100
-            ("OBJ_0003", 30, 100.0),   # 25-49:  100
-            ("OBJ_0004", None, 100.0), # ohne:   100
+            ("OBJ_0001", 80, 100.0),  # 75-100: 100
+            ("OBJ_0002", 60, 100.0),  # 50-74:  100
+            ("OBJ_0003", 30, 100.0),  # 25-49:  100
+            ("OBJ_0004", None, 100.0),  # ohne:   100
         ],
     )
     c.commit()
@@ -9492,6 +10041,7 @@ def test_wert_pro_confidence_bucket_tiebreak_in_bucket_order(tmp_path):
 
 def test_wert_pro_confidence_bucket_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_pro_confidence_bucket == []
@@ -9511,16 +10061,16 @@ def test_gewicht_pro_confidence_bucket_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", None, 3000.0),    # ohne:   3000
-            ("OBJ_0002", None, 1000.0),    # +1000 -> 4000
-            ("OBJ_0003", 90, 80.0),        # 75-100: 80
-            ("OBJ_0004", 60, 200.0),       # 50-74:  200
-            ("OBJ_0005", 30, 150.0),       # 25-49:  150
-            ("OBJ_0006", 10, 50.0),        # 0-24:   50
-            ("OBJ_0007", 50, 0.0),         # 0-Gewicht -> ignoriert
-            ("OBJ_0008", 50, None),        # NULL -> ignoriert
-            ("OBJ_0009", -5, 999.0),       # out-of-range -> ignoriert
-            ("OBJ_0010", 150, 999.0),      # out-of-range -> ignoriert
+            ("OBJ_0001", None, 3000.0),  # ohne:   3000
+            ("OBJ_0002", None, 1000.0),  # +1000 -> 4000
+            ("OBJ_0003", 90, 80.0),  # 75-100: 80
+            ("OBJ_0004", 60, 200.0),  # 50-74:  200
+            ("OBJ_0005", 30, 150.0),  # 25-49:  150
+            ("OBJ_0006", 10, 50.0),  # 0-24:   50
+            ("OBJ_0007", 50, 0.0),  # 0-Gewicht -> ignoriert
+            ("OBJ_0008", 50, None),  # NULL -> ignoriert
+            ("OBJ_0009", -5, 999.0),  # out-of-range -> ignoriert
+            ("OBJ_0010", 150, 999.0),  # out-of-range -> ignoriert
         ],
     )
     c.commit()
@@ -9544,6 +10094,7 @@ def test_gewicht_pro_confidence_bucket_aus_seed_db(tmp_path):
 
 def test_gewicht_pro_confidence_bucket_leer(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_pro_confidence_bucket == []
@@ -9561,6 +10112,7 @@ def test_quote_mit_seltenheit_global_aus_seed_db(tmp_path):
     objekte_mit_confidence-Verhalten); die out-of-range-Werte werden in der
     Integrity separat gemeldet."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qsg.sqlite3")
     # 5 Objekte: drei mit gueltiger Rarity (60% - Werte 3, 7, 9 als typische
     # Haeufig-/Standard-/Selten-Auspraegungen der Skala), zwei ohne (NULL und
@@ -9571,11 +10123,11 @@ def test_quote_mit_seltenheit_global_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10) VALUES (?,?)",
         [
-            ("OBJ_0001", 3),    # haeufig
-            ("OBJ_0002", 7),    # standard-selten
-            ("OBJ_0003", 9),    # sehr selten
+            ("OBJ_0001", 3),  # haeufig
+            ("OBJ_0002", 7),  # standard-selten
+            ("OBJ_0003", 9),  # sehr selten
             ("OBJ_0004", None),  # nicht erfasst -> ignoriert
-            ("OBJ_0005", 11),    # out-of-range -> ignoriert (Integrity)
+            ("OBJ_0005", 11),  # out-of-range -> ignoriert (Integrity)
         ],
     )
     c.commit()
@@ -9592,6 +10144,7 @@ def test_quote_mit_seltenheit_global_leere_db(tmp_path):
     """Leere DB: quote_mit_seltenheit_global_prozent ist None (nicht 0%) -
     keine Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_seltenheit_global == 0
@@ -9609,6 +10162,7 @@ def test_quote_mit_seltenheit_fundort_aus_seed_db(tmp_path):
     (<1 / >10) zaehlen wie nicht-erfasst (Integrity meldet die separat,
     spiegelt das objekte_mit_seltenheit_global-Verhalten)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qsf.sqlite3")
     # 5 Objekte: drei mit gueltiger Fundort-Rarity (60 % - Werte 2, 5, 8 als
     # typische Haeufig-/Standard-/Selten-Auspraegungen der Skala), zwei ohne
@@ -9619,11 +10173,11 @@ def test_quote_mit_seltenheit_fundort_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10) VALUES (?,?)",
         [
-            ("OBJ_0001", 2),    # haeufig am Fundort
-            ("OBJ_0002", 5),    # Standard-Auspraegung
-            ("OBJ_0003", 8),    # selten am Fundort
+            ("OBJ_0001", 2),  # haeufig am Fundort
+            ("OBJ_0002", 5),  # Standard-Auspraegung
+            ("OBJ_0003", 8),  # selten am Fundort
             ("OBJ_0004", None),  # nicht erfasst -> ignoriert
-            ("OBJ_0005", 0),     # out-of-range -> ignoriert (Integrity)
+            ("OBJ_0005", 0),  # out-of-range -> ignoriert (Integrity)
         ],
     )
     c.commit()
@@ -9641,6 +10195,7 @@ def test_quote_mit_seltenheit_fundort_leere_db(tmp_path):
     keine Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention
     und das Verhalten von quote_mit_seltenheit_global_prozent."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_seltenheit_fundort == 0
@@ -9658,6 +10213,7 @@ def test_quote_mit_nachfrage_aus_seed_db(tmp_path):
     Fundort / Nachfrage) ab. NULL und out-of-range-Werte (<1 / >10) zaehlen
     wie nicht-erfasst (Integrity meldet die separat)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qn.sqlite3")
     # 5 Objekte: drei mit gueltigem Marktnachfrage-Score (60 % - Werte 1, 5, 10
     # als typische Keine-/Standard-/Hoechst-Auspraegungen der Skala), zwei ohne
@@ -9666,11 +10222,11 @@ def test_quote_mit_nachfrage_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10) VALUES (?,?)",
         [
-            ("OBJ_0001", 1),     # keine Nachfrage
-            ("OBJ_0002", 5),     # Standard-Auspraegung
-            ("OBJ_0003", 10),    # hoechste Nachfrage
+            ("OBJ_0001", 1),  # keine Nachfrage
+            ("OBJ_0002", 5),  # Standard-Auspraegung
+            ("OBJ_0003", 10),  # hoechste Nachfrage
             ("OBJ_0004", None),  # nicht erfasst -> ignoriert
-            ("OBJ_0005", 11),    # out-of-range -> ignoriert (Integrity)
+            ("OBJ_0005", 11),  # out-of-range -> ignoriert (Integrity)
         ],
     )
     c.commit()
@@ -9688,6 +10244,7 @@ def test_quote_mit_nachfrage_leere_db(tmp_path):
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention
     und das Verhalten der beiden Seltenheits-Coverage-Quoten."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_nachfrage == 0
@@ -9705,6 +10262,7 @@ def test_quote_mit_koordinaten_aus_seed_db(tmp_path):
     quote_mit_koordinaten beziffert den freitext-only-Anteil (Ortsnamen ohne
     Koordinaten - 'Berner Oberland', 'alte Halde bei X')."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "qk.sqlite3")
     # 5 Objekte: zwei mit parsebaren Koordinaten (40 % - Dezimal mit Hemisphaere
     # und reine Dezimal-Schreibweise als typische Sammler-Notationen), eines mit
@@ -9714,11 +10272,11 @@ def test_quote_mit_koordinaten_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
         [
-            ("OBJ_0001", "46.95° N, 7.45° E"),    # geocoded (Hemisphaeren-Suffix)
-            ("OBJ_0002", "47.3769, 8.5417"),       # geocoded (reine Dezimal)
-            ("OBJ_0003", "Berner Oberland"),       # Fundort ohne Koordinaten
-            ("OBJ_0004", None),                    # kein Fundort
-            ("OBJ_0005", "   "),                   # Whitespace
+            ("OBJ_0001", "46.95° N, 7.45° E"),  # geocoded (Hemisphaeren-Suffix)
+            ("OBJ_0002", "47.3769, 8.5417"),  # geocoded (reine Dezimal)
+            ("OBJ_0003", "Berner Oberland"),  # Fundort ohne Koordinaten
+            ("OBJ_0004", None),  # kein Fundort
+            ("OBJ_0005", "   "),  # Whitespace
         ],
     )
     c.commit()
@@ -9742,6 +10300,7 @@ def test_quote_mit_koordinaten_leere_db(tmp_path):
     Objekte zum Beziehen der Quote vorhanden, spiegelt _quote-Konvention
     der uebrigen quote_mit_X_prozent-Properties."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.objekte_mit_koordinaten == 0
@@ -9757,6 +10316,7 @@ def test_quote_mit_koordinaten_alle_geocoded(tmp_path):
     DMS-Schreibweise zaehlt explizit mit, spiegelt die Akzeptanz-Liste
     von parse_coordinates (Dezimal mit/ohne Hemisphaere, DMS, ISO 6709)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -9787,6 +10347,7 @@ def test_koordinaten_bbox_aus_seed_db(tmp_path):
     Koordinaten) bleiben aus der Box - spiegelt das None-Verhalten von
     parse_coordinates und die objekte_mit_koordinaten-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bbox.sqlite3")
     # 5 Objekte mit unterschiedlichen Koordinaten-Formen: Bern (~46.95, 7.45),
     # Zuerich (~47.38, 8.54), Sankt Moritz (~46.50, 9.84) als geocoded; ein
@@ -9796,11 +10357,11 @@ def test_koordinaten_bbox_aus_seed_db(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
         [
-            ("OBJ_0001", "46.95° N, 7.45° E"),     # Bern
-            ("OBJ_0002", "47.3769, 8.5417"),       # Zuerich
-            ("OBJ_0003", "46.5000, 9.8400"),       # Sankt Moritz
-            ("OBJ_0004", "Berner Oberland"),       # Freitext-only, ignoriert
-            ("OBJ_0005", None),                    # kein Fundort, ignoriert
+            ("OBJ_0001", "46.95° N, 7.45° E"),  # Bern
+            ("OBJ_0002", "47.3769, 8.5417"),  # Zuerich
+            ("OBJ_0003", "46.5000, 9.8400"),  # Sankt Moritz
+            ("OBJ_0004", "Berner Oberland"),  # Freitext-only, ignoriert
+            ("OBJ_0005", None),  # kein Fundort, ignoriert
         ],
     )
     c.commit()
@@ -9827,6 +10388,7 @@ def test_koordinaten_bbox_leere_db(tmp_path):
     """Leere DB: koordinaten_bbox ist None (kein Wertegrund fuer Min/Max) -
     spiegelt funddatum_frueheste/spaeteste-Konvention bei leerer Spalte."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_bbox is None
@@ -9841,6 +10403,7 @@ def test_koordinaten_bbox_punkt_box_bei_einem_geocoded(tmp_path):
     und liefert eine gueltige Box, kein None - der Caller kann eine Punkt-Box
     weiterhin als Box-Filter benutzen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "punkt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -9865,6 +10428,7 @@ def test_koordinaten_bbox_nur_freitext_fundorte(tmp_path):
     bleibt None, obwohl objekte_mit_fundort > 0. Die Differenz zu
     objekte_mit_koordinaten == 0 isoliert den freitext-only-Pflege-Aufwand."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -9889,6 +10453,7 @@ def test_koordinaten_zentrum_aus_seed_db(tmp_path):
     (list_objects_nearest). Freitext-only-Eintraege und NULL bleiben aus dem
     Mittel - spiegelt die objekte_mit_koordinaten/bbox-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "centroid.sqlite3")
     # Drei geocoded Schweiz-Stuecke mit klaren Mittelwerten:
     # lats: 46.0, 47.0, 48.0 -> Mittel 47.0
@@ -9899,8 +10464,8 @@ def test_koordinaten_zentrum_aus_seed_db(tmp_path):
             ("OBJ_0001", "46.0, 7.0"),
             ("OBJ_0002", "47.0, 8.0"),
             ("OBJ_0003", "48.0, 9.0"),
-            ("OBJ_0004", "Berner Oberland"),   # freitext-only, ignoriert
-            ("OBJ_0005", None),                # ohne Fundort, ignoriert
+            ("OBJ_0004", "Berner Oberland"),  # freitext-only, ignoriert
+            ("OBJ_0005", None),  # ohne Fundort, ignoriert
         ],
     )
     c.commit()
@@ -9926,6 +10491,7 @@ def test_koordinaten_zentrum_leere_db(tmp_path):
     """Leere DB: koordinaten_zentrum ist None (kein Wertegrund fuer Mittelwert) -
     spiegelt die koordinaten_bbox-Konvention bei leerer Geocoding-Subsammlung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_zentrum is None
@@ -9939,6 +10505,7 @@ def test_koordinaten_zentrum_bei_einem_geocoded(tmp_path):
     zur Box-Konvention (Punkt-Box bei einem geocoded-Stueck) und zur
     arithmetischen Mittelwert-Definition ueber einen einzelnen Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -9964,7 +10531,9 @@ def test_koordinaten_radius_max_km_aus_seed_db(tmp_path):
     Eintraege und NULL bleiben aus dem Max - spiegelt die objekte_mit_
     koordinaten/bbox/zentrum-Konvention."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius.sqlite3")
     # Drei geocoded Schweiz-Stuecke wie im Zentrum-Test:
     # lats: 46.0, 47.0, 48.0 -> Mittel 47.0
@@ -9990,8 +10559,10 @@ def test_koordinaten_radius_max_km_aus_seed_db(tmp_path):
     lat_rad = math.radians(46.0)
     dlat = lat_rad - lat_c_rad
     dlon = math.radians(7.0) - math.radians(8.0)
-    a = (math.sin(dlat / 2) ** 2
-         + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+    )
     expected = 2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a)))
     assert st.koordinaten_radius_max_km == pytest.approx(expected)
     # Radius muss positiv sein, weil mindestens ein Stueck nicht am Zentrum
@@ -10009,6 +10580,7 @@ def test_koordinaten_radius_max_km_leere_db(tmp_path):
     """Leere DB: koordinaten_radius_max_km ist None (kein Wertegrund fuer
     Max-Distanz) - spiegelt die koordinaten_bbox/_zentrum-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_max_km is None
@@ -10022,6 +10594,7 @@ def test_koordinaten_radius_max_km_bei_einem_geocoded(tmp_path):
     Konsistent zur Punkt-Box-Konvention (lat_min == lat_max) und zur
     Definition des max-Operators ueber einen einzelnen Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10041,6 +10614,7 @@ def test_koordinaten_radius_max_km_nur_freitext_fundorte(tmp_path):
     Spiegelt die koordinaten_bbox/_zentrum-Konvention bei leerer Geocoding-
     Subsammlung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10066,7 +10640,9 @@ def test_koordinaten_radius_durchschnitt_km_aus_seed_db(tmp_path):
     Achse: Mittel + Max = paarweise Aggregations-Sicht (typisch vs.
     extrem) ueber dieselbe Verteilung."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_avg.sqlite3")
     # Drei geocoded Schweiz-Stuecke wie im Max-Test: Mittel-Stueck am Zentrum
     # (Distanz 0), zwei Eck-Stuecke mit symmetrischer Distanz (~136 km je).
@@ -10095,8 +10671,10 @@ def test_koordinaten_radius_durchschnitt_km_aus_seed_db(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     expected = sum(dists) / 3
     assert st.koordinaten_radius_durchschnitt_km == pytest.approx(expected)
@@ -10117,6 +10695,7 @@ def test_koordinaten_radius_durchschnitt_km_leere_db(tmp_path):
     fuer Mittelwert) - spiegelt die koordinaten_radius_max_km/zentrum/bbox-
     Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_avg.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_durchschnitt_km is None
@@ -10130,6 +10709,7 @@ def test_koordinaten_radius_durchschnitt_km_bei_einem_geocoded(tmp_path):
     Konvention und zur Definition des arithmetischen Mittels ueber einen
     einzelnen Wert."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_avg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10150,6 +10730,7 @@ def test_koordinaten_radius_durchschnitt_km_nur_freitext_fundorte(tmp_path):
     Spiegelt die koordinaten_radius_max_km-Konvention bei leerer Geocoding-
     Subsammlung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_avg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10174,6 +10755,7 @@ def test_koordinaten_radius_durchschnitt_km_ausreisser_schiefe(tmp_path):
     Cluster-Konzentration bleibt waehrend der Max-Wert vom Ausreisser
     diktiert wird."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "schief.sqlite3")
     rows = [
         # Neun eng beisammenliegende Bern-Cluster-Stuecke (lat/lon-Streuung
@@ -10191,8 +10773,7 @@ def test_koordinaten_radius_durchschnitt_km_ausreisser_schiefe(tmp_path):
         # Ein einzelner Skandinavien-Ausreisser (Oslo).
         ("OBJ_0010", "59.91, 10.75"),
     ]
-    c.executemany(
-        "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)", rows)
+    c.executemany("INSERT INTO objects (obj_id, Fundort) VALUES (?,?)", rows)
     c.commit()
     st = compute_statistics(c)
     assert st.koordinaten_radius_max_km is not None
@@ -10202,8 +10783,7 @@ def test_koordinaten_radius_durchschnitt_km_ausreisser_schiefe(tmp_path):
     # die Max-Achse hochzieht. Bei 9-zu-1-Verteilung liegt das Mittel
     # rechnerisch bei ~Oslo_Distanz * 18 / 100 vs. Max bei ~Oslo_Distanz * 9 / 10,
     # also Mittel / Max ~ 0.2.
-    assert (st.koordinaten_radius_durchschnitt_km
-            < st.koordinaten_radius_max_km / 2)
+    assert st.koordinaten_radius_durchschnitt_km < st.koordinaten_radius_max_km / 2
     c.close()
 
 
@@ -10213,7 +10793,9 @@ def test_koordinaten_radius_median_km_aus_seed_db(tmp_path):
     Spiegelt das wert_median_chf / gewicht_median_g-Muster auf die
     geografische Streuungs-Achse."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_median.sqlite3")
     # Drei geocoded Schweiz-Stuecke: Mittel-Stueck am Zentrum (47/8,
     # Distanz 0), Eck-Stuecke (46/7) und (48/9). Haversine ist breiten-
@@ -10241,8 +10823,10 @@ def test_koordinaten_radius_median_km_aus_seed_db(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     dists.sort()
     expected_median = dists[1]
@@ -10250,9 +10834,11 @@ def test_koordinaten_radius_median_km_aus_seed_db(tmp_path):
     # Median liegt zwischen Mittel und Max: das Zentrum-Stueck zieht den
     # Mittelwert unter den Median, der entfernteste Eck-Punkt zieht den Max
     # darueber. Mittel < Median < Max in dieser Konstellation.
-    assert (st.koordinaten_radius_durchschnitt_km
-            < st.koordinaten_radius_median_km
-            < st.koordinaten_radius_max_km)
+    assert (
+        st.koordinaten_radius_durchschnitt_km
+        < st.koordinaten_radius_median_km
+        < st.koordinaten_radius_max_km
+    )
     d = st.as_dict()
     assert d["koordinaten_radius_median_km"] == round(expected_median, 3)
     c.close()
@@ -10263,6 +10849,7 @@ def test_koordinaten_radius_median_km_leere_db(tmp_path):
     Median) - spiegelt die koordinaten_radius_max_km/durchschnitt_km/zentrum/
     bbox-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_median.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_median_km is None
@@ -10275,6 +10862,7 @@ def test_koordinaten_radius_median_km_bei_einem_geocoded(tmp_path):
     alle auf 0.0 (Distanz vom Punkt zu sich selbst). Spiegelt die Max-/
     Mittel-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_median.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10296,6 +10884,7 @@ def test_koordinaten_radius_median_km_nur_freitext_fundorte(tmp_path):
     Spiegelt die koordinaten_radius_max_km/durchschnitt_km-Konvention bei
     leerer Geocoding-Subsammlung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_median.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10320,6 +10909,7 @@ def test_koordinaten_radius_median_km_ausreisser_robust(tmp_path):
     haengt am Oslo-Wert anteilig, der Max bleibt der Oslo-Wert selbst.
     Median < Mittel ≪ Max ist die Robustheits-Signatur."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "median_robust.sqlite3")
     rows = [
         ("OBJ_0001", "46.95, 7.45"),
@@ -10333,8 +10923,7 @@ def test_koordinaten_radius_median_km_ausreisser_robust(tmp_path):
         ("OBJ_0009", "46.94, 7.46"),
         ("OBJ_0010", "59.91, 10.75"),
     ]
-    c.executemany(
-        "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)", rows)
+    c.executemany("INSERT INTO objects (obj_id, Fundort) VALUES (?,?)", rows)
     c.commit()
     st = compute_statistics(c)
     assert st.koordinaten_radius_median_km is not None
@@ -10343,13 +10932,11 @@ def test_koordinaten_radius_median_km_ausreisser_robust(tmp_path):
     # Median strikt unter Mittel: der Oslo-Wert hebt nur den Mittelwert
     # anteilig (1/10 des Beitrags), nicht den Median (der wird allein
     # vom mittleren sortierten Element bestimmt, ein Bern-zu-Zentroid-Wert).
-    assert (st.koordinaten_radius_median_km
-            < st.koordinaten_radius_durchschnitt_km)
+    assert st.koordinaten_radius_median_km < st.koordinaten_radius_durchschnitt_km
     # Robustheits-Spread: Max / Median > 5 - der Oslo-Wert dominiert die
     # Max-Achse vollstaendig, waehrend der Median im Bern-zu-Zentroid-
     # Band bleibt.
-    assert (st.koordinaten_radius_max_km
-            > 5 * st.koordinaten_radius_median_km)
+    assert st.koordinaten_radius_max_km > 5 * st.koordinaten_radius_median_km
     c.close()
 
 
@@ -10358,7 +10945,9 @@ def test_koordinaten_radius_median_km_gerade_anzahl(tmp_path):
     beiden mittleren sortierten Elemente berechnet (klassische Median-
     Definition, spiegelt wert_median_chf/gewicht_median_g exakt)."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "median_gerade.sqlite3")
     # Vier geocoded Stuecke um das Zentroid (46.5/7.5). Haversine ist
     # breitenabhaengig (cos(lat)-Term), daher liefern die zwei suedlichen
@@ -10387,8 +10976,10 @@ def test_koordinaten_radius_median_km_gerade_anzahl(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     dists.sort()
     expected_median = (dists[1] + dists[2]) / 2
@@ -10397,7 +10988,8 @@ def test_koordinaten_radius_median_km_gerade_anzahl(tmp_path):
     # Distanzen kommt genau zweimal vor) - der Median-Wert ist (d_n + d_s)/2,
     # der Mittelwert ist (2*d_n + 2*d_s)/4 = (d_n + d_s)/2.
     assert st.koordinaten_radius_median_km == pytest.approx(
-        st.koordinaten_radius_durchschnitt_km)
+        st.koordinaten_radius_durchschnitt_km
+    )
     # Max ist die groessere der beiden Distanzen (suedliches Paar), strikt
     # ueber dem Median.
     assert st.koordinaten_radius_max_km > st.koordinaten_radius_median_km
@@ -10411,7 +11003,9 @@ def test_koordinaten_radius_min_km_aus_seed_db(tmp_path):
     mohs_kollektion_min/max, dichte_kollektion_min/max, wert_min/max_chf-
     Paar-Muster auf die geografische Streuungs-Achse."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_min.sqlite3")
     # Drei geocoded Stuecke entlang derselben Laenge, asymmetrisch zum
     # Zentroid: (45,8), (47,8), (48,8). Zentroid = ((45+47+48)/3, 8) =
@@ -10442,22 +11036,28 @@ def test_koordinaten_radius_min_km_aus_seed_db(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     expected_min = min(dists)
     assert st.koordinaten_radius_min_km == pytest.approx(expected_min)
     # Ordnungs-Invariante der vier Achsen: Min <= Mittel <= Max, wobei die
     # Ungleichungen strikt sind, weil die drei Distanzen paarweise
     # verschieden sind.
-    assert (st.koordinaten_radius_min_km
-            < st.koordinaten_radius_durchschnitt_km
-            < st.koordinaten_radius_max_km)
+    assert (
+        st.koordinaten_radius_min_km
+        < st.koordinaten_radius_durchschnitt_km
+        < st.koordinaten_radius_max_km
+    )
     # Median liegt zwischen Min und Max (bei drei paarweise verschiedenen
     # Werten ist der Median das mittlere sortierte Element).
-    assert (st.koordinaten_radius_min_km
-            < st.koordinaten_radius_median_km
-            < st.koordinaten_radius_max_km)
+    assert (
+        st.koordinaten_radius_min_km
+        < st.koordinaten_radius_median_km
+        < st.koordinaten_radius_max_km
+    )
     d = st.as_dict()
     assert d["koordinaten_radius_min_km"] == round(expected_min, 3)
     c.close()
@@ -10468,6 +11068,7 @@ def test_koordinaten_radius_min_km_leere_db(tmp_path):
     Min) - spiegelt die koordinaten_radius_max_km/durchschnitt_km/median_km/
     zentrum/bbox-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_min.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_min_km is None
@@ -10480,6 +11081,7 @@ def test_koordinaten_radius_min_km_bei_einem_geocoded(tmp_path):
     Median alle auf 0.0 (Distanz vom Punkt zu sich selbst). Spiegelt die
     Max-/Mittel-/Median-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_min.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10502,6 +11104,7 @@ def test_koordinaten_radius_min_km_nur_freitext_fundorte(tmp_path):
     Spiegelt die koordinaten_radius_max_km/durchschnitt_km/median_km-
     Konvention bei leerer Geocoding-Subsammlung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_min.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10523,7 +11126,9 @@ def test_koordinaten_radius_min_km_isotrope_verteilung(tmp_path):
     isotrope Rand-Konfiguration - jeder Fund liegt exakt auf dem gleichen
     Ring um den Schwerpunkt herum."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "isotrop_min.sqlite3")
     # Zwei Punkte symmetrisch entlang derselben Laenge um den Schwerpunkt
     # (47,8): (46,8) und (48,8). Zentroid = (47,8), beide Distanzen exakt
@@ -10548,19 +11153,22 @@ def test_koordinaten_radius_min_km_isotrope_verteilung(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     assert dists[0] == pytest.approx(dists[1])
     assert st.koordinaten_radius_min_km == pytest.approx(dists[0])
     # Kollaps aller vier Achsen bei isotroper Ring-Verteilung: Min = Max
     # = Mittel = Median = der einzige vorkommende Distanz-Wert.
+    assert st.koordinaten_radius_min_km == pytest.approx(st.koordinaten_radius_max_km)
     assert st.koordinaten_radius_min_km == pytest.approx(
-        st.koordinaten_radius_max_km)
+        st.koordinaten_radius_durchschnitt_km
+    )
     assert st.koordinaten_radius_min_km == pytest.approx(
-        st.koordinaten_radius_durchschnitt_km)
-    assert st.koordinaten_radius_min_km == pytest.approx(
-        st.koordinaten_radius_median_km)
+        st.koordinaten_radius_median_km
+    )
     c.close()
 
 
@@ -10573,7 +11181,9 @@ def test_koordinaten_radius_spanweite_km_aus_seed_db(tmp_path):
     confidence_spanweite_prozent-Muster auf die geografische Achse.
     """
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_span.sqlite3")
     # Drei asymmetrisch verteilte Stuecke entlang derselben Laenge - identisch
     # zum Seed aus test_koordinaten_radius_min_km_aus_seed_db, damit die
@@ -10602,14 +11212,17 @@ def test_koordinaten_radius_spanweite_km_aus_seed_db(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     expected_span = max(dists) - min(dists)
     assert st.koordinaten_radius_spanweite_km == pytest.approx(expected_span)
     # Definitions-Invariante: Spannweite == Max - Min.
     assert st.koordinaten_radius_spanweite_km == pytest.approx(
-        st.koordinaten_radius_max_km - st.koordinaten_radius_min_km)
+        st.koordinaten_radius_max_km - st.koordinaten_radius_min_km
+    )
     # Nicht-Trivialitaet bei paarweise verschiedenen Distanzen: Spanne > 0.
     assert st.koordinaten_radius_spanweite_km > 0.0
     d = st.as_dict()
@@ -10622,6 +11235,7 @@ def test_koordinaten_radius_spanweite_km_leere_db(tmp_path):
     fuer eine Spanne) - spiegelt die koordinaten_radius_min/max/durchschnitt/
     median-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_span.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_spanweite_km is None
@@ -10633,6 +11247,7 @@ def test_koordinaten_radius_spanweite_km_bei_einem_geocoded(tmp_path):
     """Bei genau einem geocoded-Stueck kollabiert die Spannweite auf 0.0
     (Min == Max == 0), spiegelt die Min/Max/Mittel/Median-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10650,6 +11265,7 @@ def test_koordinaten_radius_spanweite_km_isotrope_verteilung(tmp_path):
     Isotrope Rand-Konfiguration (jeder Fund auf demselben Ring um den
     Schwerpunkt) - Spanne == 0 macht die Ring-Charakteristik sichtbar."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "isotrop_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10669,6 +11285,7 @@ def test_koordinaten_radius_spanweite_km_nur_freitext_fundorte(tmp_path):
     objekte_mit_fundort > 0. Spiegelt die Konvention der uebrigen
     koordinaten_radius_-Achsen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10691,7 +11308,9 @@ def test_koordinaten_radius_standardabweichung_km_aus_seed_db(tmp_path):
     mohs/dichte/confidence_standardabweichung-Muster auf die geografische
     Achse."""
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_sigma.sqlite3")
     # Drei geocoded Stuecke entlang derselben Laenge, identisch zum Seed
     # aus test_koordinaten_radius_spanweite_km_aus_seed_db - damit die
@@ -10720,13 +11339,14 @@ def test_koordinaten_radius_standardabweichung_km_aus_seed_db(tmp_path):
         lon_rad = math.radians(lon)
         dlat = lat_rad - lat_c_rad
         dlon = lon_rad - lon_c_rad
-        a = (math.sin(dlat / 2) ** 2
-             + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2)
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat_c_rad) * math.cos(lat_rad) * math.sin(dlon / 2) ** 2
+        )
         dists.append(2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a))))
     mean = sum(dists) / len(dists)
     expected_sigma = (sum((d - mean) ** 2 for d in dists) / len(dists)) ** 0.5
-    assert st.koordinaten_radius_standardabweichung_km == pytest.approx(
-        expected_sigma)
+    assert st.koordinaten_radius_standardabweichung_km == pytest.approx(expected_sigma)
     # Positivitaets-Invariante: paarweise verschiedene Distanzen -> sigma > 0.
     assert st.koordinaten_radius_standardabweichung_km > 0.0
     # sigma darf die Bandbreite nicht ueberschreiten (Chebyshev-artige
@@ -10734,11 +11354,12 @@ def test_koordinaten_radius_standardabweichung_km_aus_seed_db(tmp_path):
     # Punkt-Grenzverteilung, immer aber <= Max - Min bei jeglicher
     # Verteilung im nicht-degenerierten Fall). Wir pruefen die schwaechere,
     # aber immer geltende Schranke sigma <= Spanne.
-    assert (st.koordinaten_radius_standardabweichung_km
-            <= st.koordinaten_radius_spanweite_km)
+    assert (
+        st.koordinaten_radius_standardabweichung_km
+        <= st.koordinaten_radius_spanweite_km
+    )
     d = st.as_dict()
-    assert d["koordinaten_radius_standardabweichung_km"] == round(
-        expected_sigma, 3)
+    assert d["koordinaten_radius_standardabweichung_km"] == round(expected_sigma, 3)
     c.close()
 
 
@@ -10747,6 +11368,7 @@ def test_koordinaten_radius_standardabweichung_km_leere_db(tmp_path):
     (kein Wertegrund fuer eine Streuung) - spiegelt die uebrigen
     koordinaten_radius_-Achsen-None-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_sigma.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_standardabweichung_km is None
@@ -10759,6 +11381,7 @@ def test_koordinaten_radius_standardabweichung_km_bei_einem_geocoded(tmp_path):
     Streuung moeglich), spiegelt das Min/Max/Mittel/Median-Single-Point-
     Kollaps-Verhalten."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_sigma.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10775,6 +11398,7 @@ def test_koordinaten_radius_standardabweichung_km_isotrope_verteilung(tmp_path):
     gleich, daher sigma kollabiert auf 0.0 - alle Radien identisch, keine
     Streuung. Symmetrisch zum spanweite_km-Kollaps in derselben Konfiguration."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "isotrop_sigma.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10793,6 +11417,7 @@ def test_koordinaten_radius_standardabweichung_km_nur_freitext_fundorte(tmp_path
     """Sammlung ohne geocoded Stuecke: sigma None, obwohl objekte_mit_fundort
     > 0. Spiegelt die Konvention der uebrigen koordinaten_radius_-Achsen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_sigma.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10804,7 +11429,7 @@ def test_koordinaten_radius_standardabweichung_km_nur_freitext_fundorte(tmp_path
     c.commit()
     st = compute_statistics(c)
     assert st.koordinaten_radius_standardabweichung_km is None
-    assert (st.as_dict()["koordinaten_radius_standardabweichung_km"] is None)
+    assert st.as_dict()["koordinaten_radius_standardabweichung_km"] is None
     c.close()
 
 
@@ -10813,8 +11438,8 @@ def test_koordinaten_radius_variationskoeffizient_prozent_aus_seed_db(tmp_path):
     als Vervollstaendigung des Sextetts min/max/durchschnitt/median/spanweite/
     sigma. Spiegelt das wert/gewicht/mohs/dichte/confidence_variations-
     koeffizient_prozent-Muster auf die geografische Achse."""
-    import math
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_cv.sqlite3")
     # Drei asymmetrische Stuecke - dieselbe Seed-Konfiguration wie in
     # sigma/spanweite/min/max-Tests, damit der erwartete CV gegen die
@@ -10833,15 +11458,20 @@ def test_koordinaten_radius_variationskoeffizient_prozent_aus_seed_db(tmp_path):
     st = compute_statistics(c)
     assert st.koordinaten_radius_variationskoeffizient_prozent is not None
     # Definitions-Invariante: CV == sigma / mean * 100.
-    expected_cv = (st.koordinaten_radius_standardabweichung_km
-                   / st.koordinaten_radius_durchschnitt_km * 100.0)
+    expected_cv = (
+        st.koordinaten_radius_standardabweichung_km
+        / st.koordinaten_radius_durchschnitt_km
+        * 100.0
+    )
     assert st.koordinaten_radius_variationskoeffizient_prozent == pytest.approx(
-        expected_cv)
+        expected_cv
+    )
     # Positivitaets-Invariante: paarweise verschiedene Radien -> CV > 0.
     assert st.koordinaten_radius_variationskoeffizient_prozent > 0.0
     d = st.as_dict()
     assert d["koordinaten_radius_variationskoeffizient_prozent"] == round(
-        expected_cv, 2)
+        expected_cv, 2
+    )
     c.close()
 
 
@@ -10849,11 +11479,11 @@ def test_koordinaten_radius_variationskoeffizient_prozent_leere_db(tmp_path):
     """Leere DB: CV None (mean undefined bei null geocoded Stuecken) -
     spiegelt die uebrigen radius-Achsen-None-Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_cv.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_radius_variationskoeffizient_prozent is None
-    assert (st.as_dict()["koordinaten_radius_variationskoeffizient_prozent"]
-            is None)
+    assert st.as_dict()["koordinaten_radius_variationskoeffizient_prozent"] is None
     c.close()
 
 
@@ -10864,6 +11494,7 @@ def test_koordinaten_radius_variationskoeffizient_prozent_bei_einem_geocoded(tmp
     None-Konvention (mean-basierte Groessen mit None statt 0.0 im Undefined-
     Fall)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10882,6 +11513,7 @@ def test_koordinaten_radius_variationskoeffizient_prozent_isotrope_verteilung(tm
     gleich, sigma kollabiert auf 0.0 -> CV = 0/mean = 0.0 (nicht None, weil
     mean > 0). Spiegelt die uniform-Konfiguration der uebrigen CV-Achsen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "isotrop_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10892,15 +11524,17 @@ def test_koordinaten_radius_variationskoeffizient_prozent_isotrope_verteilung(tm
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.koordinaten_radius_variationskoeffizient_prozent == pytest.approx(
-        0.0)
+    assert st.koordinaten_radius_variationskoeffizient_prozent == pytest.approx(0.0)
     c.close()
 
 
-def test_koordinaten_radius_variationskoeffizient_prozent_nur_freitext_fundorte(tmp_path):
+def test_koordinaten_radius_variationskoeffizient_prozent_nur_freitext_fundorte(
+    tmp_path,
+):
     """Sammlung ohne geocoded Stuecke: CV None (kein mean/sigma).
     Spiegelt die Konvention der uebrigen radius-Achsen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -10915,8 +11549,7 @@ def test_koordinaten_radius_variationskoeffizient_prozent_nur_freitext_fundorte(
     c.close()
 
 
-def _haversine_km(lat1: float, lon1: float,
-                  lat2: float, lon2: float) -> float:
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Test-Helper: Haversine-Distanz zwischen zwei Punkten in km.
 
     Spiegelt die in compute_statistics und repository.list_objects_in_radius/
@@ -10925,13 +11558,16 @@ def _haversine_km(lat1: float, lon1: float,
     kann, ohne die Implementierung zu spiegeln.
     """
     import math
+
     earth_radius_km = 6371.0
     lat1_rad = math.radians(lat1)
     lat2_rad = math.radians(lat2)
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
-    a = (math.sin(dlat / 2) ** 2
-         + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(dlon / 2) ** 2)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(dlon / 2) ** 2
+    )
     return 2 * earth_radius_km * math.asin(min(1.0, math.sqrt(a)))
 
 
@@ -10941,6 +11577,7 @@ def test_koordinaten_diameter_km_aus_seed_db(tmp_path):
     Schwerpunkts-Achse koordinaten_radius_max_km. Spiegelt das Punkt-Paar-
     Konzept als orthogonale Sicht zur Zentroid-Sicht."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "diameter.sqlite3")
     # Drei geocoded Stuecke: (46,7), (47,8), (48,9). Das groesste Paar ist
     # (46,7) <-> (48,9), spiegelt list_objects_in_bbox-typische Sammlungs-
@@ -10965,9 +11602,11 @@ def test_koordinaten_diameter_km_aus_seed_db(tmp_path):
     # Linke Schranke gilt strikt < hier, weil das mittlere Stueck (47,8)
     # mit dem Zentroid kollidiert und die Aussen-Stuecke das paarweise
     # Maximum bilden.
-    assert (st.koordinaten_radius_max_km
-            <= st.koordinaten_diameter_km
-            <= 2 * st.koordinaten_radius_max_km)
+    assert (
+        st.koordinaten_radius_max_km
+        <= st.koordinaten_diameter_km
+        <= 2 * st.koordinaten_radius_max_km
+    )
     d = st.as_dict()
     assert d["koordinaten_diameter_km"] == round(expected, 3)
     c.close()
@@ -10978,6 +11617,7 @@ def test_koordinaten_diameter_km_leere_db(tmp_path):
     paarweise Maximum) - spiegelt die koordinaten_radius_*/zentrum/bbox-
     Konvention."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer_diameter.sqlite3")
     st = compute_statistics(c)
     assert st.koordinaten_diameter_km is None
@@ -10990,6 +11630,7 @@ def test_koordinaten_diameter_km_bei_einem_geocoded(tmp_path):
     (kein Paar, der Punkt zu sich selbst hat Distanz 0). Spiegelt die
     koordinaten_radius_max/durchschnitt/median-Konvention bei n=1."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "einer_diameter.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -11009,6 +11650,7 @@ def test_koordinaten_diameter_km_nur_freitext_fundorte(tmp_path):
     obwohl objekte_mit_fundort > 0. Spiegelt die koordinaten_radius_*-Konvention
     bei leerer Geocoding-Subsammlung."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "freitext_diameter.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
@@ -11025,7 +11667,8 @@ def test_koordinaten_diameter_km_nur_freitext_fundorte(tmp_path):
 
 
 def test_koordinaten_diameter_km_groesser_als_radius_max_bei_bipolarer_sammlung(
-        tmp_path):
+    tmp_path,
+):
     """Bipolare Sammlung (zwei diametrale Cluster um den Zentroid):
     diameter ~ 2*radius_max - der Zentroid liegt genau zwischen den zwei
     aeussersten Stuecken, sodass beide etwa gleich weit vom Schwerpunkt
@@ -11033,6 +11676,7 @@ def test_koordinaten_diameter_km_groesser_als_radius_max_bei_bipolarer_sammlung(
     bildet. Differenziert klar vom einseitig geclusterten Fall (siehe
     Schiefe-Test), wo diameter deutlich unter 2*radius_max liegt."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bipolar_diameter.sqlite3")
     # Zwei spiegelsymmetrische Stuecke um (47,8): (46,7) und (48,9).
     # Zentroid = (47,8) genau in der Mitte. Radius_max ist die Distanz
@@ -11054,7 +11698,8 @@ def test_koordinaten_diameter_km_groesser_als_radius_max_bei_bipolarer_sammlung(
     # nahe 2*radius_max (Sphaeren-Verzerrung bei 2 Grad Lat/Lon-Span
     # bleibt klein, daher Abweichung < 0.5 %).
     assert st.koordinaten_diameter_km == pytest.approx(
-        2 * st.koordinaten_radius_max_km, rel=0.005)
+        2 * st.koordinaten_radius_max_km, rel=0.005
+    )
     c.close()
 
 
@@ -11066,6 +11711,7 @@ def test_koordinaten_diameter_km_einseitig_geclusterte_sammlung(tmp_path):
     zu-Ausreisser-Abstand. Diameter < 2*radius_max ist die Schiefe-
     Signatur, klar abgegrenzt vom bipolaren Fall (diameter ~ 2*radius_max)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "schief_diameter.sqlite3")
     # 9 Bern-Stuecke (46.95/7.45 +/- 0.02) + 1 Oslo-Stueck. Der Durchmesser
     # ist die Bern-zu-Oslo-Distanz (alle anderen Paare sind enger). Der
@@ -11082,8 +11728,7 @@ def test_koordinaten_diameter_km_einseitig_geclusterte_sammlung(tmp_path):
         ("OBJ_0009", "46.94, 7.46"),
         ("OBJ_0010", "59.91, 10.75"),
     ]
-    c.executemany(
-        "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)", rows)
+    c.executemany("INSERT INTO objects (obj_id, Fundort) VALUES (?,?)", rows)
     c.commit()
     st = compute_statistics(c)
     assert st.koordinaten_diameter_km is not None
@@ -11114,6 +11759,7 @@ def test_wert_variationskoeffizient_aus_seed_db(tmp_path):
     dimensionslose Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -11129,12 +11775,10 @@ def test_wert_variationskoeffizient_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.wert_durchschnitt_chf == 250.0
-    expected_cv = (12500.0 ** 0.5) / 250.0 * 100.0
-    assert st.wert_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-9)
+    expected_cv = (12500.0**0.5) / 250.0 * 100.0
+    assert st.wert_variationskoeffizient_prozent == pytest.approx(expected_cv, abs=1e-9)
     d = st.as_dict()
-    assert d["wert_variationskoeffizient_prozent"] == pytest.approx(
-        44.72, abs=1e-2)
+    assert d["wert_variationskoeffizient_prozent"] == pytest.approx(44.72, abs=1e-2)
     c.close()
 
 
@@ -11149,6 +11793,7 @@ def test_wert_variationskoeffizient_leer(tmp_path):
     None statt 0.0 im Undefined-Fall).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_cv_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_variationskoeffizient_prozent is None
@@ -11165,6 +11810,7 @@ def test_wert_variationskoeffizient_einzelobjekt(tmp_path):
     CV ist definiert (nicht None), weil mean > 0 (der Einzelwert selbst).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_cv_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -11186,6 +11832,7 @@ def test_wert_variationskoeffizient_uniform(tmp_path):
     Streuung ist massgeblich.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_cv_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -11206,11 +11853,16 @@ def test_wert_variationskoeffizient_skalen_invariant(tmp_path):
     unterschiedliche mean (1x vs. 10x), aber identische CVs.
     """
     from stonebook.db.database import open_db
+
     c1 = open_db(tmp_path / "w_cv_klein.sqlite3")
     c1.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 20.0),
-         ("OBJ_0003", 30.0), ("OBJ_0004", 40.0)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 20.0),
+            ("OBJ_0003", 30.0),
+            ("OBJ_0004", 40.0),
+        ],
     )
     c1.commit()
     cv_klein = compute_statistics(c1).wert_variationskoeffizient_prozent
@@ -11219,8 +11871,12 @@ def test_wert_variationskoeffizient_skalen_invariant(tmp_path):
     c2 = open_db(tmp_path / "w_cv_gross.sqlite3")
     c2.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 100.0), ("OBJ_0002", 200.0),
-         ("OBJ_0003", 300.0), ("OBJ_0004", 400.0)],
+        [
+            ("OBJ_0001", 100.0),
+            ("OBJ_0002", 200.0),
+            ("OBJ_0003", 300.0),
+            ("OBJ_0004", 400.0),
+        ],
     )
     c2.commit()
     cv_gross = compute_statistics(c2).wert_variationskoeffizient_prozent
@@ -11242,16 +11898,15 @@ def test_wert_variationskoeffizient_reagiert_auf_ausreisser(tmp_path):
     Feldspat-Klasse mit CV 0%).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_cv_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 50.0) for i in range(1, 10)]
     rows.append(("OBJ_0010", 5000.0))
-    c.executemany(
-        "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)", rows)
+    c.executemany("INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)", rows)
     c.commit()
     st = compute_statistics(c)
     expected_cv = 1485.0 / 545.0 * 100.0
-    assert st.wert_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-9)
+    assert st.wert_variationskoeffizient_prozent == pytest.approx(expected_cv, abs=1e-9)
     c.close()
 
 
@@ -11265,6 +11920,7 @@ def test_gewicht_variationskoeffizient_aus_seed_db(tmp_path):
     proportionalen Werten, weil CV skalen-invariant ist).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -11280,12 +11936,12 @@ def test_gewicht_variationskoeffizient_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.gewicht_durchschnitt_g == 25.0
-    expected_cv = (125.0 ** 0.5) / 25.0 * 100.0
+    expected_cv = (125.0**0.5) / 25.0 * 100.0
     assert st.gewicht_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-9)
+        expected_cv, abs=1e-9
+    )
     d = st.as_dict()
-    assert d["gewicht_variationskoeffizient_prozent"] == pytest.approx(
-        44.72, abs=1e-2)
+    assert d["gewicht_variationskoeffizient_prozent"] == pytest.approx(44.72, abs=1e-2)
     c.close()
 
 
@@ -11298,6 +11954,7 @@ def test_gewicht_variationskoeffizient_leer(tmp_path):
     Konsumenten (as_dict / CLI / Dashboard) transparent unterscheidbar.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_cv_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_variationskoeffizient_prozent is None
@@ -11315,6 +11972,7 @@ def test_gewicht_variationskoeffizient_einzelobjekt(tmp_path):
     Einzel-Gewicht-Wert selbst).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_cv_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -11335,6 +11993,7 @@ def test_gewicht_variationskoeffizient_uniform(tmp_path):
     test_wert_variationskoeffizient_uniform auf die Massen-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_cv_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -11355,11 +12014,11 @@ def test_gewicht_variationskoeffizient_skalen_invariant(tmp_path):
     mean, aber identische CVs.
     """
     from stonebook.db.database import open_db
+
     c1 = open_db(tmp_path / "g_cv_klein.sqlite3")
     c1.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
-        [("OBJ_0001", 1.0), ("OBJ_0002", 2.0),
-         ("OBJ_0003", 3.0), ("OBJ_0004", 4.0)],
+        [("OBJ_0001", 1.0), ("OBJ_0002", 2.0), ("OBJ_0003", 3.0), ("OBJ_0004", 4.0)],
     )
     c1.commit()
     cv_klein = compute_statistics(c1).gewicht_variationskoeffizient_prozent
@@ -11368,8 +12027,12 @@ def test_gewicht_variationskoeffizient_skalen_invariant(tmp_path):
     c2 = open_db(tmp_path / "g_cv_gross.sqlite3")
     c2.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 20.0),
-         ("OBJ_0003", 30.0), ("OBJ_0004", 40.0)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 20.0),
+            ("OBJ_0003", 30.0),
+            ("OBJ_0004", 40.0),
+        ],
     )
     c2.commit()
     cv_gross = compute_statistics(c2).gewicht_variationskoeffizient_prozent
@@ -11389,17 +12052,18 @@ def test_gewicht_variationskoeffizient_reagiert_auf_ausreisser(tmp_path):
     komplementaer zu Median (bleibt bei 1.0 g).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_cv_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 1.0) for i in range(1, 10)]
     rows.append(("OBJ_0010", 100.0))
-    c.executemany(
-        "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)", rows)
+    c.executemany("INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)", rows)
     c.commit()
     st = compute_statistics(c)
     # sigma ≈ sqrt(882.09), mean = 10.9
-    expected_cv = (882.09 ** 0.5) / 10.9 * 100.0
+    expected_cv = (882.09**0.5) / 10.9 * 100.0
     assert st.gewicht_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-6)
+        expected_cv, abs=1e-6
+    )
     c.close()
 
 
@@ -11414,6 +12078,7 @@ def test_mohs_variationskoeffizient_aus_seed_db(tmp_path):
     ≈ 24.85 %.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -11428,12 +12093,14 @@ def test_mohs_variationskoeffizient_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.mohs_kollektion_durchschnitt == pytest.approx(4.5, abs=1e-9)
-    expected_cv = (1.25 ** 0.5) / 4.5 * 100.0
+    expected_cv = (1.25**0.5) / 4.5 * 100.0
     assert st.mohs_kollektion_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-6)
+        expected_cv, abs=1e-6
+    )
     d = st.as_dict()
     assert d["mohs_kollektion_variationskoeffizient_prozent"] == pytest.approx(
-        24.85, abs=1e-2)
+        24.85, abs=1e-2
+    )
     c.close()
 
 
@@ -11445,6 +12112,7 @@ def test_mohs_variationskoeffizient_leer(tmp_path):
     ebenfalls None, nicht 0.0.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_cv_leer.sqlite3")
     st = compute_statistics(c)
     assert st.mohs_kollektion_variationskoeffizient_prozent is None
@@ -11461,6 +12129,7 @@ def test_mohs_variationskoeffizient_uniform(tmp_path):
     test_gewicht_variationskoeffizient_uniform.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_cv_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -11470,7 +12139,8 @@ def test_mohs_variationskoeffizient_uniform(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.mohs_kollektion_variationskoeffizient_prozent == pytest.approx(
-        0.0, abs=1e-9)
+        0.0, abs=1e-9
+    )
     c.close()
 
 
@@ -11485,17 +12155,21 @@ def test_mohs_variationskoeffizient_reagiert_auf_ausreisser(tmp_path):
     vergleichbar mit CV Wert und CV Gewicht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_cv_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 7.0, 7.0) for i in range(1, 10)]
     rows.append(("OBJ_0010", 1.0, 1.0))
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
-        "VALUES (?, ?, ?)", rows)
+        "VALUES (?, ?, ?)",
+        rows,
+    )
     c.commit()
     st = compute_statistics(c)
     expected_cv = 1.8 / 6.4 * 100.0
     assert st.mohs_kollektion_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-4)
+        expected_cv, abs=1e-4
+    )
     c.close()
 
 
@@ -11509,6 +12183,7 @@ def test_dichte_variationskoeffizient_aus_seed_db(tmp_path):
     CV = 1.118 / 3.5 * 100 ≈ 31.94 %.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -11523,12 +12198,14 @@ def test_dichte_variationskoeffizient_aus_seed_db(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.dichte_kollektion_durchschnitt == pytest.approx(3.5, abs=1e-9)
-    expected_cv = (1.25 ** 0.5) / 3.5 * 100.0
+    expected_cv = (1.25**0.5) / 3.5 * 100.0
     assert st.dichte_kollektion_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-6)
+        expected_cv, abs=1e-6
+    )
     d = st.as_dict()
     assert d["dichte_kollektion_variationskoeffizient_prozent"] == pytest.approx(
-        31.94, abs=1e-2)
+        31.94, abs=1e-2
+    )
     c.close()
 
 
@@ -11539,6 +12216,7 @@ def test_dichte_variationskoeffizient_leer(tmp_path):
     None-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_cv_leer.sqlite3")
     st = compute_statistics(c)
     assert st.dichte_kollektion_variationskoeffizient_prozent is None
@@ -11555,6 +12233,7 @@ def test_dichte_variationskoeffizient_uniform(tmp_path):
     Konvention aus dem CV-Quartett.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_cv_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -11564,7 +12243,8 @@ def test_dichte_variationskoeffizient_uniform(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.dichte_kollektion_variationskoeffizient_prozent == pytest.approx(
-        0.0, abs=1e-9)
+        0.0, abs=1e-9
+    )
     c.close()
 
 
@@ -11580,17 +12260,21 @@ def test_dichte_variationskoeffizient_reagiert_auf_ausreisser(tmp_path):
     CV ≈ 1.4550 / 3.135 * 100 ≈ 46.4 %.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_cv_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 2.65, 2.65) for i in range(1, 10)]
     rows.append(("OBJ_0010", 7.5, 7.5))
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
-        "VALUES (?, ?, ?)", rows)
+        "VALUES (?, ?, ?)",
+        rows,
+    )
     c.commit()
     st = compute_statistics(c)
-    expected_cv = (2.117025 ** 0.5) / 3.135 * 100.0
+    expected_cv = (2.117025**0.5) / 3.135 * 100.0
     assert st.dichte_kollektion_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-2)
+        expected_cv, abs=1e-2
+    )
     c.close()
 
 
@@ -11603,6 +12287,7 @@ def test_confidence_min_prozent_aus_seed_db(tmp_path):
     durchschnitt_/median_confidence_prozent).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_min.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11631,6 +12316,7 @@ def test_confidence_min_prozent_leer(tmp_path):
     suggerieren wuerde).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_min_leer.sqlite3")
     st = compute_statistics(c)
     assert st.confidence_min_prozent is None
@@ -11649,13 +12335,14 @@ def test_confidence_min_prozent_ignoriert_out_of_range(tmp_path):
     Datensaetze separat.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_min_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
-            ("OBJ_0001", -50),   # out-of-range, ignoriert
+            ("OBJ_0001", -50),  # out-of-range, ignoriert
             ("OBJ_0002", 40),
-            ("OBJ_0003", 200),   # out-of-range, ignoriert
+            ("OBJ_0003", 200),  # out-of-range, ignoriert
             ("OBJ_0004", 90),
             ("OBJ_0005", None),  # NULL, ignoriert
         ],
@@ -11675,6 +12362,7 @@ def test_confidence_min_prozent_einzelobjekt(tmp_path):
     (min/median/durchschnitt) auf denselben Wert.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_min_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11698,6 +12386,7 @@ def test_confidence_max_prozent_aus_seed_db(tmp_path):
     Extremum-Paar (min + max) symmetrisch zur Wert-/Gewicht-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_max.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11728,6 +12417,7 @@ def test_confidence_max_prozent_leer(tmp_path):
     werden darf.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_max_leer.sqlite3")
     st = compute_statistics(c)
     assert st.confidence_max_prozent is None
@@ -11745,14 +12435,15 @@ def test_confidence_max_prozent_ignoriert_out_of_range(tmp_path):
     den 200er-Datensatz separat.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_max_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
             ("OBJ_0001", 40),
             ("OBJ_0002", 90),
-            ("OBJ_0003", 200),   # out-of-range, ignoriert
-            ("OBJ_0004", -50),   # out-of-range, ignoriert
+            ("OBJ_0003", 200),  # out-of-range, ignoriert
+            ("OBJ_0004", -50),  # out-of-range, ignoriert
             ("OBJ_0005", None),  # NULL, ignoriert
         ],
     )
@@ -11771,6 +12462,7 @@ def test_confidence_max_prozent_bei_einem_eintrag_gleich_min(tmp_path):
     zeigen denselben Einzelwert.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_max_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11796,6 +12488,7 @@ def test_confidence_standardabweichung_prozent_aus_bekannten_werten(tmp_path):
     Semantik (Populations-Variante mit Divisor n).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_sigma.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11811,11 +12504,11 @@ def test_confidence_standardabweichung_prozent_aus_bekannten_werten(tmp_path):
     st = compute_statistics(c)
     assert st.durchschnitt_confidence_prozent == 60.0
     assert st.confidence_standardabweichung_prozent == pytest.approx(
-        800.0 ** 0.5, abs=1e-9)
+        800.0**0.5, abs=1e-9
+    )
     # as_dict rundet auf 2 Nachkommastellen (spiegelt wert/gewicht-sigma-
     # Serialisierung).
-    assert st.as_dict()["confidence_standardabweichung_prozent"] == round(
-        800.0 ** 0.5, 2)
+    assert st.as_dict()["confidence_standardabweichung_prozent"] == round(800.0**0.5, 2)
     c.close()
 
 
@@ -11828,6 +12521,7 @@ def test_confidence_standardabweichung_prozent_leer(tmp_path):
     transparent unterscheiden koennen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_sigma_leer.sqlite3")
     st = compute_statistics(c)
     assert st.confidence_standardabweichung_prozent is None
@@ -11849,6 +12543,7 @@ def test_confidence_standardabweichung_prozent_ignoriert_out_of_range(tmp_path):
     gefilterten Menge inkonsistent (dokumentiert im stats.py-Kommentar).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_sigma_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11856,15 +12551,16 @@ def test_confidence_standardabweichung_prozent_ignoriert_out_of_range(tmp_path):
             ("OBJ_0001", 60),
             ("OBJ_0002", 70),
             ("OBJ_0003", 80),
-            ("OBJ_0004", 200),   # out-of-range, ignoriert
-            ("OBJ_0005", -50),   # out-of-range, ignoriert
+            ("OBJ_0004", 200),  # out-of-range, ignoriert
+            ("OBJ_0005", -50),  # out-of-range, ignoriert
             ("OBJ_0006", None),  # NULL, ignoriert
         ],
     )
     c.commit()
     st = compute_statistics(c)
     assert st.confidence_standardabweichung_prozent == pytest.approx(
-        (200.0 / 3.0) ** 0.5, abs=1e-9)
+        (200.0 / 3.0) ** 0.5, abs=1e-9
+    )
     c.close()
 
 
@@ -11876,6 +12572,7 @@ def test_confidence_standardabweichung_prozent_bei_einem_eintrag_ist_null(tmp_pa
     Streuung mathematisch 0.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_sigma_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11894,6 +12591,7 @@ def test_confidence_standardabweichung_prozent_bei_uniformen_werten_ist_null(tmp
     Abweichungen zum Mittel sind 0, damit ist die Varianz und sigma 0.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_sigma_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11923,6 +12621,7 @@ def test_confidence_variationskoeffizient_aus_bekannten_werten(tmp_path):
     auf denselben Werten nachvollziehbar bleibt.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_cv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11936,13 +12635,15 @@ def test_confidence_variationskoeffizient_aus_bekannten_werten(tmp_path):
     )
     c.commit()
     st = compute_statistics(c)
-    expected_cv = (800.0 ** 0.5) / 60.0 * 100.0
+    expected_cv = (800.0**0.5) / 60.0 * 100.0
     assert st.confidence_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-6)
+        expected_cv, abs=1e-6
+    )
     # as_dict rundet auf 2 Nachkommastellen (spiegelt wert/gewicht/mohs/
     # dichte-CV-Serialisierung).
     assert st.as_dict()["confidence_variationskoeffizient_prozent"] == round(
-        expected_cv, 2)
+        expected_cv, 2
+    )
     c.close()
 
 
@@ -11955,6 +12656,7 @@ def test_confidence_variationskoeffizient_leer(tmp_path):
     transparent unterscheiden koennen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_cv_leer.sqlite3")
     st = compute_statistics(c)
     assert st.confidence_variationskoeffizient_prozent is None
@@ -11970,6 +12672,7 @@ def test_confidence_variationskoeffizient_bei_uniformen_werten_ist_null(tmp_path
     sigma 0 und CV = 0 / mean * 100 = 0.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_cv_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11977,8 +12680,7 @@ def test_confidence_variationskoeffizient_bei_uniformen_werten_ist_null(tmp_path
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.confidence_variationskoeffizient_prozent == pytest.approx(
-        0.0, abs=1e-9)
+    assert st.confidence_variationskoeffizient_prozent == pytest.approx(0.0, abs=1e-9)
     c.close()
 
 
@@ -11988,6 +12690,7 @@ def test_confidence_variationskoeffizient_bei_einem_eintrag_ist_null(tmp_path):
     Single-Point-Kollaps analog CV Wert / CV Gewicht / CV Mohs / CV Dichte.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_cv_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -11995,8 +12698,7 @@ def test_confidence_variationskoeffizient_bei_einem_eintrag_ist_null(tmp_path):
     )
     c.commit()
     st = compute_statistics(c)
-    assert st.confidence_variationskoeffizient_prozent == pytest.approx(
-        0.0, abs=1e-9)
+    assert st.confidence_variationskoeffizient_prozent == pytest.approx(0.0, abs=1e-9)
     c.close()
 
 
@@ -12012,6 +12714,7 @@ def test_confidence_variationskoeffizient_reagiert_auf_ausreisser(tmp_path):
     Gewicht / CV Mohs / CV Dichte.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_cv_ausreisser.sqlite3")
     rows = [(f"OBJ_{i:04d}", 90) for i in range(1, 10)]
     rows.append(("OBJ_0010", 20))
@@ -12023,7 +12726,8 @@ def test_confidence_variationskoeffizient_reagiert_auf_ausreisser(tmp_path):
     st = compute_statistics(c)
     expected_cv = 21.0 / 83.0 * 100.0
     assert st.confidence_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-6)
+        expected_cv, abs=1e-6
+    )
     c.close()
 
 
@@ -12035,6 +12739,7 @@ def test_confidence_variationskoeffizient_ignoriert_out_of_range(tmp_path):
     ergibt lokal Ø=70, Varianz=200/3, sigma=sqrt(200/3), CV=sigma/70*100.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "conf_cv_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -12052,7 +12757,8 @@ def test_confidence_variationskoeffizient_ignoriert_out_of_range(tmp_path):
     expected_sigma = (200.0 / 3.0) ** 0.5
     expected_cv = expected_sigma / 70.0 * 100.0
     assert st.confidence_variationskoeffizient_prozent == pytest.approx(
-        expected_cv, abs=1e-9)
+        expected_cv, abs=1e-9
+    )
     c.close()
 
 
@@ -12064,6 +12770,7 @@ def test_wert_spanweite_aus_seed_db(tmp_path):
     auf die Original-Einheiten-Bandbreiten-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -12095,6 +12802,7 @@ def test_wert_spanweite_leer(tmp_path):
     waehrend CV mathematisch undefined ist (Division durch mean = 0).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_span_leer.sqlite3")
     st = compute_statistics(c)
     assert st.wert_spanweite_chf == 0.0
@@ -12111,6 +12819,7 @@ def test_wert_spanweite_einzelobjekt(tmp_path):
     und keine Bandbreite.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_span_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -12131,6 +12840,7 @@ def test_wert_spanweite_uniform(tmp_path):
     Uniform-Kollaps-Semantik.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_span_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -12152,6 +12862,7 @@ def test_wert_spanweite_reagiert_auf_ausreisser(tmp_path):
     auf die Verteilungsform, die Spannweite auf die Extremwerte.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_span_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 50.0) for i in range(1, 11)]
     rows.append(("OBJ_0011", 5000.0))
@@ -12176,6 +12887,7 @@ def test_wert_spanweite_konsistent_mit_min_max(tmp_path):
     Identitaet verlassen koennen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w_span_konsistent.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -12199,6 +12911,7 @@ def test_gewicht_spanweite_aus_seed_db(tmp_path):
     Massen-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -12228,6 +12941,7 @@ def test_gewicht_spanweite_leer(tmp_path):
     (min/max/median/durchschnitt/sigma) = 0.0 bei leerer DB.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_span_leer.sqlite3")
     st = compute_statistics(c)
     assert st.gewicht_spanweite_g == 0.0
@@ -12243,6 +12957,7 @@ def test_gewicht_spanweite_einzelobjekt(tmp_path):
     test_wert_spanweite_einzelobjekt und die sigma-Kollaps-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_span_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -12263,6 +12978,7 @@ def test_gewicht_spanweite_uniform(tmp_path):
     Gewicht-sigma-/CV-Uniform-Kollaps-Semantik.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_span_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -12282,6 +12998,7 @@ def test_gewicht_spanweite_reagiert_auf_ausreisser(tmp_path):
     test_wert_spanweite_reagiert_auf_ausreisser auf die Massen-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_span_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 5.0) for i in range(1, 11)]
     rows.append(("OBJ_0011", 5000.0))
@@ -12305,6 +13022,7 @@ def test_gewicht_spanweite_konsistent_mit_min_max(tmp_path):
     Dashboard-/Report-Konsumenten sich auf die Identitaet verlassen koennen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_span_konsistent.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -12328,6 +13046,7 @@ def test_mohs_spanweite_aus_seed_db(tmp_path):
     Aufbau) auf die Haerte-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -12360,6 +13079,7 @@ def test_mohs_spanweite_leer(tmp_path):
     im Undefined-Fall None statt 0.0.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_span_leer.sqlite3")
     st = compute_statistics(c)
     assert st.mohs_kollektion_spanweite is None
@@ -12375,6 +13095,7 @@ def test_mohs_spanweite_einzelobjekt(tmp_path):
     test_gewicht_spanweite_einzelobjekt und die sigma-Kollaps-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_span_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -12396,6 +13117,7 @@ def test_mohs_spanweite_uniform(tmp_path):
     Mohs-sigma-/CV-Uniform-Kollaps-Semantik.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_span_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -12416,12 +13138,14 @@ def test_mohs_spanweite_reagiert_auf_ausreisser(tmp_path):
     test_gewicht_spanweite_reagiert_auf_ausreisser auf die Haerte-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_span_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 3.0, 3.0) for i in range(1, 10)]
     rows.append(("OBJ_0010", 10.0, 10.0))
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
-        "VALUES (?, ?, ?)", rows,
+        "VALUES (?, ?, ?)",
+        rows,
     )
     c.commit()
     st = compute_statistics(c)
@@ -12441,6 +13165,7 @@ def test_mohs_spanweite_konsistent_mit_min_max(tmp_path):
     und mohs_kollektion_min ab.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_span_konsistent.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -12454,7 +13179,8 @@ def test_mohs_spanweite_konsistent_mit_min_max(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.mohs_kollektion_spanweite == (
-        st.mohs_kollektion_max - st.mohs_kollektion_min)
+        st.mohs_kollektion_max - st.mohs_kollektion_min
+    )
     c.close()
 
 
@@ -12466,6 +13192,7 @@ def test_dichte_spanweite_aus_seed_db(tmp_path):
     die Dichte-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -12496,6 +13223,7 @@ def test_dichte_spanweite_leer(tmp_path):
     0.0 liefern - Konvention der Dichte-Bereichsgroessen).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_span_leer.sqlite3")
     st = compute_statistics(c)
     assert st.dichte_kollektion_spanweite is None
@@ -12511,6 +13239,7 @@ def test_dichte_spanweite_einzelobjekt(tmp_path):
     test_mohs_spanweite_einzelobjekt und die sigma-Kollaps-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_span_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -12532,6 +13261,7 @@ def test_dichte_spanweite_uniform(tmp_path):
     Dichte-sigma-/CV-Uniform-Kollaps-Semantik.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_span_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -12552,12 +13282,14 @@ def test_dichte_spanweite_reagiert_auf_ausreisser(tmp_path):
     test_mohs_spanweite_reagiert_auf_ausreisser auf die Dichte-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_span_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 2.65, 2.65) for i in range(1, 10)]
     rows.append(("OBJ_0010", 7.5, 7.5))
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
-        "VALUES (?, ?, ?)", rows,
+        "VALUES (?, ?, ?)",
+        rows,
     )
     c.commit()
     st = compute_statistics(c)
@@ -12577,6 +13309,7 @@ def test_dichte_spanweite_konsistent_mit_min_max(tmp_path):
     und dichte_kollektion_min ab.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "d_span_konsistent.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -12590,7 +13323,8 @@ def test_dichte_spanweite_konsistent_mit_min_max(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.dichte_kollektion_spanweite == (
-        st.dichte_kollektion_max - st.dichte_kollektion_min)
+        st.dichte_kollektion_max - st.dichte_kollektion_min
+    )
     c.close()
 
 
@@ -12601,6 +13335,7 @@ def test_confidence_spanweite_aus_seed_db(tmp_path):
     Spiegelt test_dichte_spanweite_aus_seed_db auf die Confidence-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -12631,6 +13366,7 @@ def test_confidence_spanweite_leer(tmp_path):
     sigma/CV her.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span_leer.sqlite3")
     st = compute_statistics(c)
     assert st.confidence_spanweite_prozent is None
@@ -12646,6 +13382,7 @@ def test_confidence_spanweite_einzelobjekt(tmp_path):
     test_dichte_spanweite_einzelobjekt und die sigma-Kollaps-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span_1.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -12666,6 +13403,7 @@ def test_confidence_spanweite_uniform(tmp_path):
     Uniform-Kollaps-Semantik.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span_uniform.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -12685,6 +13423,7 @@ def test_confidence_spanweite_reagiert_auf_ausreisser(tmp_path):
     test_dichte_spanweite_reagiert_auf_ausreisser auf die Confidence-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span_ausreisser.sqlite3")
     rows = [("OBJ_%04d" % i, 90) for i in range(1, 10)]
     rows.append(("OBJ_0010", 20))
@@ -12710,14 +13449,15 @@ def test_confidence_spanweite_ignoriert_out_of_range(tmp_path):
     solche Datensaetze separat; die Spannweite bleibt strikt auf 0..100.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span_oor.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
-            ("OBJ_0001", -50),   # out-of-range, ignoriert
+            ("OBJ_0001", -50),  # out-of-range, ignoriert
             ("OBJ_0002", 40),
             ("OBJ_0003", 90),
-            ("OBJ_0004", 200),   # out-of-range, ignoriert
+            ("OBJ_0004", 200),  # out-of-range, ignoriert
             ("OBJ_0005", None),
         ],
     )
@@ -12739,6 +13479,7 @@ def test_confidence_spanweite_konsistent_mit_min_max(tmp_path):
     und confidence_min_prozent ab.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "c_span_konsistent.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -12752,5 +13493,6 @@ def test_confidence_spanweite_konsistent_mit_min_max(tmp_path):
     c.commit()
     st = compute_statistics(c)
     assert st.confidence_spanweite_prozent == (
-        st.confidence_max_prozent - st.confidence_min_prozent)
+        st.confidence_max_prozent - st.confidence_min_prozent
+    )
     c.close()

@@ -5,6 +5,7 @@ um Duplikate automatisch zusammenzufuehren. Bei spaeter erkannten Duplikaten
 (im GUI oder per Skript) braucht es dieselbe Logik im laufenden Betrieb:
 Bilder umhaengen, Felder mergen, Alias eintragen, Member-Objekt loeschen.
 """
+
 from __future__ import annotations
 
 from stonebook.db.repository import AliasRepo, AnalysisRepo, ImageRepo, ObjectRepo
@@ -13,10 +14,15 @@ from stonebook.db.repository import AliasRepo, AnalysisRepo, ImageRepo, ObjectRe
 _MERGE_SKIP = ("obj_id", "status", "folder_path", "erstellt_am", "geaendert_am")
 
 
-def merge_into_canonical(objects: ObjectRepo, images: ImageRepo, aliases: AliasRepo,
-                         member_id: str, canonical_id: str,
-                         quelle: str = "manuell",
-                         analyses: AnalysisRepo | None = None) -> list[str]:
+def merge_into_canonical(
+    objects: ObjectRepo,
+    images: ImageRepo,
+    aliases: AliasRepo,
+    member_id: str,
+    canonical_id: str,
+    quelle: str = "manuell",
+    analyses: AnalysisRepo | None = None,
+) -> list[str]:
     """Verschmilzt ``member_id`` in ``canonical_id``.
 
     Schritte (in dieser Reihenfolge, eine offene Transaktion):

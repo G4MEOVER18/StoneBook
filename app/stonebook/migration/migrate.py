@@ -4,6 +4,7 @@ CLI:
     python -m stonebook.migration.migrate [repo_root]
                                           [--db PATH] [--report-json] [--quiet]
 """
+
 import argparse
 import json
 import sys
@@ -92,16 +93,25 @@ def migrate(root: Path, db_file: Path, log=print) -> dict:
             alias_map[member_id] = canonical
             if objects.exists(member_id):
                 conflicts = merge_into_canonical(
-                    objects, images, aliases, member_id, canonical,
-                    quelle="duplikat_gruppen.json")
+                    objects,
+                    images,
+                    aliases,
+                    member_id,
+                    canonical,
+                    quelle="duplikat_gruppen.json",
+                )
                 if conflicts:
                     conflicts_total += len(conflicts)
-                    log(f"   Konflikt {member_id} → {canonical}: {', '.join(conflicts)} (Kanon behalten)")
+                    log(
+                        f"   Konflikt {member_id} → {canonical}: {', '.join(conflicts)} (Kanon behalten)"
+                    )
             else:
                 # Member existiert nicht als Objekt (kein Skelett-/CSV-Eintrag),
                 # aber Bilder/Ordner unter dieser ID koennen existieren - Alias trotzdem eintragen.
                 aliases.add(member_id, canonical, "duplikat_gruppen.json")
-    log(f"   {len(groups)} Gruppen, {aliases.count()} Aliase, {conflicts_total} Feldkonflikte")
+    log(
+        f"   {len(groups)} Gruppen, {aliases.count()} Aliase, {conflicts_total} Feldkonflikte"
+    )
 
     # 4. Bild-Indexierung
     log("4/5 Bilder indexieren …")
@@ -123,8 +133,10 @@ def migrate(root: Path, db_file: Path, log=print) -> dict:
         "konflikte": conflicts_total,
         "parse_fehler": parse_errors,
     }
-    log(f"Fertig: {report['objekte']} Objekte ({report['aktiv']} aktiv), "
-        f"{report['aliase']} Aliase, {report['bilder']} Bilder")
+    log(
+        f"Fertig: {report['objekte']} Objekte ({report['aktiv']} aktiv), "
+        f"{report['aliase']} Aliase, {report['bilder']} Bilder"
+    )
     conn.close()
     return report
 
@@ -134,17 +146,29 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         prog="python -m stonebook.migration.migrate",
         description="Baut die StoneBook-SQLite-DB aus den CSV-Quellen neu auf.",
     )
-    p.add_argument("repo_root", nargs="?", default=None,
-                   help="Repo-Root (Ordner mit objects/ und data/). "
-                        "Default: drei Ebenen ueber dem Modul.")
-    p.add_argument("--db", type=Path, default=None,
-                   help="Ziel-Pfad fuer die SQLite-Datei "
-                        "(Default: <repo>/data/db/stonebook.sqlite3).")
-    p.add_argument("--report-json", action="store_true",
-                   help="Schreibt den Kennzahlen-Report als JSON auf stdout "
-                        "(unterdrueckt das Standard-Log).")
-    p.add_argument("--quiet", action="store_true",
-                   help="Unterdrueckt die Fortschrittsausgaben.")
+    p.add_argument(
+        "repo_root",
+        nargs="?",
+        default=None,
+        help="Repo-Root (Ordner mit objects/ und data/). "
+        "Default: drei Ebenen ueber dem Modul.",
+    )
+    p.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help="Ziel-Pfad fuer die SQLite-Datei "
+        "(Default: <repo>/data/db/stonebook.sqlite3).",
+    )
+    p.add_argument(
+        "--report-json",
+        action="store_true",
+        help="Schreibt den Kennzahlen-Report als JSON auf stdout "
+        "(unterdrueckt das Standard-Log).",
+    )
+    p.add_argument(
+        "--quiet", action="store_true", help="Unterdrueckt die Fortschrittsausgaben."
+    )
     return p
 
 
@@ -154,8 +178,9 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         pass
     args = _build_arg_parser().parse_args(argv)
-    root = (Path(args.repo_root) if args.repo_root
-            else Path(__file__).resolve().parents[3])
+    root = (
+        Path(args.repo_root) if args.repo_root else Path(__file__).resolve().parents[3]
+    )
     if not (root / "objects").is_dir():
         print(f"Kein StoneBook-Repo unter: {root}", file=sys.stderr)
         return 1

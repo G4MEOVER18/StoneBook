@@ -17,6 +17,7 @@ Beispiele:
     python -m stonebook.db.maintenance_cli fts-optimize             # FTS5 optimize (Segmente mergen)
     python -m stonebook.db.maintenance_cli fts-rebuild              # FTS5 aus objects neu aufbauen
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,19 +27,27 @@ from pathlib import Path
 
 from stonebook.db.database import connect, default_db_file
 from stonebook.db.integrity import find_duplicate_image_sha256
-from stonebook.db.maintenance import (analyze, database_size_bytes, free_bytes,
-                                      db_file_bytes, deep_check,
-                                      delete_dangling_aliases,
-                                      delete_orphan_images,
-                                      delete_orphan_ki_analysen,
-                                      foreign_key_check,
-                                      fragmentierungs_quote_prozent,
-                                      free_page_count,
-                                      fts_integrity_check, fts_optimize,
-                                      fts_rebuild, optimize, page_count,
-                                      quick_check,
-                                      used_bytes,
-                                      vacuum)
+from stonebook.db.maintenance import (
+    analyze,
+    database_size_bytes,
+    db_file_bytes,
+    deep_check,
+    delete_dangling_aliases,
+    delete_orphan_images,
+    delete_orphan_ki_analysen,
+    foreign_key_check,
+    fragmentierungs_quote_prozent,
+    free_bytes,
+    free_page_count,
+    fts_integrity_check,
+    fts_optimize,
+    fts_rebuild,
+    optimize,
+    page_count,
+    quick_check,
+    used_bytes,
+    vacuum,
+)
 
 
 def _resolve_db(args: argparse.Namespace) -> Path | None:
@@ -94,8 +103,12 @@ def _cmd_check(args: argparse.Namespace) -> int:
     finally:
         conn.close()
     if args.json:
-        json.dump({"ok": not messages, "messages": messages},
-                  sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(
+            {"ok": not messages, "messages": messages},
+            sys.stdout,
+            ensure_ascii=False,
+            indent=1,
+        )
         sys.stdout.write("\n")
     elif messages:
         print("FEHLER: SQLite quick_check meldet Probleme:")
@@ -119,8 +132,12 @@ def _cmd_deepcheck(args: argparse.Namespace) -> int:
     # Spiegelt _cmd_check exakt (gleiche Output-/Exit-Konvention); deep_check
     # ist die Voll-Variante des SQLite-Selbstchecks.
     if args.json:
-        json.dump({"ok": not messages, "messages": messages},
-                  sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(
+            {"ok": not messages, "messages": messages},
+            sys.stdout,
+            ensure_ascii=False,
+            indent=1,
+        )
         sys.stdout.write("\n")
     elif messages:
         print("FEHLER: SQLite integrity_check meldet Probleme:")
@@ -146,13 +163,19 @@ def _cmd_fkcheck(args: argparse.Namespace) -> int:
         for t, r, p, f in violations
     ]
     if args.json:
-        json.dump({"ok": not items, "violations": items},
-                  sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(
+            {"ok": not items, "violations": items},
+            sys.stdout,
+            ensure_ascii=False,
+            indent=1,
+        )
         sys.stdout.write("\n")
     elif items:
         print(f"FEHLER: PRAGMA foreign_key_check meldet {len(items)} Verletzung(en):")
         for v in items:
-            print(f"  - {v['table']} rowid={v['rowid']} → {v['parent_table']} (fkid={v['fkid']})")
+            print(
+                f"  - {v['table']} rowid={v['rowid']} → {v['parent_table']} (fkid={v['fkid']})"
+            )
     else:
         print("OK: PRAGMA foreign_key_check ohne Befund.")
     # Spiegelt _cmd_check: Exit-Code 1 bei FK-Verletzung, 0 wenn sauber.
@@ -320,7 +343,9 @@ def _cmd_optimize(args: argparse.Namespace) -> int:
         json.dump(info, sys.stdout, ensure_ascii=False, indent=1)
         sys.stdout.write("\n")
     else:
-        print(f"PRAGMA optimize abgeschlossen: {n} Index-Statistik-Eintraege vorhanden.")
+        print(
+            f"PRAGMA optimize abgeschlossen: {n} Index-Statistik-Eintraege vorhanden."
+        )
     return 0
 
 
@@ -346,8 +371,12 @@ def _cmd_fts_check(args: argparse.Namespace) -> int:
     finally:
         conn.close()
     if args.json:
-        json.dump({"ok": not messages, "messages": messages},
-                  sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(
+            {"ok": not messages, "messages": messages},
+            sys.stdout,
+            ensure_ascii=False,
+            indent=1,
+        )
         sys.stdout.write("\n")
     elif messages:
         print("FEHLER: FTS5 integrity-check meldet Probleme:")
@@ -429,8 +458,7 @@ def _cmd_vacuum(args: argparse.Namespace) -> int:
         json.dump(info, sys.stdout, ensure_ascii=False, indent=1)
         sys.stdout.write("\n")
     else:
-        print(f"VACUUM abgeschlossen: {before:,} → {after:,} Bytes "
-              f"({saved:+,} Bytes)")
+        print(f"VACUUM abgeschlossen: {before:,} → {after:,} Bytes ({saved:+,} Bytes)")
     return 0
 
 
@@ -442,8 +470,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser("size", help="Aktuelle DB-Groesse + Free-Pages anzeigen.")
-    sp.add_argument("--db", type=Path, default=None,
-                    help="Pfad zur SQLite-DB (Default: <repo>/data/db/stonebook.sqlite3).")
+    sp.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help="Pfad zur SQLite-DB (Default: <repo>/data/db/stonebook.sqlite3).",
+    )
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_size)
 
@@ -452,34 +484,43 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_check)
 
-    sp = sub.add_parser("deepcheck",
-                        help="SQLite integrity_check (Voll-Variante) ausfuehren "
-                             "- prueft Indexe, UNIQUE/NOT-NULL gegen Basistabellen.")
+    sp = sub.add_parser(
+        "deepcheck",
+        help="SQLite integrity_check (Voll-Variante) ausfuehren "
+        "- prueft Indexe, UNIQUE/NOT-NULL gegen Basistabellen.",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_deepcheck)
 
-    sp = sub.add_parser("fkcheck",
-                        help="SQLite foreign_key_check ausfuehren "
-                             "(erkennt orphans und referentielle Luecken).")
+    sp = sub.add_parser(
+        "fkcheck",
+        help="SQLite foreign_key_check ausfuehren "
+        "(erkennt orphans und referentielle Luecken).",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_fkcheck)
 
-    sp = sub.add_parser("dupimg",
-                        help="Bild-Dubletten anhand SHA-256 anzeigen "
-                             "(gleicher Bildinhalt mehrfach in image-Tabelle).")
+    sp = sub.add_parser(
+        "dupimg",
+        help="Bild-Dubletten anhand SHA-256 anzeigen "
+        "(gleicher Bildinhalt mehrfach in image-Tabelle).",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_dupimg)
 
-    sp = sub.add_parser("cleanup",
-                        help="FK-Orphans loeschen (Bilder/KI-Analysen ohne Objekt, "
-                             "Aliase ohne Kanon). --dry-run nur zaehlen.")
+    sp = sub.add_parser(
+        "cleanup",
+        help="FK-Orphans loeschen (Bilder/KI-Analysen ohne Objekt, "
+        "Aliase ohne Kanon). --dry-run nur zaehlen.",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
-    sp.add_argument("--dry-run", action="store_true",
-                    help="Nur zaehlen, nichts loeschen.")
+    sp.add_argument(
+        "--dry-run", action="store_true", help="Nur zaehlen, nichts loeschen."
+    )
     sp.set_defaults(func=_cmd_cleanup)
 
     sp = sub.add_parser("vacuum", help="Datenbank kompaktieren (VACUUM).")
@@ -487,37 +528,47 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_vacuum)
 
-    sp = sub.add_parser("analyze",
-                        help="Index-Statistiken (sqlite_stat1) fuer den "
-                             "Query-Planner aktualisieren (ANALYZE).")
+    sp = sub.add_parser(
+        "analyze",
+        help="Index-Statistiken (sqlite_stat1) fuer den "
+        "Query-Planner aktualisieren (ANALYZE).",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_analyze)
 
-    sp = sub.add_parser("optimize",
-                        help="PRAGMA optimize ausfuehren - selektive ANALYZE "
-                             "nur fuer Tabellen mit veralteten Statistiken.")
+    sp = sub.add_parser(
+        "optimize",
+        help="PRAGMA optimize ausfuehren - selektive ANALYZE "
+        "nur fuer Tabellen mit veralteten Statistiken.",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_optimize)
 
-    sp = sub.add_parser("fts-check",
-                        help="FTS5 integrity-check auf objects_fts "
-                             "(erkennt Inkonsistenzen gegen objects).")
+    sp = sub.add_parser(
+        "fts-check",
+        help="FTS5 integrity-check auf objects_fts "
+        "(erkennt Inkonsistenzen gegen objects).",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_fts_check)
 
-    sp = sub.add_parser("fts-optimize",
-                        help="FTS5 optimize auf objects_fts - Segmente zu "
-                             "einem grossen Segment mergen (Such-Latenz).")
+    sp = sub.add_parser(
+        "fts-optimize",
+        help="FTS5 optimize auf objects_fts - Segmente zu "
+        "einem grossen Segment mergen (Such-Latenz).",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_fts_optimize)
 
-    sp = sub.add_parser("fts-rebuild",
-                        help="FTS5 rebuild auf objects_fts - Index aus dem "
-                             "objects-Content-Table neu aufbauen (Repair).")
+    sp = sub.add_parser(
+        "fts-rebuild",
+        help="FTS5 rebuild auf objects_fts - Index aus dem "
+        "objects-Content-Table neu aufbauen (Repair).",
+    )
     sp.add_argument("--db", type=Path, default=None)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=_cmd_fts_rebuild)

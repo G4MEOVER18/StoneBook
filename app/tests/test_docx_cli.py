@@ -1,8 +1,8 @@
 """CLI fuer DOCX-Stapelexport."""
+
 from pathlib import Path
 
 import pytest
-
 from stonebook.export.docx_cli import main
 from stonebook.migration.migrate import migrate
 
@@ -18,8 +18,9 @@ def migrated_db(tmp_path_factory):
 
 def test_einzel_obj_id_normalisiert_und_schreibt(migrated_db, tmp_path, capsys):
     out = tmp_path / "berichte"
-    exit_code = main(["OBJ-43", "--db", str(migrated_db), "--root", str(REPO),
-                      "--out-dir", str(out)])
+    exit_code = main(
+        ["OBJ-43", "--db", str(migrated_db), "--root", str(REPO), "--out-dir", str(out)]
+    )
     assert exit_code == 0
     written = list(out.glob("*.docx"))
     assert len(written) == 1
@@ -31,18 +32,39 @@ def test_einzel_obj_id_normalisiert_und_schreibt(migrated_db, tmp_path, capsys):
 
 def test_mehrere_obj_ids(migrated_db, tmp_path):
     out = tmp_path / "mehrere"
-    exit_code = main(["OBJ_0001", "43", "--db", str(migrated_db),
-                      "--root", str(REPO), "--out-dir", str(out), "--quiet"])
+    exit_code = main(
+        [
+            "OBJ_0001",
+            "43",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+            "--quiet",
+        ]
+    )
     assert exit_code == 0
     namen = {p.name for p in out.glob("*.docx")}
-    assert namen == {"Objekt_001_Analysebericht.docx",
-                     "Objekt_043_Analysebericht.docx"}
+    assert namen == {"Objekt_001_Analysebericht.docx", "Objekt_043_Analysebericht.docx"}
 
 
 def test_status_filter_aktiv(migrated_db, tmp_path):
     out = tmp_path / "aktiv"
-    exit_code = main(["--status", "aktiv", "--db", str(migrated_db),
-                      "--root", str(REPO), "--out-dir", str(out), "--quiet"])
+    exit_code = main(
+        [
+            "--status",
+            "aktiv",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+            "--quiet",
+        ]
+    )
     assert exit_code == 0
     written = list(out.glob("*.docx"))
     # nur dokumentierte Objekte ('aktiv') werden exportiert -> < 100, > 0
@@ -65,8 +87,18 @@ def test_status_ungueltig_gibt_2(migrated_db, tmp_path, capsys):
     korrigieren kann. Es werden auch keine DOCX-Dateien geschrieben.
     """
     out = tmp_path / "typo"
-    code = main(["--status", "aktief", "--db", str(migrated_db),
-                 "--root", str(REPO), "--out-dir", str(out)])
+    code = main(
+        [
+            "--status",
+            "aktief",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltiger --status" in err
@@ -87,8 +119,18 @@ def test_status_case_sensitiv(migrated_db, tmp_path, capsys):
     denselben leere-Selektion-Regress ausloesen.
     """
     out = tmp_path / "case"
-    code = main(["--status", "AKTIV", "--db", str(migrated_db),
-                 "--root", str(REPO), "--out-dir", str(out)])
+    code = main(
+        [
+            "--status",
+            "AKTIV",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltiger --status" in err
@@ -106,8 +148,18 @@ def test_status_alle_valid_werte_akzeptiert(migrated_db, tmp_path):
     dass der Filter nicht mit "Ungueltiger --status" abgewiesen wird.
     """
     for status in ("aktiv", "platzhalter", "archiviert"):
-        code = main(["--status", status, "--db", str(migrated_db),
-                     "--root", str(REPO), "--dry-run", "--quiet"])
+        code = main(
+            [
+                "--status",
+                status,
+                "--db",
+                str(migrated_db),
+                "--root",
+                str(REPO),
+                "--dry-run",
+                "--quiet",
+            ]
+        )
         # exit 0 bei nicht-leerem Ergebnis, exit 2 bei leerem Ergebnis
         # (kein obj_ids -> return 2 im dry-Zweig). Beide Codes sind
         # akzeptabel; wichtig ist, dass NICHT die Validierungs-Meldung
@@ -120,8 +172,20 @@ def test_status_und_obj_ids_schliessen_sich_aus(migrated_db, tmp_path, capsys):
     # positionalen IDs ist erlaubt, aber --status gewinnt (positional wird
     # ignoriert). Dokumentiert das Verhalten:
     out = tmp_path / "egal"
-    code = main(["OBJ_0001", "--status", "aktiv", "--db", str(migrated_db),
-                 "--root", str(REPO), "--out-dir", str(out), "--quiet"])
+    code = main(
+        [
+            "OBJ_0001",
+            "--status",
+            "aktiv",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+            "--quiet",
+        ]
+    )
     assert code == 0
     # mehr als 1 Objekt -> Status-Filter hat gegriffen
     assert len(list(out.glob("*.docx"))) > 1
@@ -135,16 +199,26 @@ def test_keine_ids_keine_selektion_gibt_2(migrated_db, capsys):
 
 
 def test_fehlende_db_gibt_2(tmp_path, capsys):
-    code = main(["OBJ_0001", "--db", str(tmp_path / "fehlt.sqlite3"),
-                 "--root", str(REPO)])
+    code = main(
+        ["OBJ_0001", "--db", str(tmp_path / "fehlt.sqlite3"), "--root", str(REPO)]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "DB-Datei fehlt" in err
 
 
 def test_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys):
-    code = main(["Quatsch", "--db", str(migrated_db),
-                 "--root", str(REPO), "--out-dir", str(tmp_path / "x")])
+    code = main(
+        [
+            "Quatsch",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(tmp_path / "x"),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltige Objekt-ID" in err
@@ -154,9 +228,20 @@ def test_continue_on_error_meldet_fehler_und_liefert_1(migrated_db, tmp_path, ca
     out = tmp_path / "mit_fehler"
     # OBJ_9999 existiert nicht -> export_docx wirft ValueError; continue-on-error
     # faehrt mit OBJ_0043 weiter und liefert exit 1.
-    code = main(["OBJ_9999", "OBJ_0043", "--db", str(migrated_db),
-                 "--root", str(REPO), "--out-dir", str(out),
-                 "--continue-on-error", "--quiet"])
+    code = main(
+        [
+            "OBJ_9999",
+            "OBJ_0043",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+            "--continue-on-error",
+            "--quiet",
+        ]
+    )
     assert code == 1
     err = capsys.readouterr().err
     assert "FEHLER OBJ_9999" in err
@@ -165,8 +250,17 @@ def test_continue_on_error_meldet_fehler_und_liefert_1(migrated_db, tmp_path, ca
 
 
 def test_falscher_root_gibt_2(migrated_db, tmp_path, capsys):
-    code = main(["OBJ_0001", "--db", str(migrated_db),
-                 "--root", str(tmp_path), "--out-dir", str(tmp_path / "x")])
+    code = main(
+        [
+            "OBJ_0001",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(tmp_path),
+            "--out-dir",
+            str(tmp_path / "x"),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "objects/" in err
@@ -175,8 +269,19 @@ def test_falscher_root_gibt_2(migrated_db, tmp_path, capsys):
 def test_dry_run_listet_ids_und_schreibt_nichts(migrated_db, tmp_path, capsys):
     out = tmp_path / "dry"
     # --dry-run darf --out-dir ignorieren; die Datei soll NICHT entstehen.
-    code = main(["OBJ_0001", "43", "--db", str(migrated_db), "--root", str(REPO),
-                 "--out-dir", str(out), "--dry-run"])
+    code = main(
+        [
+            "OBJ_0001",
+            "43",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+            "--dry-run",
+        ]
+    )
     assert code == 0
     captured = capsys.readouterr()
     assert "OBJ_0001" in captured.out
@@ -187,8 +292,17 @@ def test_dry_run_listet_ids_und_schreibt_nichts(migrated_db, tmp_path, capsys):
 
 
 def test_dry_run_quiet_unterdrueckt_summary_aber_nicht_ids(migrated_db, capsys):
-    code = main(["OBJ_0001", "--db", str(migrated_db), "--root", str(REPO),
-                 "--dry-run", "--quiet"])
+    code = main(
+        [
+            "OBJ_0001",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--dry-run",
+            "--quiet",
+        ]
+    )
     assert code == 0
     captured = capsys.readouterr()
     assert captured.out.strip() == "OBJ_0001"
@@ -197,30 +311,51 @@ def test_dry_run_quiet_unterdrueckt_summary_aber_nicht_ids(migrated_db, capsys):
 def test_ids_from_file_akzeptiert_kommentare_und_leerzeilen(migrated_db, tmp_path):
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text(
-        "# Erste Charge\n"
-        "OBJ_0001\n"
-        "\n"
-        "  OBJ-43   # inline-Kommentar\n"
-        "Objekt 3\n",
+        "# Erste Charge\nOBJ_0001\n\n  OBJ-43   # inline-Kommentar\nObjekt 3\n",
         encoding="utf-8",
     )
     out = tmp_path / "berichte"
-    code = main(["--ids-from-file", str(ids_file), "--db", str(migrated_db),
-                 "--root", str(REPO), "--out-dir", str(out), "--quiet"])
+    code = main(
+        [
+            "--ids-from-file",
+            str(ids_file),
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--out-dir",
+            str(out),
+            "--quiet",
+        ]
+    )
     assert code == 0
     namen = {p.name for p in out.glob("*.docx")}
-    assert namen == {"Objekt_001_Analysebericht.docx",
-                     "Objekt_003_Analysebericht.docx",
-                     "Objekt_043_Analysebericht.docx"}
+    assert namen == {
+        "Objekt_001_Analysebericht.docx",
+        "Objekt_003_Analysebericht.docx",
+        "Objekt_043_Analysebericht.docx",
+    }
 
 
 def test_ids_from_file_und_positional_werden_vereinigt_und_dedupliziert(
-        migrated_db, tmp_path, capsys):
+    migrated_db, tmp_path, capsys
+):
     ids_file = tmp_path / "ids.txt"
     # OBJ_0001 kommt sowohl aus der Datei als auch positional -> nur einmal.
     ids_file.write_text("OBJ_0001\n3\n", encoding="utf-8")
-    code = main(["43", "OBJ_0001", "--ids-from-file", str(ids_file),
-                 "--db", str(migrated_db), "--root", str(REPO), "--dry-run"])
+    code = main(
+        [
+            "43",
+            "OBJ_0001",
+            "--ids-from-file",
+            str(ids_file),
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--dry-run",
+        ]
+    )
     assert code == 0
     captured = capsys.readouterr()
     ids = [line for line in captured.out.splitlines() if line.startswith("OBJ_")]
@@ -231,8 +366,16 @@ def test_ids_from_file_und_positional_werden_vereinigt_und_dedupliziert(
 def test_ids_from_file_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys):
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text("OBJ_0001\nQuatsch\n", encoding="utf-8")
-    code = main(["--ids-from-file", str(ids_file), "--db", str(migrated_db),
-                 "--root", str(REPO)])
+    code = main(
+        [
+            "--ids-from-file",
+            str(ids_file),
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltige Objekt-ID" in err
@@ -240,15 +383,24 @@ def test_ids_from_file_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys):
 
 
 def test_ids_from_file_datei_fehlt_gibt_2(migrated_db, tmp_path, capsys):
-    code = main(["--ids-from-file", str(tmp_path / "fehlt.txt"),
-                 "--db", str(migrated_db), "--root", str(REPO)])
+    code = main(
+        [
+            "--ids-from-file",
+            str(tmp_path / "fehlt.txt"),
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "ID-Datei nicht lesbar" in err
 
 
 def test_ids_from_file_utf8_bom_wird_transparent_gestrippt(
-        migrated_db, tmp_path, capsys):
+    migrated_db, tmp_path, capsys
+):
     """UTF-8-BOM (Windows-Notepad-Default) darf die erste ID nicht kaputt machen.
 
     Spiegelt den End-zu-End-Anker in csv_cli auf die DOCX-Batch-Achse:
@@ -260,8 +412,17 @@ def test_ids_from_file_utf8_bom_wird_transparent_gestrippt(
     """
     ids_file = tmp_path / "ids_bom.txt"
     ids_file.write_bytes(b"\xef\xbb\xbfOBJ_0001\nOBJ_0043\n")
-    code = main(["--ids-from-file", str(ids_file), "--db", str(migrated_db),
-                 "--root", str(REPO), "--dry-run"])
+    code = main(
+        [
+            "--ids-from-file",
+            str(ids_file),
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--dry-run",
+        ]
+    )
     assert code == 0
     captured = capsys.readouterr()
     ids = [line for line in captured.out.splitlines() if line.startswith("OBJ_")]
@@ -278,8 +439,18 @@ def test_keine_ids_hilfetext_erwaehnt_ids_from_file(migrated_db, capsys):
 def test_all_gewinnt_gegen_ids_from_file(migrated_db, tmp_path, capsys):
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text("OBJ_0001\n", encoding="utf-8")
-    code = main(["--ids-from-file", str(ids_file), "--all",
-                 "--db", str(migrated_db), "--root", str(REPO), "--dry-run"])
+    code = main(
+        [
+            "--ids-from-file",
+            str(ids_file),
+            "--all",
+            "--db",
+            str(migrated_db),
+            "--root",
+            str(REPO),
+            "--dry-run",
+        ]
+    )
     assert code == 0
     captured = capsys.readouterr()
     ids = [line for line in captured.out.splitlines() if line.startswith("OBJ_")]

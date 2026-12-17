@@ -1,9 +1,9 @@
 """CLI fuer die Statistik-Ausgabe."""
+
 import json
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.stats_cli import main
 from stonebook.migration.migrate import migrate
 
@@ -60,6 +60,7 @@ def test_text_ausgabe_zeigt_confidence_buckets(migrated_db, capsys):
 def test_text_ausgabe_zeigt_median_confidence(tmp_path, capsys):
     """Median-Confidence-Zeile erscheint, sobald gueltige Werte vorliegen."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mc.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -77,6 +78,7 @@ def test_text_ausgabe_zeigt_median_confidence(tmp_path, capsys):
 def test_text_ausgabe_ohne_confidence_keine_median_zeile(tmp_path, capsys):
     """Ohne gueltige Werte erscheint die Median-Zeile gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "noc.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -107,6 +109,7 @@ def test_text_ausgabe_zeigt_min_confidence(tmp_path, capsys):
     30/55/70/85/95 → Min = 30. Reihenfolge im Output: Ø ... Median ... Min.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "min_conf.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -148,14 +151,15 @@ def test_text_ausgabe_zeigt_min_confidence(tmp_path, capsys):
 def test_text_ausgabe_zeigt_top_wert_und_gewicht(tmp_path, capsys):
     """Top-Wertobjekte und Top-Gewichtsobjekte erscheinen im Text-Bericht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tw.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Name, Wert_CHF_roh, Gewicht_g) VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", "Citrindruse",  1500.0, 250.0),
-            ("OBJ_0002", "Bergkristall",   50.0,  10.0),
-            ("OBJ_0003", "Pyritrose",   None,   500.0),
+            ("OBJ_0001", "Citrindruse", 1500.0, 250.0),
+            ("OBJ_0002", "Bergkristall", 50.0, 10.0),
+            ("OBJ_0003", "Pyritrose", None, 500.0),
         ],
     )
     c.commit()
@@ -171,6 +175,7 @@ def test_text_ausgabe_zeigt_top_wert_und_gewicht(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_top_listen(tmp_path, capsys):
     """Leere DB → keine Top-Listen (Format bleibt schlank)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "leer.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -184,6 +189,7 @@ def test_text_ausgabe_ohne_werte_keine_top_listen(tmp_path, capsys):
 def test_text_ausgabe_zeigt_top_bilder_objekte(tmp_path, capsys):
     """Top-Foto-Objekte erscheinen mit Objekt + Bildanzahl absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tb.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -200,8 +206,8 @@ def test_text_ausgabe_zeigt_top_bilder_objekte(tmp_path, capsys):
             # rel_path muss pro DB einzigartig sein (UNIQUE constraint)
             ("OBJ_0001", "uebersicht", "OBJ_0001/u.jpg"),
             ("OBJ_0002", "uebersicht", "OBJ_0002/u.jpg"),
-            ("OBJ_0002", "kamera",     "OBJ_0002/k.jpg"),
-            ("OBJ_0002", "mikroskop",  "OBJ_0002/m.jpg"),
+            ("OBJ_0002", "kamera", "OBJ_0002/k.jpg"),
+            ("OBJ_0002", "mikroskop", "OBJ_0002/m.jpg"),
         ],
     )
     c.commit()
@@ -218,6 +224,7 @@ def test_text_ausgabe_zeigt_top_bilder_objekte(tmp_path, capsys):
 def test_text_ausgabe_ohne_bilder_keine_top_foto_objekte_zeile(tmp_path, capsys):
     """Ohne irgendwelche Bilder erscheint der Top-Foto-Objekte-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tb0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -234,6 +241,7 @@ def test_text_ausgabe_ohne_bilder_keine_top_foto_objekte_zeile(tmp_path, capsys)
 def test_text_ausgabe_zeigt_durchschnitt_und_median_wert_gewicht(tmp_path, capsys):
     """Ø/Median Wert + Ø/Median/Max Gewicht stehen unter den Summenzeilen."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "avg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -258,10 +266,12 @@ def test_text_ausgabe_zeigt_durchschnitt_und_median_wert_gewicht(tmp_path, capsy
     assert "Maximales Gewicht:" in out
     assert "σ Gewicht (g):" in out
     # Wert-Reihenfolge: Ø < Median < Min < σ
-    assert (out.index("Ø Wert (CHF):")
-            < out.index("Median Wert (CHF):")
-            < out.index("Minimaler Einzelwert:")
-            < out.index("σ Wert (CHF):"))
+    assert (
+        out.index("Ø Wert (CHF):")
+        < out.index("Median Wert (CHF):")
+        < out.index("Minimaler Einzelwert:")
+        < out.index("σ Wert (CHF):")
+    )
     # Median Wert = mittlerer von [100, 200, 600] = 200, Min = 100
     assert "200" in out
     assert "100" in out
@@ -270,15 +280,18 @@ def test_text_ausgabe_zeigt_durchschnitt_und_median_wert_gewicht(tmp_path, capsy
     assert "10.0" in out
     # Reihenfolge: Median vor Min vor Max vor σ (Zentrums-Block, dann Extrema,
     # dann Streuung).
-    assert (out.index("Median Gewicht (g):")
-            < out.index("Minimales Gewicht:")
-            < out.index("Maximales Gewicht:")
-            < out.index("σ Gewicht (g):"))
+    assert (
+        out.index("Median Gewicht (g):")
+        < out.index("Minimales Gewicht:")
+        < out.index("Maximales Gewicht:")
+        < out.index("σ Gewicht (g):")
+    )
 
 
 def test_text_ausgabe_ohne_werte_keine_durchschnitt_zeilen(tmp_path, capsys):
     """Ohne Wert/Gewicht erscheinen die Durchschnitt-/Median-Zeilen nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -303,6 +316,7 @@ def test_text_ausgabe_ohne_werte_keine_durchschnitt_zeilen(tmp_path, capsys):
 def test_text_ausgabe_zeigt_coverage_quoten(tmp_path, capsys):
     """Coverage-Block zeigt Bild-/Funddatum-/Wert-Quoten als Sammler-Coverage."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cov.sqlite3"
     c = open_db(db_file)
     # 4 Objekte: 2 mit Bild (50%), 1 mit Funddatum (25%), 2 mit Wert (50%)
@@ -332,6 +346,7 @@ def test_text_ausgabe_zeigt_coverage_quoten(tmp_path, capsys):
 def test_text_ausgabe_ohne_objekte_keine_coverage(tmp_path, capsys):
     """Leere DB: Coverage-Block ausgelassen (Quoten waeren None)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "leer.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -343,12 +358,12 @@ def test_text_ausgabe_ohne_objekte_keine_coverage(tmp_path, capsys):
 def test_text_ausgabe_zeigt_gewicht_und_ki_quoten(tmp_path, capsys):
     """Coverage-Block fuehrt Gewicht- und KI-Analyse-Quoten zusaetzlich zu Bildern/Funddatum/Wert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gki.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?,?)",
-        [("OBJ_0001", 12.5), ("OBJ_0002", None),
-         ("OBJ_0003", 0.0), ("OBJ_0004", 7.0)],
+        [("OBJ_0001", 12.5), ("OBJ_0002", None), ("OBJ_0003", 0.0), ("OBJ_0004", 7.0)],
     )
     c.executemany(
         "INSERT INTO ki_analysen (obj_id, modell, antwort_json) VALUES (?,?,?)",
@@ -369,15 +384,17 @@ def test_text_ausgabe_zeigt_dimensionen_quote(tmp_path, capsys):
     Quoten beziffert die Vermessungs-Luecke (gewogen aber nicht vermessen).
     Spiegelt has_dimensionen-Filter-Konvention: eine Achse genuegt fuer Coverage."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dim.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
-        "VALUES (?,?,?,?)",
-        [("OBJ_0001", 50.0, 30.0, 20.0),
-         ("OBJ_0002", 80.0, None, None),  # nur Laenge → zaehlt
-         ("OBJ_0003", None, None, None),
-         ("OBJ_0004", None, None, None)],
+        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) VALUES (?,?,?,?)",
+        [
+            ("OBJ_0001", 50.0, 30.0, 20.0),
+            ("OBJ_0002", 80.0, None, None),  # nur Laenge → zaehlt
+            ("OBJ_0003", None, None, None),
+            ("OBJ_0004", None, None, None),
+        ],
     )
     c.commit()
     c.close()
@@ -400,15 +417,17 @@ def test_text_ausgabe_zeigt_volumen_quote(tmp_path, capsys):
     Volumen_mm3-Sortier-Achse in repository.py auf die Kollektions-Sicht.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "vol.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
-        "VALUES (?,?,?,?)",
-        [("OBJ_0001", 50.0, 30.0, 20.0),  # alle drei → Volumen zaehlt
-         ("OBJ_0002", 80.0, 30.0, None),  # nur zwei → Volumen zaehlt nicht
-         ("OBJ_0003", None, None, None),
-         ("OBJ_0004", None, None, None)],
+        "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) VALUES (?,?,?,?)",
+        [
+            ("OBJ_0001", 50.0, 30.0, 20.0),  # alle drei → Volumen zaehlt
+            ("OBJ_0002", 80.0, 30.0, None),  # nur zwei → Volumen zaehlt nicht
+            ("OBJ_0003", None, None, None),
+            ("OBJ_0004", None, None, None),
+        ],
     )
     c.commit()
     c.close()
@@ -427,15 +446,17 @@ def test_text_ausgabe_zeigt_mohs_quote(tmp_path, capsys):
     physikalischen Mess-Achsen. Spiegelt has_mohs-Filter-Konvention: eine
     Grenze (min ODER max) genuegt fuer Coverage."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mohs.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
-        "VALUES (?,?,?)",
-        [("OBJ_0001", 7.0, 7.0),
-         ("OBJ_0002", 5.0, None),    # nur min → zaehlt
-         ("OBJ_0003", None, None),
-         ("OBJ_0004", None, None)],
+        "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) VALUES (?,?,?)",
+        [
+            ("OBJ_0001", 7.0, 7.0),
+            ("OBJ_0002", 5.0, None),  # nur min → zaehlt
+            ("OBJ_0003", None, None),
+            ("OBJ_0004", None, None),
+        ],
     )
     c.commit()
     c.close()
@@ -456,15 +477,17 @@ def test_text_ausgabe_zeigt_dichte_quote(tmp_path, capsys):
     nicht unterscheidbar sind. Spiegelt has_dichte-/has_mohs-Filter-Konvention:
     eine Grenze (min ODER max) genuegt fuer Coverage."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dichte.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
-        "VALUES (?,?,?)",
-        [("OBJ_0001", 2.65, 2.66),   # Quarz-Punkt
-         ("OBJ_0002", 2.60, None),   # nur min → zaehlt
-         ("OBJ_0003", None, None),
-         ("OBJ_0004", None, None)],
+        "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) VALUES (?,?,?)",
+        [
+            ("OBJ_0001", 2.65, 2.66),  # Quarz-Punkt
+            ("OBJ_0002", 2.60, None),  # nur min → zaehlt
+            ("OBJ_0003", None, None),
+            ("OBJ_0004", None, None),
+        ],
     )
     c.commit()
     c.close()
@@ -483,12 +506,17 @@ def test_text_ausgabe_zeigt_kategorie_quote(tmp_path, capsys):
     in der CLI-Ausgabe, weil sie die vorgelagerte Inventar-Sortierung steuert.
     Symmetrische CLI-Sichtbarkeit fuer das Datenpflege-Dashboard."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "kat.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie) VALUES (?,?)",
-        [("OBJ_0001", "Handstück"), ("OBJ_0002", "Kristall"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Handstück"),
+            ("OBJ_0002", "Kristall"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -503,12 +531,17 @@ def test_text_ausgabe_zeigt_kategorie_quote(tmp_path, capsys):
 def test_text_ausgabe_zeigt_mineral_quote(tmp_path, capsys):
     """Coverage-Block fuehrt Mineral_Primaer-Quote zusaetzlich zu Bildern/Funddatum/Wert/Gewicht/KI auf."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "min.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer) VALUES (?,?)",
-        [("OBJ_0001", "Quarz"), ("OBJ_0002", "Calcit"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Quarz"),
+            ("OBJ_0002", "Calcit"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -528,12 +561,17 @@ def test_text_ausgabe_zeigt_varietaet_quote(tmp_path, capsys):
     weil die Differenz zur Mineral_Primaer-Quote die Sub-Klassifizierungs-
     Luecke beziffert (Stuecke mit Familie, aber ohne Auspraegung)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "var.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet) VALUES (?,?)",
-        [("OBJ_0001", "Bergkristall"), ("OBJ_0002", "Rauchquarz"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Bergkristall"),
+            ("OBJ_0002", "Rauchquarz"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -555,12 +593,17 @@ def test_text_ausgabe_zeigt_gesteinsart_quote(tmp_path, capsys):
     anderes ueber den geologischen Bildungs-Kontext aus). Symmetrische CLI-
     Sichtbarkeit fuer das Datenpflege-Dashboard."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "ges.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart) VALUES (?,?)",
-        [("OBJ_0001", "Granit"), ("OBJ_0002", "Gneis"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Granit"),
+            ("OBJ_0002", "Gneis"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -582,12 +625,12 @@ def test_text_ausgabe_zeigt_confidence_quote(tmp_path, capsys):
     typische Pflege-Achse nach KI-Analyse. Symmetrische CLI-Sichtbarkeit
     fuer das Datenpflege-Dashboard."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "conf.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?,?)",
-        [("OBJ_0001", 90), ("OBJ_0002", 50),
-         ("OBJ_0003", None), ("OBJ_0004", None)],
+        [("OBJ_0001", 90), ("OBJ_0002", 50), ("OBJ_0003", None), ("OBJ_0004", None)],
     )
     c.commit()
     c.close()
@@ -609,12 +652,17 @@ def test_text_ausgabe_zeigt_kristallsystem_quote(tmp_path, capsys):
     Symmetrie-Aufbau, der haendisch aus der Mineralart abzuleiten ist).
     Symmetrische CLI-Sichtbarkeit fuer das Datenpflege-Dashboard."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "ks.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?,?)",
-        [("OBJ_0001", "trigonal"), ("OBJ_0002", "kubisch"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "trigonal"),
+            ("OBJ_0002", "kubisch"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -635,12 +683,17 @@ def test_text_ausgabe_zeigt_magnetismus_quote(tmp_path, capsys):
     Datenpflege-Dashboard auf der Achse "wieviele Stuecke wurden mit dem
     (Hand-)Magneten geprueft?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mg.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus) VALUES (?,?)",
-        [("OBJ_0001", "nein"), ("OBJ_0002", "ja"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "nein"),
+            ("OBJ_0002", "ja"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -661,12 +714,17 @@ def test_text_ausgabe_zeigt_glanz_quote(tmp_path, capsys):
     Symmetrische CLI-Sichtbarkeit fuer das Datenpflege-Dashboard auf der Achse
     "wieviele Stuecke wurden auf die Glanz-Auspraegung hin charakterisiert?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gl.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz) VALUES (?,?)",
-        [("OBJ_0001", "glasig"), ("OBJ_0002", "metallisch"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "glasig"),
+            ("OBJ_0002", "metallisch"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -687,12 +745,17 @@ def test_text_ausgabe_zeigt_transparenz_quote(tmp_path, capsys):
     Symmetrische CLI-Sichtbarkeit fuer das Datenpflege-Dashboard auf der Achse
     "wieviele Stuecke wurden auf die Transparenz hin charakterisiert?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tp.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz) VALUES (?,?)",
-        [("OBJ_0001", "durchsichtig"), ("OBJ_0002", "opak"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "durchsichtig"),
+            ("OBJ_0002", "opak"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -714,12 +777,17 @@ def test_text_ausgabe_zeigt_spaltbarkeit_quote(tmp_path, capsys):
     pflege-Dashboard auf der Achse "wieviele Stuecke wurden auf die Spaltbarkeit
     hin charakterisiert?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sp.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit) VALUES (?,?)",
-        [("OBJ_0001", "vollkommen"), ("OBJ_0002", "keine"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "vollkommen"),
+            ("OBJ_0002", "keine"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -740,12 +808,17 @@ def test_text_ausgabe_zeigt_bruch_quote(tmp_path, capsys):
     CLI-Sichtbarkeit fuer das Datenpflege-Dashboard auf der Achse "wieviele
     Stuecke wurden auf das Bruchverhalten hin charakterisiert?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "br.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch) VALUES (?,?)",
-        [("OBJ_0001", "muschelig"), ("OBJ_0002", "faserig"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "muschelig"),
+            ("OBJ_0002", "faserig"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -767,12 +840,17 @@ def test_text_ausgabe_zeigt_beste_verwendung_quote(tmp_path, capsys):
     CLI-Sichtbarkeit fuer das Datenpflege-Dashboard auf der Achse "wieviele
     Stuecke tragen ueberhaupt eine Verwendungs-Empfehlung?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "bv.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?,?)",
-        [("OBJ_0001", "Schmuck"), ("OBJ_0002", "Sammlung"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Schmuck"),
+            ("OBJ_0002", "Sammlung"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -790,12 +868,17 @@ def test_text_ausgabe_zeigt_fundort_quote(tmp_path, capsys):
     geografische Provenienz-Achse - symmetrische CLI-Sichtbarkeit fuer das
     Datenpflege-Dashboard."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fundort.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?,?)",
-        [("OBJ_0001", "Davos"), ("OBJ_0002", "Zermatt"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Davos"),
+            ("OBJ_0002", "Zermatt"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -816,12 +899,17 @@ def test_text_ausgabe_zeigt_farbe_quote(tmp_path, capsys):
     fuer das Datenpflege-Dashboard auf der Achse "wie tief ist der erste
     Blick auf das Stueck erfasst?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fb.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Farbe_beobachtet) VALUES (?,?)",
-        [("OBJ_0001", "rauchgrau"), ("OBJ_0002", "ziegelrot"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "rauchgrau"),
+            ("OBJ_0002", "ziegelrot"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -844,13 +932,17 @@ def test_text_ausgabe_zeigt_strichfarbe_quote(tmp_path, capsys):
     Sichtbarkeit fuer das Datenpflege-Dashboard auf der Achse "wie tief ist
     die mineralogische Bestimmung durch Strichtest bestaetigt?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sf.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Strichfarbe) VALUES (?,?)",
-        [("OBJ_0001", "gelblich-weiss"),
-         ("OBJ_0002", "gruenlich-schwarz"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "gelblich-weiss"),
+            ("OBJ_0002", "gruenlich-schwarz"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -870,12 +962,17 @@ def test_text_ausgabe_zeigt_hcl_reaktion_quote(tmp_path, capsys):
     Test invasiv ist und nur fuer carbonat-verdaechtige Stuecke durchgefuehrt
     wird."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "hcl.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, HCl_Reaktion) VALUES (?,?)",
-        [("OBJ_0001", "stark"), ("OBJ_0002", "keine"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "stark"),
+            ("OBJ_0002", "keine"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -895,12 +992,17 @@ def test_text_ausgabe_zeigt_uv_365nm_quote(tmp_path, capsys):
     Feldwoerterbuch, bevor mit Notizen die freie Sonstiges-Achse beginnt.
     Eine niedrige Quote ist typisch in Sammlungen ohne dedizierte UV-Box."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "uv.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, UV_365nm) VALUES (?,?)",
-        [("OBJ_0001", "stark gruen"), ("OBJ_0002", "keine"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "stark gruen"),
+            ("OBJ_0002", "keine"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -920,12 +1022,17 @@ def test_text_ausgabe_zeigt_uv_254nm_quote(tmp_path, capsys):
     254-nm-Lampen teurer und gesundheitlich riskanter sind und nur in
     Sammlungen mit erweiterter UV-Ausruestung gepflegt werden."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "uv254.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, UV_254nm) VALUES (?,?)",
-        [("OBJ_0001", "stark blauweiss"), ("OBJ_0002", "keine"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "stark blauweiss"),
+            ("OBJ_0002", "keine"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -946,13 +1053,17 @@ def test_text_ausgabe_zeigt_reaktionshinweis_quote(tmp_path, capsys):
     traegt eine mineralogische Reaktions-Erklaerung neben der
     Roh-Beobachtung?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "rh.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Reaktionshinweis) VALUES (?,?)",
-        [("OBJ_0001", "Dolomit-Mischphase erklaert die schwache HCl-Reaktion"),
-         ("OBJ_0002", "Fluoreszenz nur unter Langwelle"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Dolomit-Mischphase erklaert die schwache HCl-Reaktion"),
+            ("OBJ_0002", "Fluoreszenz nur unter Langwelle"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -974,13 +1085,17 @@ def test_text_ausgabe_zeigt_pruefempfehlungen_quote(tmp_path, capsys):
     CLI-Sichtbarkeit fuer das Datenpflege-Dashboard auf der Achse "wie
     viel Anteil der Sammlung traegt einen dokumentierten Pruef-Plan?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "pe.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Pruefempfehlungen) VALUES (?,?)",
-        [("OBJ_0001", "Dichtebestimmung mit Pyknometer"),
-         ("OBJ_0002", "EDX-Analyse VHS-Kurs"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Dichtebestimmung mit Pyknometer"),
+            ("OBJ_0002", "EDX-Analyse VHS-Kurs"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -1001,12 +1116,17 @@ def test_text_ausgabe_zeigt_notizen_quote(tmp_path, capsys):
     der Achse "wie viel Anteil der Sammlung traegt eine handgepflegte freie
     Beobachtung?"."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "nz.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, notizen) VALUES (?,?)",
-        [("OBJ_0001", "Habitus saeulenfoermig"), ("OBJ_0002", "Geerbt von Onkel"),
-         ("OBJ_0003", None), ("OBJ_0004", "")],
+        [
+            ("OBJ_0001", "Habitus saeulenfoermig"),
+            ("OBJ_0002", "Geerbt von Onkel"),
+            ("OBJ_0003", None),
+            ("OBJ_0004", ""),
+        ],
     )
     c.commit()
     c.close()
@@ -1024,6 +1144,7 @@ def test_text_ausgabe_zeigt_merge_quote(tmp_path, capsys):
     Coverage-Vokabular auf die Provenienz-Achse - symmetrische CLI-Sichtbarkeit
     fuer die Sammlungs-Konsolidierungs-Tiefe."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "merge.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1033,8 +1154,7 @@ def test_text_ausgabe_zeigt_merge_quote(tmp_path, capsys):
     # OBJ_0001 hat zwei Aliase, OBJ_0002 einen -> 2 von 4 Kanon-Objekten
     # sind aus Merges hervorgegangen (Merge-Quote 50 %).
     c.executemany(
-        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) VALUES (?, ?, ?)",
         [
             ("OBJ_0100", "OBJ_0001", "duplikat_gruppen.json"),
             ("OBJ_0101", "OBJ_0001", "manuell"),
@@ -1056,6 +1176,7 @@ def test_text_ausgabe_zeigt_ki_analyse_uebernommen_quote(tmp_path, capsys):
     KI-Analyse-Quote. Die Differenz beider Zeilen beziffert die Akzeptanz-
     Luecke (KI lief, aber Vorschlaege wurden noch nicht uebernommen)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "kiu.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1086,6 +1207,7 @@ def test_text_ausgabe_zeigt_ki_analyse_uebernommen_quote(tmp_path, capsys):
 def test_text_ausgabe_zeigt_bilder_pro_kategorie(tmp_path, capsys):
     """Bilder-pro-Kategorie-Block zeigt Foto-Coverage je Aufnahme-Art."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "bk.sqlite3"
     c = open_db(db_file)
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
@@ -1111,6 +1233,7 @@ def test_text_ausgabe_zeigt_bilder_pro_kategorie(tmp_path, capsys):
 def test_text_ausgabe_ohne_bilder_keine_kategorie_zeile(tmp_path, capsys):
     """Ohne indexierte Bilder erscheint der Kategorie-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "nob.sqlite3"
     c = open_db(db_file)
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
@@ -1124,17 +1247,18 @@ def test_text_ausgabe_ohne_bilder_keine_kategorie_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_wert_pro_mineral(tmp_path, capsys):
     """Wert-pro-Mineral-Block summiert CHF-Felder pro Mineraltyp und sortiert absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpm.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Quarz",   100.0,  50.0),  # Quarz total 150
-            ("OBJ_0002", "Quarz",   200.0, None),   # Quarz total 350
-            ("OBJ_0003", "Calcit",  None,  800.0),  # Calcit total 800
-            ("OBJ_0004", "Pyrit",    25.0, None),   # Pyrit  total  25
-            ("OBJ_0005", "Pyrit",   None,  None),   # Pyrit  bleibt 25
+            ("OBJ_0001", "Quarz", 100.0, 50.0),  # Quarz total 150
+            ("OBJ_0002", "Quarz", 200.0, None),  # Quarz total 350
+            ("OBJ_0003", "Calcit", None, 800.0),  # Calcit total 800
+            ("OBJ_0004", "Pyrit", 25.0, None),  # Pyrit  total  25
+            ("OBJ_0005", "Pyrit", None, None),  # Pyrit  bleibt 25
         ],
     )
     c.commit()
@@ -1151,6 +1275,7 @@ def test_text_ausgabe_zeigt_wert_pro_mineral(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_mineral_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Block gar nicht (Liste leer)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1167,6 +1292,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_mineral_zeile(tmp_path, capsys):
 def test_top_flag_steuert_wert_pro_mineral_laenge(tmp_path, capsys):
     """--top N begrenzt auch die Wert-pro-Mineral-Liste."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpmt.sqlite3"
     c = open_db(db_file)
     # 6 Mineralien mit absteigenden Werten
@@ -1193,17 +1319,18 @@ def test_top_flag_steuert_wert_pro_mineral_laenge(tmp_path, capsys):
 def test_text_ausgabe_zeigt_wert_pro_fundort(tmp_path, capsys):
     """Wert-pro-Fundort-Block summiert CHF-Felder pro Fundort und sortiert absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpf.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Davos",   100.0,  50.0),  # Davos total 150
-            ("OBJ_0002", "Davos",   200.0, None),   # Davos total 350
-            ("OBJ_0003", "Zermatt", None,  800.0),  # Zermatt total 800
-            ("OBJ_0004", "St. Gallen", 25.0, None), # St. Gallen total 25
-            ("OBJ_0005", "St. Gallen", None, None), # St. Gallen bleibt 25
+            ("OBJ_0001", "Davos", 100.0, 50.0),  # Davos total 150
+            ("OBJ_0002", "Davos", 200.0, None),  # Davos total 350
+            ("OBJ_0003", "Zermatt", None, 800.0),  # Zermatt total 800
+            ("OBJ_0004", "St. Gallen", 25.0, None),  # St. Gallen total 25
+            ("OBJ_0005", "St. Gallen", None, None),  # St. Gallen bleibt 25
         ],
     )
     c.commit()
@@ -1219,6 +1346,7 @@ def test_text_ausgabe_zeigt_wert_pro_fundort(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_fundort_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Fundort-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpf0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1235,6 +1363,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_fundort_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_funde_pro_jahr(tmp_path, capsys):
     """Funde-pro-Jahr-Block listet Jahre chronologisch mit Trefferanzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpj.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1259,6 +1388,7 @@ def test_text_ausgabe_zeigt_funde_pro_jahr(tmp_path, capsys):
 def test_text_ausgabe_ohne_funddatum_keine_jahr_zeile(tmp_path, capsys):
     """Ohne gueltige Funddaten erscheint der Funde-pro-Jahr-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1275,6 +1405,7 @@ def test_text_ausgabe_ohne_funddatum_keine_jahr_zeile(tmp_path, capsys):
 def test_top_flag_begrenzt_funde_pro_jahr(tmp_path, capsys):
     """--top N begrenzt die Jahres-Histogramm-Laenge (Top-N nach Trefferzahl)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpjt.sqlite3"
     c = open_db(db_file)
     # 5 Jahre mit absteigender Trefferzahl: 2024 (5), 2023 (4), 2022 (3), 2021 (2), 2020 (1)
@@ -1284,8 +1415,7 @@ def test_top_flag_begrenzt_funde_pro_jahr(tmp_path, capsys):
         for _ in range(count):
             obj_n += 1
             rows.append((f"OBJ_{obj_n:04d}", f"{year}-06-13"))
-    c.executemany(
-        "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)", rows)
+    c.executemany("INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)", rows)
     c.commit()
     c.close()
     main(["--db", str(db_file), "--top", "3"])
@@ -1305,6 +1435,7 @@ def test_top_flag_begrenzt_funde_pro_jahr(tmp_path, capsys):
 def test_text_ausgabe_zeigt_funde_pro_jahrzehnt(tmp_path, capsys):
     """Dekaden-Block liegt unter dem Jahres-Block und summiert die Jahre auf 10er-Schritte."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpd.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1332,6 +1463,7 @@ def test_text_ausgabe_zeigt_funde_pro_jahrzehnt(tmp_path, capsys):
 def test_text_ausgabe_ohne_funddatum_keine_jahrzehnt_zeile(tmp_path, capsys):
     """Ohne gueltige Funddaten erscheint auch der Dekaden-Block nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpd0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1348,6 +1480,7 @@ def test_text_ausgabe_ohne_funddatum_keine_jahrzehnt_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_sammlung_erfasst_pro_jahr(tmp_path, capsys):
     """Sammlungswachstum-Block listet Erfassungs-Jahre chronologisch."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepj.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1372,6 +1505,7 @@ def test_text_ausgabe_zeigt_sammlung_erfasst_pro_jahr(tmp_path, capsys):
 def test_text_ausgabe_ohne_erstellt_am_jahr_keine_zeile(tmp_path, capsys):
     """open_db() ohne INSERTs → keine Objekte → Sammlungswachstum-Block bleibt aus."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepj0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1384,6 +1518,7 @@ def test_text_ausgabe_ohne_erstellt_am_jahr_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_sammlung_erfasst_pro_jahrzehnt(tmp_path, capsys):
     """Erfassungs-Dekaden-Block liegt unter dem Jahres-Block und ist chronologisch sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepd.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1407,14 +1542,17 @@ def test_text_ausgabe_zeigt_sammlung_erfasst_pro_jahrzehnt(tmp_path, capsys):
     # Chronologisch aufsteigend: 2010er vor 2020er
     assert block.index("2010er") < block.index("2020er")
     # Liegt unter dem Jahres-Block, ueber dem Monats-Block
-    assert (out.index("Sammlung erfasst pro Jahr:")
-            < out.index("Sammlung erfasst pro Jahrzehnt:")
-            < out.index("Sammlung erfasst pro Monat:"))
+    assert (
+        out.index("Sammlung erfasst pro Jahr:")
+        < out.index("Sammlung erfasst pro Jahrzehnt:")
+        < out.index("Sammlung erfasst pro Monat:")
+    )
 
 
 def test_text_ausgabe_ohne_erstellt_am_jahrzehnt_keine_zeile(tmp_path, capsys):
     """Leere DB → Erfassungs-Dekaden-Block bleibt aus (analog zum Jahres-Block)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepd0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1426,6 +1564,7 @@ def test_text_ausgabe_ohne_erstellt_am_jahrzehnt_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_sammlung_erfasst_pro_monat(tmp_path, capsys):
     """Erfassungs-Saisonalitaet-Block liegt unter dem Jahres-Block und ist 01..12 sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepm.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1446,22 +1585,24 @@ def test_text_ausgabe_zeigt_sammlung_erfasst_pro_monat(tmp_path, capsys):
     # 01..12 chronologisch: 03 vor 06 vor 11
     assert block.index("03") < block.index("06") < block.index("11")
     # Jahres-Block kommt zuerst (spiegelt _format_text-Reihenfolge)
-    assert (out.index("Sammlung erfasst pro Jahr:")
-            < out.index("Sammlung erfasst pro Monat:"))
+    assert out.index("Sammlung erfasst pro Jahr:") < out.index(
+        "Sammlung erfasst pro Monat:"
+    )
 
 
 def test_text_ausgabe_zeigt_sammlung_erfasst_pro_wochentag(tmp_path, capsys):
     """Erfassungs-Wochentag-Block liegt unter dem Monats-Block und ist Mo->So sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepw.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-06-17 09:00:00"),   # Mo
-            ("OBJ_0002", "2024-06-13 14:30:00"),   # Do
-            ("OBJ_0003", "2024-06-15 08:00:00"),   # Sa
-            ("OBJ_0004", "2024-06-16 12:00:00"),   # So
+            ("OBJ_0001", "2024-06-17 09:00:00"),  # Mo
+            ("OBJ_0002", "2024-06-13 14:30:00"),  # Do
+            ("OBJ_0003", "2024-06-15 08:00:00"),  # Sa
+            ("OBJ_0004", "2024-06-16 12:00:00"),  # So
         ],
     )
     c.commit()
@@ -1473,13 +1614,15 @@ def test_text_ausgabe_zeigt_sammlung_erfasst_pro_wochentag(tmp_path, capsys):
     # ISO-8601 Reihenfolge: Mo -> Do -> Sa -> So
     assert block.index("Mo") < block.index("Do") < block.index("Sa") < block.index("So")
     # Liegt unter dem Erfassungs-Monats-Block (spiegelt _format_text-Reihenfolge)
-    assert (out.index("Sammlung erfasst pro Monat:")
-            < out.index("Sammlung erfasst pro Wochentag:"))
+    assert out.index("Sammlung erfasst pro Monat:") < out.index(
+        "Sammlung erfasst pro Wochentag:"
+    )
 
 
 def test_text_ausgabe_ohne_erstellt_am_wochentag_keine_zeile(tmp_path, capsys):
     """Leere DB → Erfassungs-Wochentag-Block bleibt aus (analog zu den anderen Erfassungs-Bloecken)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "sepw0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1491,6 +1634,7 @@ def test_text_ausgabe_ohne_erstellt_am_wochentag_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_jahr(tmp_path, capsys):
     """Pflege-Aktivitaets-Block liegt unter den Erfassungs-Bloecken und ist chronologisch sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "paj.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1514,13 +1658,15 @@ def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_jahr(tmp_path, capsys):
     # Chronologisch aufsteigend: 2024 (1x) -> 2025 (1x) -> 2026 (2x)
     assert block.index("2024") < block.index("2025") < block.index("2026")
     # Liegt unter den Erfassungs-Bloecken (spiegelt _format_text-Reihenfolge)
-    assert (out.index("Sammlung erfasst pro Monat:")
-            < out.index("Pflege-Aktivitaet pro Jahr:"))
+    assert out.index("Sammlung erfasst pro Monat:") < out.index(
+        "Pflege-Aktivitaet pro Jahr:"
+    )
 
 
 def test_text_ausgabe_ohne_geaendert_am_jahr_keine_zeile(tmp_path, capsys):
     """Leere DB → Pflege-Aktivitaets-Block bleibt aus (analog zu den Erfassungs-Bloecken)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "paj0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1532,6 +1678,7 @@ def test_text_ausgabe_ohne_geaendert_am_jahr_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_jahrzehnt(tmp_path, capsys):
     """Pflege-Dekaden-Block liegt unter dem Pflege-Jahres-Block und ist chronologisch sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "pad.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1555,13 +1702,15 @@ def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_jahrzehnt(tmp_path, capsys):
     # Chronologisch aufsteigend: 2010er vor 2020er
     assert block.index("2010er") < block.index("2020er")
     # Liegt unter dem Pflege-Jahres-Block (spiegelt _format_text-Reihenfolge)
-    assert (out.index("Pflege-Aktivitaet pro Jahr:")
-            < out.index("Pflege-Aktivitaet pro Jahrzehnt:"))
+    assert out.index("Pflege-Aktivitaet pro Jahr:") < out.index(
+        "Pflege-Aktivitaet pro Jahrzehnt:"
+    )
 
 
 def test_text_ausgabe_ohne_geaendert_am_jahrzehnt_keine_zeile(tmp_path, capsys):
     """Leere DB → Pflege-Dekaden-Block bleibt aus (analog zum Pflege-Jahres-Block)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "pad0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1573,6 +1722,7 @@ def test_text_ausgabe_ohne_geaendert_am_jahrzehnt_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_monat(tmp_path, capsys):
     """Pflege-Monats-Block liegt unter dem Pflege-Dekaden-Block und gibt 01..12 chronologisch aus."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "pam.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1597,13 +1747,15 @@ def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_monat(tmp_path, capsys):
     # Chronologisch aufsteigend: 01 vor 06 vor 08
     assert block.index("01") < block.index("06") < block.index("08")
     # Liegt unter dem Pflege-Dekaden-Block (spiegelt _format_text-Reihenfolge)
-    assert (out.index("Pflege-Aktivitaet pro Jahrzehnt:")
-            < out.index("Pflege-Aktivitaet pro Monat:"))
+    assert out.index("Pflege-Aktivitaet pro Jahrzehnt:") < out.index(
+        "Pflege-Aktivitaet pro Monat:"
+    )
 
 
 def test_text_ausgabe_ohne_geaendert_am_monat_keine_zeile(tmp_path, capsys):
     """Leere DB → Pflege-Monats-Block bleibt aus (analog zu den anderen Pflege-Bloecken)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "pam0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1615,15 +1767,16 @@ def test_text_ausgabe_ohne_geaendert_am_monat_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_wochentag(tmp_path, capsys):
     """Pflege-Wochentag-Block liegt unter dem Pflege-Monats-Block und ist Mo->So sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "paw.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-06-13 09:00:00"),   # Do
-            ("OBJ_0002", "2024-06-13 10:00:00"),   # Do (zweite Pflege-Tour)
-            ("OBJ_0003", "2024-06-15 14:30:00"),   # Sa
-            ("OBJ_0004", "2024-06-17 08:00:00"),   # Mo
+            ("OBJ_0001", "2024-06-13 09:00:00"),  # Do
+            ("OBJ_0002", "2024-06-13 10:00:00"),  # Do (zweite Pflege-Tour)
+            ("OBJ_0003", "2024-06-15 14:30:00"),  # Sa
+            ("OBJ_0004", "2024-06-17 08:00:00"),  # Mo
         ],
     )
     c.commit()
@@ -1635,13 +1788,15 @@ def test_text_ausgabe_zeigt_pflege_aktivitaet_pro_wochentag(tmp_path, capsys):
     # ISO-8601 Reihenfolge: Mo -> Do -> Sa
     assert block.index("Mo") < block.index("Do") < block.index("Sa")
     # Liegt unter dem Pflege-Monats-Block (spiegelt _format_text-Reihenfolge)
-    assert (out.index("Pflege-Aktivitaet pro Monat:")
-            < out.index("Pflege-Aktivitaet pro Wochentag:"))
+    assert out.index("Pflege-Aktivitaet pro Monat:") < out.index(
+        "Pflege-Aktivitaet pro Wochentag:"
+    )
 
 
 def test_text_ausgabe_ohne_geaendert_am_wochentag_keine_zeile(tmp_path, capsys):
     """Leere DB → Pflege-Wochentag-Block bleibt aus (analog zu den anderen Pflege-Bloecken)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "paw0.sqlite3"
     c = open_db(db_file)
     c.close()
@@ -1653,6 +1808,7 @@ def test_text_ausgabe_ohne_geaendert_am_wochentag_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_funde_pro_monat(tmp_path, capsys):
     """Monats-Block liegt unter Jahr/Jahrzehnt und gibt 01..12 chronologisch aus."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpm.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1677,6 +1833,7 @@ def test_text_ausgabe_zeigt_funde_pro_monat(tmp_path, capsys):
 def test_text_ausgabe_zeigt_seltenheit_global(tmp_path, capsys):
     """Rarity-Histogramm 1..10 wird chronologisch nach Skalenwert ausgegeben."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "selt.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1711,6 +1868,7 @@ def test_text_ausgabe_ohne_seltenheit_keine_zeile(tmp_path, capsys):
     wird, weil der Pflege-Stand-Indikator gerade dann interessant ist).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "selt0.sqlite3"
     c = open_db(db_file)
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
@@ -1726,6 +1884,7 @@ def test_text_ausgabe_ohne_seltenheit_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_seltenheit_fundort(tmp_path, capsys):
     """Fundort-Rarity-Histogramm 1..10 spiegelt by_seltenheit_global im CLI."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "selt_fo.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1750,6 +1909,7 @@ def test_text_ausgabe_zeigt_seltenheit_fundort(tmp_path, capsys):
 def test_text_ausgabe_zeigt_nachfrage(tmp_path, capsys):
     """Marktnachfrage-Histogramm 1..10 spiegelt by_seltenheit_global im CLI."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "nach.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1774,6 +1934,7 @@ def test_text_ausgabe_zeigt_nachfrage(tmp_path, capsys):
 def test_text_ausgabe_ohne_funddatum_keine_monat_zeile(tmp_path, capsys):
     """Ohne gueltige Funddaten erscheint auch der Monats-Block nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1790,15 +1951,16 @@ def test_text_ausgabe_ohne_funddatum_keine_monat_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_funde_pro_wochentag(tmp_path, capsys):
     """Wochentag-Block liegt unter dem Monats-Block und gibt Mo->So chronologisch aus."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpw.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-06-17"),   # Mo
-            ("OBJ_0002", "2024-06-13"),   # Do
-            ("OBJ_0003", "2024-06-15"),   # Sa
-            ("OBJ_0004", "2024-06-16"),   # So
+            ("OBJ_0001", "2024-06-17"),  # Mo
+            ("OBJ_0002", "2024-06-13"),  # Do
+            ("OBJ_0003", "2024-06-15"),  # Sa
+            ("OBJ_0004", "2024-06-16"),  # So
         ],
     )
     c.commit()
@@ -1816,12 +1978,18 @@ def test_text_ausgabe_zeigt_funde_pro_wochentag(tmp_path, capsys):
 def test_text_ausgabe_ohne_funddatum_keine_wochentag_zeile(tmp_path, capsys):
     """Ohne strikte YYYY-MM-DD-Funddaten erscheint der Wochentag-Block nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "fpw0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
-        [("OBJ_0001", None), ("OBJ_0002", ""), ("OBJ_0003", "2024"),
-         ("OBJ_0004", "unbekannt"), ("OBJ_0005", "2024-07")],
+        [
+            ("OBJ_0001", None),
+            ("OBJ_0002", ""),
+            ("OBJ_0003", "2024"),
+            ("OBJ_0004", "unbekannt"),
+            ("OBJ_0005", "2024-07"),
+        ],
     )
     c.commit()
     c.close()
@@ -1833,15 +2001,16 @@ def test_text_ausgabe_ohne_funddatum_keine_wochentag_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_wert_pro_funddatum_jahr(tmp_path, capsys):
     """Wert-pro-Funddatum-Jahr-Block listet die wertvollsten Sammeljahre absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfj.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "2020-05-13", 1000.0, None),     # 2020: 1000
-            ("OBJ_0002", "2021-04-01", 100.0, 200.0),     # 2021: 300
-            ("OBJ_0003", "2022-03-01", 50.0, None),       # 2022: 50
+            ("OBJ_0001", "2020-05-13", 1000.0, None),  # 2020: 1000
+            ("OBJ_0002", "2021-04-01", 100.0, 200.0),  # 2021: 300
+            ("OBJ_0003", "2022-03-01", 50.0, None),  # 2022: 50
         ],
     )
     c.commit()
@@ -1856,6 +2025,7 @@ def test_text_ausgabe_zeigt_wert_pro_funddatum_jahr(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_jahr_zeile(tmp_path, capsys):
     """Ohne CHF-Werte erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1872,6 +2042,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_jahr_zeile(tmp_path, c
 def test_text_ausgabe_zeigt_gewicht_pro_funddatum_jahr(tmp_path, capsys):
     """Gewicht-pro-Funddatum-Jahr-Block listet die schwersten Sammeljahre."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfj.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1891,9 +2062,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_funddatum_jahr(tmp_path, capsys):
     assert block.index("2020") < block.index("2021") < block.index("2022")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_jahr_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_jahr_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1915,15 +2089,16 @@ def test_text_ausgabe_zeigt_wert_pro_erstellt_am_jahr(tmp_path, capsys):
     Sortierung absteigend nach Summe.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpej.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", "2024-05-13 09:00:00", 1000.0, None),     # 2024: 1000
-            ("OBJ_0002", "2025-04-01 14:00:00", 100.0, 200.0),     # 2025: 300
-            ("OBJ_0003", "2026-03-01 08:00:00", 50.0, None),       # 2026: 50
+            ("OBJ_0001", "2024-05-13 09:00:00", 1000.0, None),  # 2024: 1000
+            ("OBJ_0002", "2025-04-01 14:00:00", 100.0, 200.0),  # 2025: 300
+            ("OBJ_0003", "2026-03-01 08:00:00", 50.0, None),  # 2026: 50
         ],
     )
     c.commit()
@@ -1935,15 +2110,17 @@ def test_text_ausgabe_zeigt_wert_pro_erstellt_am_jahr(tmp_path, capsys):
     assert block.index("2024") < block.index("2025") < block.index("2026")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_jahr_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_jahr_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Werte erscheint der Erfassungs-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpej0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-05-13 09:00:00"),
-         ("OBJ_0002", "2025-04-01 14:00:00")],
+        [("OBJ_0001", "2024-05-13 09:00:00"), ("OBJ_0002", "2025-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -1959,6 +2136,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_erstellt_am_jahr(tmp_path, capsys):
     (Geroell-Altbestaende), die in der Fund-Achse untergehen koennen.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpej.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -1978,15 +2156,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_erstellt_am_jahr(tmp_path, capsys):
     assert block.index("2024") < block.index("2025") < block.index("2026")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_erstellt_am_jahr_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_erstellt_am_jahr_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Erfassungs-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpej0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-05-13 09:00:00"),
-         ("OBJ_0002", "2025-04-01 14:00:00")],
+        [("OBJ_0001", "2024-05-13 09:00:00"), ("OBJ_0002", "2025-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2002,15 +2182,16 @@ def test_text_ausgabe_zeigt_wert_pro_geaendert_am_jahr(tmp_path, capsys):
     aktiv gepflegten Stuecken driftet die Spitze ins aktuelle Pflege-Jahr.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgj.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", "2024-05-13 09:00:00", 1000.0, None),     # 2024: 1000
-            ("OBJ_0002", "2025-04-01 14:00:00", 100.0, 200.0),     # 2025: 300
-            ("OBJ_0003", "2026-03-01 08:00:00", 50.0, None),       # 2026: 50
+            ("OBJ_0001", "2024-05-13 09:00:00", 1000.0, None),  # 2024: 1000
+            ("OBJ_0002", "2025-04-01 14:00:00", 100.0, 200.0),  # 2025: 300
+            ("OBJ_0003", "2026-03-01 08:00:00", 50.0, None),  # 2026: 50
         ],
     )
     c.commit()
@@ -2022,15 +2203,17 @@ def test_text_ausgabe_zeigt_wert_pro_geaendert_am_jahr(tmp_path, capsys):
     assert block.index("2024") < block.index("2025") < block.index("2026")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_jahr_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_jahr_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Werte erscheint der Aenderungs-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-05-13 09:00:00"),
-         ("OBJ_0002", "2025-04-01 14:00:00")],
+        [("OBJ_0001", "2024-05-13 09:00:00"), ("OBJ_0002", "2025-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2042,6 +2225,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_jahr_zeile(tmp_path
 def test_text_ausgabe_zeigt_gewicht_pro_geaendert_am_jahr(tmp_path, capsys):
     """Gewicht-pro-Aenderungs-Jahr-Block listet die schwersten Pflege-Jahrgaenge."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpgj.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2061,15 +2245,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_geaendert_am_jahr(tmp_path, capsys):
     assert block.index("2024") < block.index("2025") < block.index("2026")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_jahr_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_jahr_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Aenderungs-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpgj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-05-13 09:00:00"),
-         ("OBJ_0002", "2025-04-01 14:00:00")],
+        [("OBJ_0001", "2024-05-13 09:00:00"), ("OBJ_0002", "2025-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2081,6 +2267,7 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_jahr_zeile(tmp
 def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_jahr(tmp_path, capsys):
     """JSON-Ausgabe enthaelt beide neuen Aenderungs-Jahr-Aggregate."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgj_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2099,10 +2286,12 @@ def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_jahr(tmp_path, 
     assert "wert_pro_geaendert_am_jahr" in payload
     assert "gewicht_pro_geaendert_am_jahr" in payload
     assert payload["wert_pro_geaendert_am_jahr"] == [
-        ["2024", 1000.0], ["2025", 100.0],
+        ["2024", 1000.0],
+        ["2025", 100.0],
     ]
     assert payload["gewicht_pro_geaendert_am_jahr"] == [
-        ["2024", 100.0], ["2025", 50.0],
+        ["2024", 100.0],
+        ["2025", 50.0],
     ]
 
 
@@ -2113,14 +2302,15 @@ def test_text_ausgabe_zeigt_wert_pro_erstellt_am_monat(tmp_path, capsys):
     Spitzen (Boersen-Vorbereitung, Indoor-Phasen) tauchen hier sortiert auf.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpem.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2024-01-15 09:00:00", 500.0),   # Januar 500
-            ("OBJ_0002", "2025-06-13 14:30:00", 200.0),   # Juni 200
-            ("OBJ_0003", "2026-08-21 16:00:00", 50.0),    # August 50
+            ("OBJ_0001", "2024-01-15 09:00:00", 500.0),  # Januar 500
+            ("OBJ_0002", "2025-06-13 14:30:00", 200.0),  # Juni 200
+            ("OBJ_0003", "2026-08-21 16:00:00", 50.0),  # August 50
         ],
     )
     c.commit()
@@ -2132,15 +2322,17 @@ def test_text_ausgabe_zeigt_wert_pro_erstellt_am_monat(tmp_path, capsys):
     assert block.index("01") < block.index("06") < block.index("08")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_monat_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_monat_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Werte erscheint der Erfassungs-Wert-Monat-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpem0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-01-15 09:00:00"),
-         ("OBJ_0002", "2025-06-13 14:30:00")],
+        [("OBJ_0001", "2024-01-15 09:00:00"), ("OBJ_0002", "2025-06-13 14:30:00")],
     )
     c.commit()
     c.close()
@@ -2152,6 +2344,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_monat_zeile(tmp_path
 def test_text_ausgabe_zeigt_gewicht_pro_erstellt_am_monat(tmp_path, capsys):
     """Gewicht-pro-Erfassungs-Monat-Block listet schwerste Erfassungs-Monate."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpem.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2171,15 +2364,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_erstellt_am_monat(tmp_path, capsys):
     assert block.index("01") < block.index("06") < block.index("08")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_erstellt_am_monat_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_erstellt_am_monat_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Erfassungs-Gewicht-Monat-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpem0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-01-15 09:00:00"),
-         ("OBJ_0002", "2025-06-13 14:30:00")],
+        [("OBJ_0001", "2024-01-15 09:00:00"), ("OBJ_0002", "2025-06-13 14:30:00")],
     )
     c.commit()
     c.close()
@@ -2195,6 +2390,7 @@ def test_text_ausgabe_erfassungs_monat_unter_funddatum_monat(tmp_path, capsys):
     Erfassungs-Pendant - genau wie bei den Jahres-Bloecken.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "monat_reihenfolge.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2209,10 +2405,12 @@ def test_text_ausgabe_erfassungs_monat_unter_funddatum_monat(tmp_path, capsys):
     c.close()
     main(["--db", str(db_file)])
     out = capsys.readouterr().out
-    assert (out.index("Wert pro Funddatum-Monat (CHF):")
-            < out.index("Gewicht pro Funddatum-Monat (g):")
-            < out.index("Wert pro Erfassungs-Monat (CHF):")
-            < out.index("Gewicht pro Erfassungs-Monat (g):"))
+    assert (
+        out.index("Wert pro Funddatum-Monat (CHF):")
+        < out.index("Gewicht pro Funddatum-Monat (g):")
+        < out.index("Wert pro Erfassungs-Monat (CHF):")
+        < out.index("Gewicht pro Erfassungs-Monat (g):")
+    )
 
 
 def test_text_ausgabe_erfassungs_jahr_unter_funddatum_jahr(tmp_path, capsys):
@@ -2223,6 +2421,7 @@ def test_text_ausgabe_erfassungs_jahr_unter_funddatum_jahr(tmp_path, capsys):
     Erfassungs-Achse direkt unter der Fund-Achse.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wert_reihenfolge.sqlite3"
     c = open_db(db_file)
     # Beide Achsen mit Wert+Gewicht fuellen, damit alle vier Bloecke erscheinen.
@@ -2238,23 +2437,26 @@ def test_text_ausgabe_erfassungs_jahr_unter_funddatum_jahr(tmp_path, capsys):
     c.close()
     main(["--db", str(db_file)])
     out = capsys.readouterr().out
-    assert (out.index("Wert pro Funddatum-Jahr (CHF):")
-            < out.index("Gewicht pro Funddatum-Jahr (g):")
-            < out.index("Wert pro Erfassungs-Jahr (CHF):")
-            < out.index("Gewicht pro Erfassungs-Jahr (g):"))
+    assert (
+        out.index("Wert pro Funddatum-Jahr (CHF):")
+        < out.index("Gewicht pro Funddatum-Jahr (g):")
+        < out.index("Wert pro Erfassungs-Jahr (CHF):")
+        < out.index("Gewicht pro Erfassungs-Jahr (g):")
+    )
 
 
 def test_text_ausgabe_zeigt_wert_pro_funddatum_jahrzehnt(tmp_path, capsys):
     """Wert-pro-Funddatum-Jahrzehnt-Block listet die wertvollsten Dekaden absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfd.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "1995-05-13", 1000.0),  # 1990er
-            ("OBJ_0002", "2005-04-01", 250.0),   # 2000er
-            ("OBJ_0003", "2015-03-01", 50.0),    # 2010er
+            ("OBJ_0002", "2005-04-01", 250.0),  # 2000er
+            ("OBJ_0003", "2015-03-01", 50.0),  # 2010er
         ],
     )
     c.commit()
@@ -2266,9 +2468,12 @@ def test_text_ausgabe_zeigt_wert_pro_funddatum_jahrzehnt(tmp_path, capsys):
     assert block.index("1990er") < block.index("2000er") < block.index("2010er")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_jahrzehnt_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_jahrzehnt_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Wertfelder erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfd0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2285,14 +2490,15 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_jahrzehnt_zeile(tmp_pa
 def test_text_ausgabe_zeigt_gewicht_pro_funddatum_jahrzehnt(tmp_path, capsys):
     """Gewicht-pro-Funddatum-Jahrzehnt-Block listet die schwersten Dekaden absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfd.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "1995-05-13", 1000.0),  # 1990er
-            ("OBJ_0002", "2005-04-01", 250.0),   # 2000er
-            ("OBJ_0003", "2015-03-01", 50.0),    # 2010er
+            ("OBJ_0002", "2005-04-01", 250.0),  # 2000er
+            ("OBJ_0003", "2015-03-01", 50.0),  # 2010er
         ],
     )
     c.commit()
@@ -2304,9 +2510,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_funddatum_jahrzehnt(tmp_path, capsys):
     assert block.index("1990er") < block.index("2000er") < block.index("2010er")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_jahrzehnt_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_jahrzehnt_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfd0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2328,14 +2537,15 @@ def test_text_ausgabe_zeigt_wert_pro_erstellt_am_jahrzehnt(tmp_path, capsys):
     Sortierung absteigend nach Summe.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpeej.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),   # 2000er
-            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),    # 2010er
-            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),     # 2020er
+            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),  # 2000er
+            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),  # 2010er
+            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),  # 2020er
         ],
     )
     c.commit()
@@ -2347,15 +2557,17 @@ def test_text_ausgabe_zeigt_wert_pro_erstellt_am_jahrzehnt(tmp_path, capsys):
     assert block.index("2000er") < block.index("2010er") < block.index("2020er")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_jahrzehnt_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_jahrzehnt_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Wertfelder erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpeej0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
-        [("OBJ_0001", "2005-05-13 09:00:00"),
-         ("OBJ_0002", "2015-04-01 14:00:00")],
+        [("OBJ_0001", "2005-05-13 09:00:00"), ("OBJ_0002", "2015-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2367,14 +2579,15 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_erstellt_am_jahrzehnt_zeile(tmp_
 def test_text_ausgabe_zeigt_gewicht_pro_erstellt_am_jahrzehnt(tmp_path, capsys):
     """Gewicht-pro-Erfassungs-Jahrzehnt-Block listet die schwersten Erfassungs-Dekaden absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpeej.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),   # 2000er
-            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),    # 2010er
-            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),     # 2020er
+            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),  # 2000er
+            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),  # 2010er
+            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),  # 2020er
         ],
     )
     c.commit()
@@ -2386,15 +2599,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_erstellt_am_jahrzehnt(tmp_path, capsys):
     assert block.index("2000er") < block.index("2010er") < block.index("2020er")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_erstellt_am_jahrzehnt_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_erstellt_am_jahrzehnt_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpeej0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
-        [("OBJ_0001", "2005-05-13 09:00:00"),
-         ("OBJ_0002", "2015-04-01 14:00:00")],
+        [("OBJ_0001", "2005-05-13 09:00:00"), ("OBJ_0002", "2015-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2411,14 +2626,15 @@ def test_text_ausgabe_zeigt_wert_pro_geaendert_am_jahrzehnt(tmp_path, capsys):
     in die aktuelle Pflege-Dekade.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgaj.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),   # 2000er
-            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),    # 2010er
-            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),     # 2020er
+            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),  # 2000er
+            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),  # 2010er
+            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),  # 2020er
         ],
     )
     c.commit()
@@ -2430,15 +2646,17 @@ def test_text_ausgabe_zeigt_wert_pro_geaendert_am_jahrzehnt(tmp_path, capsys):
     assert block.index("2000er") < block.index("2010er") < block.index("2020er")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_jahrzehnt_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_jahrzehnt_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Wertfelder erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgaj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
-        [("OBJ_0001", "2005-05-13 09:00:00"),
-         ("OBJ_0002", "2015-04-01 14:00:00")],
+        [("OBJ_0001", "2005-05-13 09:00:00"), ("OBJ_0002", "2015-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2450,14 +2668,15 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_jahrzehnt_zeile(tmp
 def test_text_ausgabe_zeigt_gewicht_pro_geaendert_am_jahrzehnt(tmp_path, capsys):
     """Gewicht-pro-Aenderungs-Jahrzehnt-Block listet die schwersten Pflege-Dekaden absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpgaj.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),   # 2000er
-            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),    # 2010er
-            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),     # 2020er
+            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0),  # 2000er
+            ("OBJ_0002", "2015-04-01 14:00:00", 250.0),  # 2010er
+            ("OBJ_0003", "2025-03-01 08:00:00", 50.0),  # 2020er
         ],
     )
     c.commit()
@@ -2469,15 +2688,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_geaendert_am_jahrzehnt(tmp_path, capsys)
     assert block.index("2000er") < block.index("2010er") < block.index("2020er")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_jahrzehnt_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_jahrzehnt_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpgaj0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
-        [("OBJ_0001", "2005-05-13 09:00:00"),
-         ("OBJ_0002", "2015-04-01 14:00:00")],
+        [("OBJ_0001", "2005-05-13 09:00:00"), ("OBJ_0002", "2015-04-01 14:00:00")],
     )
     c.commit()
     c.close()
@@ -2486,13 +2707,16 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_jahrzehnt_zeil
     assert "Gewicht pro Aenderungs-Jahrzehnt" not in out
 
 
-def test_text_ausgabe_geaendert_am_jahrzehnt_block_folgt_auf_erstellt_am_jahrzehnt(tmp_path, capsys):
+def test_text_ausgabe_geaendert_am_jahrzehnt_block_folgt_auf_erstellt_am_jahrzehnt(
+    tmp_path, capsys
+):
     """Aenderungs-Dekaden-Bloecke stehen direkt unter den Erfassungs-Dekaden-Bloecken.
 
     Reihenfolge spiegelt compute_statistics: Funddatum-Jahrzehnt -> Erfassungs-
     Jahrzehnt -> Aenderungs-Jahrzehnt (Fund, Erfassung, Pflege).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "ord_gajzd.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2507,23 +2731,28 @@ def test_text_ausgabe_geaendert_am_jahrzehnt_block_folgt_auf_erstellt_am_jahrzeh
     c.close()
     main(["--db", str(db_file)])
     out = capsys.readouterr().out
-    assert (out.index("Wert pro Erfassungs-Jahrzehnt (CHF):")
-            < out.index("Gewicht pro Erfassungs-Jahrzehnt (g):")
-            < out.index("Wert pro Aenderungs-Jahrzehnt (CHF):")
-            < out.index("Gewicht pro Aenderungs-Jahrzehnt (g):"))
+    assert (
+        out.index("Wert pro Erfassungs-Jahrzehnt (CHF):")
+        < out.index("Gewicht pro Erfassungs-Jahrzehnt (g):")
+        < out.index("Wert pro Aenderungs-Jahrzehnt (CHF):")
+        < out.index("Gewicht pro Aenderungs-Jahrzehnt (g):")
+    )
 
 
-def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_jahrzehnt(tmp_path, capsys):
+def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_jahrzehnt(
+    tmp_path, capsys
+):
     """JSON-Ausgabe enthaelt beide neuen Aenderungs-Dekaden-Aggregate."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgaj_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Gewicht_g) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0, 100.0),    # 2000er
-            ("OBJ_0002", "2015-04-01 14:00:00", 100.0, 50.0),      # 2010er
+            ("OBJ_0001", "2005-05-13 09:00:00", 1000.0, 100.0),  # 2000er
+            ("OBJ_0002", "2015-04-01 14:00:00", 100.0, 50.0),  # 2010er
         ],
     )
     c.commit()
@@ -2534,10 +2763,12 @@ def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_jahrzehnt(tmp_p
     assert "wert_pro_geaendert_am_jahrzehnt" in payload
     assert "gewicht_pro_geaendert_am_jahrzehnt" in payload
     assert payload["wert_pro_geaendert_am_jahrzehnt"] == [
-        ["2000er", 1000.0], ["2010er", 100.0],
+        ["2000er", 1000.0],
+        ["2010er", 100.0],
     ]
     assert payload["gewicht_pro_geaendert_am_jahrzehnt"] == [
-        ["2000er", 100.0], ["2010er", 50.0],
+        ["2000er", 100.0],
+        ["2010er", 50.0],
     ]
 
 
@@ -2549,14 +2780,15 @@ def test_text_ausgabe_zeigt_wert_pro_geaendert_am_monat(tmp_path, capsys):
     tauchen hier sortiert auf.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgm.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2024-01-15 09:00:00", 500.0),   # Januar 500
-            ("OBJ_0002", "2025-06-13 14:30:00", 200.0),   # Juni 200
-            ("OBJ_0003", "2026-08-21 16:00:00", 50.0),    # August 50
+            ("OBJ_0001", "2024-01-15 09:00:00", 500.0),  # Januar 500
+            ("OBJ_0002", "2025-06-13 14:30:00", 200.0),  # Juni 200
+            ("OBJ_0003", "2026-08-21 16:00:00", 50.0),  # August 50
         ],
     )
     c.commit()
@@ -2568,15 +2800,17 @@ def test_text_ausgabe_zeigt_wert_pro_geaendert_am_monat(tmp_path, capsys):
     assert block.index("01") < block.index("06") < block.index("08")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_monat_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_monat_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Werte erscheint der Aenderungs-Wert-Monat-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-01-15 09:00:00"),
-         ("OBJ_0002", "2025-06-13 14:30:00")],
+        [("OBJ_0001", "2024-01-15 09:00:00"), ("OBJ_0002", "2025-06-13 14:30:00")],
     )
     c.commit()
     c.close()
@@ -2588,6 +2822,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_geaendert_am_monat_zeile(tmp_pat
 def test_text_ausgabe_zeigt_gewicht_pro_geaendert_am_monat(tmp_path, capsys):
     """Gewicht-pro-Aenderungs-Monat-Block listet die schwersten Pflege-Monate."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpgm.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2607,15 +2842,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_geaendert_am_monat(tmp_path, capsys):
     assert block.index("01") < block.index("06") < block.index("08")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_monat_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_monat_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Aenderungs-Gewicht-Monat-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpgm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
-        [("OBJ_0001", "2024-01-15 09:00:00"),
-         ("OBJ_0002", "2025-06-13 14:30:00")],
+        [("OBJ_0001", "2024-01-15 09:00:00"), ("OBJ_0002", "2025-06-13 14:30:00")],
     )
     c.commit()
     c.close()
@@ -2624,7 +2861,9 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_geaendert_am_monat_zeile(tm
     assert "Gewicht pro Aenderungs-Monat" not in out
 
 
-def test_text_ausgabe_geaendert_am_monat_block_folgt_auf_erstellt_am_monat(tmp_path, capsys):
+def test_text_ausgabe_geaendert_am_monat_block_folgt_auf_erstellt_am_monat(
+    tmp_path, capsys
+):
     """Aenderungs-Monats-Bloecke stehen direkt unter den Erfassungs-Monats-Bloecken.
 
     Reihenfolge spiegelt compute_statistics: Funddatum-Monat -> Erfassungs-
@@ -2632,6 +2871,7 @@ def test_text_ausgabe_geaendert_am_monat_block_folgt_auf_erstellt_am_monat(tmp_p
     Reihenfolge der Jahres- und Jahrzehnt-Bloecke.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "ord_gam.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2646,23 +2886,28 @@ def test_text_ausgabe_geaendert_am_monat_block_folgt_auf_erstellt_am_monat(tmp_p
     c.close()
     main(["--db", str(db_file)])
     out = capsys.readouterr().out
-    assert (out.index("Wert pro Erfassungs-Monat (CHF):")
-            < out.index("Gewicht pro Erfassungs-Monat (g):")
-            < out.index("Wert pro Aenderungs-Monat (CHF):")
-            < out.index("Gewicht pro Aenderungs-Monat (g):"))
+    assert (
+        out.index("Wert pro Erfassungs-Monat (CHF):")
+        < out.index("Gewicht pro Erfassungs-Monat (g):")
+        < out.index("Wert pro Aenderungs-Monat (CHF):")
+        < out.index("Gewicht pro Aenderungs-Monat (g):")
+    )
 
 
-def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_monat(tmp_path, capsys):
+def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_monat(
+    tmp_path, capsys
+):
     """JSON-Ausgabe enthaelt beide neuen Aenderungs-Monats-Aggregate."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpgm_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am, Wert_CHF_roh, Gewicht_g) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", "2024-01-15 09:00:00", 500.0, 100.0),   # Januar
-            ("OBJ_0002", "2025-06-13 14:30:00", 200.0, 50.0),    # Juni
+            ("OBJ_0001", "2024-01-15 09:00:00", 500.0, 100.0),  # Januar
+            ("OBJ_0002", "2025-06-13 14:30:00", 200.0, 50.0),  # Juni
         ],
     )
     c.commit()
@@ -2673,14 +2918,18 @@ def test_json_ausgabe_enthaelt_wert_und_gewicht_pro_geaendert_am_monat(tmp_path,
     assert "wert_pro_geaendert_am_monat" in payload
     assert "gewicht_pro_geaendert_am_monat" in payload
     assert payload["wert_pro_geaendert_am_monat"] == [
-        ["01", 500.0], ["06", 200.0],
+        ["01", 500.0],
+        ["06", 200.0],
     ]
     assert payload["gewicht_pro_geaendert_am_monat"] == [
-        ["01", 100.0], ["06", 50.0],
+        ["01", 100.0],
+        ["06", 50.0],
     ]
 
 
-def test_text_ausgabe_erstellt_am_jahrzehnt_block_folgt_auf_funddatum_jahrzehnt(tmp_path, capsys):
+def test_text_ausgabe_erstellt_am_jahrzehnt_block_folgt_auf_funddatum_jahrzehnt(
+    tmp_path, capsys
+):
     """Erfassungs-Dekaden-Bloecke stehen direkt unter den Funddatum-Dekaden-Bloecken.
 
     Die Reihenfolge spiegelt die compute_statistics-Anordnung: erst Funddatum-
@@ -2688,6 +2937,7 @@ def test_text_ausgabe_erstellt_am_jahrzehnt_block_folgt_auf_funddatum_jahrzehnt(
     Bloecke kommen zwischen den Jahr- und den Monat-Bloecken.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "ord_jzd.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2702,15 +2952,18 @@ def test_text_ausgabe_erstellt_am_jahrzehnt_block_folgt_auf_funddatum_jahrzehnt(
     c.close()
     main(["--db", str(db_file)])
     out = capsys.readouterr().out
-    assert (out.index("Wert pro Funddatum-Jahrzehnt (CHF):")
-            < out.index("Gewicht pro Funddatum-Jahrzehnt (g):")
-            < out.index("Wert pro Erfassungs-Jahrzehnt (CHF):")
-            < out.index("Gewicht pro Erfassungs-Jahrzehnt (g):"))
+    assert (
+        out.index("Wert pro Funddatum-Jahrzehnt (CHF):")
+        < out.index("Gewicht pro Funddatum-Jahrzehnt (g):")
+        < out.index("Wert pro Erfassungs-Jahrzehnt (CHF):")
+        < out.index("Gewicht pro Erfassungs-Jahrzehnt (g):")
+    )
 
 
 def test_text_ausgabe_zeigt_wert_pro_funddatum_monat(tmp_path, capsys):
     """Wert-pro-Funddatum-Monat-Block listet die wertvollsten Monate absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfm.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2734,6 +2987,7 @@ def test_text_ausgabe_zeigt_wert_pro_funddatum_monat(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_monat_zeile(tmp_path, capsys):
     """Ohne CHF-Werte erscheint der Monat-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2750,6 +3004,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_monat_zeile(tmp_path, 
 def test_text_ausgabe_zeigt_gewicht_pro_funddatum_monat(tmp_path, capsys):
     """Gewicht-pro-Funddatum-Monat-Block listet die schwersten Monate."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfm.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2769,9 +3024,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_funddatum_monat(tmp_path, capsys):
     assert block.index("07") < block.index("08") < block.index("12")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_monat_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_monat_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Monat-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2788,14 +3046,15 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_monat_zeile(tmp_p
 def test_text_ausgabe_zeigt_wert_pro_funddatum_wochentag(tmp_path, capsys):
     """Wert-pro-Funddatum-Wochentag-Block listet die wertvollsten Wochentage absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfw.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2024-06-15", 1000.0),   # Sa
-            ("OBJ_0002", "2024-06-16", 400.0),    # So
-            ("OBJ_0003", "2024-06-13", 100.0),    # Do
+            ("OBJ_0001", "2024-06-15", 1000.0),  # Sa
+            ("OBJ_0002", "2024-06-16", 400.0),  # So
+            ("OBJ_0003", "2024-06-13", 100.0),  # Do
         ],
     )
     c.commit()
@@ -2812,9 +3071,12 @@ def test_text_ausgabe_zeigt_wert_pro_funddatum_wochentag(tmp_path, capsys):
     )
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_wochentag_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_wochentag_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Werte erscheint der Wochentag-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpfw0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2831,14 +3093,15 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_funddatum_wochentag_zeile(tmp_pa
 def test_text_ausgabe_zeigt_gewicht_pro_funddatum_wochentag(tmp_path, capsys):
     """Gewicht-pro-Funddatum-Wochentag-Block listet die schwersten Wochentage."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfw.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2024-06-16", 800.0),    # So (Feld-Tour, schwer)
-            ("OBJ_0002", "2024-06-15", 150.0),    # Sa
-            ("OBJ_0003", "2024-06-13", 50.0),     # Do
+            ("OBJ_0001", "2024-06-16", 800.0),  # So (Feld-Tour, schwer)
+            ("OBJ_0002", "2024-06-15", 150.0),  # Sa
+            ("OBJ_0003", "2024-06-13", 50.0),  # Do
         ],
     )
     c.commit()
@@ -2855,9 +3118,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_funddatum_wochentag(tmp_path, capsys):
     )
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_wochentag_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_wochentag_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Wochentag-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpfw0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2874,6 +3140,7 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_funddatum_wochentag_zeile(t
 def test_text_ausgabe_zeigt_objekte_pro_kategorie(tmp_path, capsys):
     """Objekte-pro-Kategorie-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opk.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2900,6 +3167,7 @@ def test_text_ausgabe_zeigt_objekte_pro_kategorie(tmp_path, capsys):
 def test_text_ausgabe_ohne_kategorie_keine_zeile(tmp_path, capsys):
     """Ohne Kategorie-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opk0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2916,6 +3184,7 @@ def test_text_ausgabe_ohne_kategorie_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_kristallsystem(tmp_path, capsys):
     """Objekte-pro-Kristallsystem-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opks.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2942,6 +3211,7 @@ def test_text_ausgabe_zeigt_objekte_pro_kristallsystem(tmp_path, capsys):
 def test_text_ausgabe_ohne_kristallsystem_keine_zeile(tmp_path, capsys):
     """Ohne Kristallsystem-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opks0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2958,6 +3228,7 @@ def test_text_ausgabe_ohne_kristallsystem_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_glanz(tmp_path, capsys):
     """Objekte-pro-Glanz-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -2984,6 +3255,7 @@ def test_text_ausgabe_zeigt_objekte_pro_glanz(tmp_path, capsys):
 def test_text_ausgabe_ohne_glanz_keine_zeile(tmp_path, capsys):
     """Ohne Glanz-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3000,6 +3272,7 @@ def test_text_ausgabe_ohne_glanz_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_transparenz(tmp_path, capsys):
     """Objekte-pro-Transparenz-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opt.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3020,12 +3293,17 @@ def test_text_ausgabe_zeigt_objekte_pro_transparenz(tmp_path, capsys):
     assert "Objekte pro Transparenz:" in out
     # Reihenfolge absteigend: opak (3), durchscheinend (2), durchsichtig (1)
     block = out.split("Objekte pro Transparenz:", 1)[1]
-    assert block.index("opak") < block.index("durchscheinend") < block.index("durchsichtig")
+    assert (
+        block.index("opak")
+        < block.index("durchscheinend")
+        < block.index("durchsichtig")
+    )
 
 
 def test_text_ausgabe_ohne_transparenz_keine_zeile(tmp_path, capsys):
     """Ohne Transparenz-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opt0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3042,6 +3320,7 @@ def test_text_ausgabe_ohne_transparenz_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_magnetismus(tmp_path, capsys):
     """Objekte-pro-Magnetismus-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opm.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3068,6 +3347,7 @@ def test_text_ausgabe_zeigt_objekte_pro_magnetismus(tmp_path, capsys):
 def test_text_ausgabe_ohne_magnetismus_keine_zeile(tmp_path, capsys):
     """Ohne Magnetismus-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3084,6 +3364,7 @@ def test_text_ausgabe_ohne_magnetismus_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_spaltbarkeit(tmp_path, capsys):
     """Objekte-pro-Spaltbarkeit-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opsp.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3110,6 +3391,7 @@ def test_text_ausgabe_zeigt_objekte_pro_spaltbarkeit(tmp_path, capsys):
 def test_text_ausgabe_ohne_spaltbarkeit_keine_zeile(tmp_path, capsys):
     """Ohne Spaltbarkeit-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opsp0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3126,6 +3408,7 @@ def test_text_ausgabe_ohne_spaltbarkeit_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_bruch(tmp_path, capsys):
     """Objekte-pro-Bruch-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opb.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3152,6 +3435,7 @@ def test_text_ausgabe_zeigt_objekte_pro_bruch(tmp_path, capsys):
 def test_text_ausgabe_ohne_bruch_keine_zeile(tmp_path, capsys):
     """Ohne Bruch-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opb0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3168,6 +3452,7 @@ def test_text_ausgabe_ohne_bruch_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_objekte_pro_beste_verwendung(tmp_path, capsys):
     """Objekte-pro-Beste-Verwendung-Block zaehlt absteigend nach Anzahl."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opbv.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3194,6 +3479,7 @@ def test_text_ausgabe_zeigt_objekte_pro_beste_verwendung(tmp_path, capsys):
 def test_text_ausgabe_ohne_beste_verwendung_keine_zeile(tmp_path, capsys):
     """Ohne Beste-Verwendung-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "opbv0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3210,16 +3496,17 @@ def test_text_ausgabe_ohne_beste_verwendung_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_wert_pro_kategorie(tmp_path, capsys):
     """Wert-pro-Kategorie-Block summiert CHF-Felder pro Kategorie und sortiert absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpk.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Handstueck", 600.0, 400.0),   # Handstueck 1000
-            ("OBJ_0002", "Kristall",   200.0, 150.0),   # Kristall    350
-            ("OBJ_0003", "Geroell",     10.0, None),    # Geroell      10
-            ("OBJ_0004", "Geroell",   None,  None),     # Geroell bleibt 10
+            ("OBJ_0001", "Handstueck", 600.0, 400.0),  # Handstueck 1000
+            ("OBJ_0002", "Kristall", 200.0, 150.0),  # Kristall    350
+            ("OBJ_0003", "Geroell", 10.0, None),  # Geroell      10
+            ("OBJ_0004", "Geroell", None, None),  # Geroell bleibt 10
         ],
     )
     c.commit()
@@ -3235,6 +3522,7 @@ def test_text_ausgabe_zeigt_wert_pro_kategorie(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_kategorie_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Kategorie-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpk0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3251,16 +3539,17 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_kategorie_zeile(tmp_path, capsys
 def test_text_ausgabe_zeigt_gewicht_pro_mineral(tmp_path, capsys):
     """Gewicht-pro-Mineral-Block summiert g je Mineraltyp und sortiert absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpm.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Quarz",   100.0),  # Quarz total 250
-            ("OBJ_0002", "Quarz",   150.0),
-            ("OBJ_0003", "Calcit",  800.0),  # Calcit total 800
-            ("OBJ_0004", "Pyrit",    20.0),  # Pyrit  total  20
-            ("OBJ_0005", "Pyrit",   None),   # NULL zaehlt nicht
+            ("OBJ_0001", "Quarz", 100.0),  # Quarz total 250
+            ("OBJ_0002", "Quarz", 150.0),
+            ("OBJ_0003", "Calcit", 800.0),  # Calcit total 800
+            ("OBJ_0004", "Pyrit", 20.0),  # Pyrit  total  20
+            ("OBJ_0005", "Pyrit", None),  # NULL zaehlt nicht
         ],
     )
     c.commit()
@@ -3276,6 +3565,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_mineral(tmp_path, capsys):
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_mineral_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Gewicht-pro-Mineral-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3292,16 +3582,17 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_mineral_zeile(tmp_path, cap
 def test_text_ausgabe_zeigt_gewicht_pro_fundort(tmp_path, capsys):
     """Gewicht-pro-Fundort-Block summiert g pro Fundort und sortiert absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpf.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Davos",       100.0),  # Davos total 250
-            ("OBJ_0002", "Davos",       150.0),
-            ("OBJ_0003", "Zermatt",     800.0),  # Zermatt total 800
-            ("OBJ_0004", "St. Gallen",   20.0),  # St. Gallen total 20
-            ("OBJ_0005", "St. Gallen",  None),
+            ("OBJ_0001", "Davos", 100.0),  # Davos total 250
+            ("OBJ_0002", "Davos", 150.0),
+            ("OBJ_0003", "Zermatt", 800.0),  # Zermatt total 800
+            ("OBJ_0004", "St. Gallen", 20.0),  # St. Gallen total 20
+            ("OBJ_0005", "St. Gallen", None),
         ],
     )
     c.commit()
@@ -3317,6 +3608,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_fundort(tmp_path, capsys):
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_fundort_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Gewicht-pro-Fundort-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpf0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3333,16 +3625,17 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_fundort_zeile(tmp_path, cap
 def test_text_ausgabe_zeigt_gewicht_pro_kategorie(tmp_path, capsys):
     """Gewicht-pro-Kategorie-Block summiert g pro Objekt-Kategorie und sortiert absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpk.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Handstueck", 600.0),   # Handstueck 1000
+            ("OBJ_0001", "Handstueck", 600.0),  # Handstueck 1000
             ("OBJ_0002", "Handstueck", 400.0),
-            ("OBJ_0003", "Kristall",   150.0),   # Kristall   150
-            ("OBJ_0004", "Geroell",     10.0),   # Geroell     10
-            ("OBJ_0005", "Geroell",   None),     # NULL zaehlt nicht
+            ("OBJ_0003", "Kristall", 150.0),  # Kristall   150
+            ("OBJ_0004", "Geroell", 10.0),  # Geroell     10
+            ("OBJ_0005", "Geroell", None),  # NULL zaehlt nicht
         ],
     )
     c.commit()
@@ -3358,6 +3651,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_kategorie(tmp_path, capsys):
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_kategorie_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Gewicht-pro-Kategorie-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpk0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3374,15 +3668,16 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_kategorie_zeile(tmp_path, c
 def test_text_ausgabe_zeigt_wert_pro_status(tmp_path, capsys):
     """Wert-pro-Status-Block zeigt CHF-Summen je Status (aktiv/platzhalter/archiviert)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wps.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, status, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "aktiv",       600.0, 400.0),  # aktiv 1000
-            ("OBJ_0002", "archiviert",  200.0, 150.0),  # archiviert 350
-            ("OBJ_0003", "platzhalter",  10.0, None),   # platzhalter 10
+            ("OBJ_0001", "aktiv", 600.0, 400.0),  # aktiv 1000
+            ("OBJ_0002", "archiviert", 200.0, 150.0),  # archiviert 350
+            ("OBJ_0003", "platzhalter", 10.0, None),  # platzhalter 10
         ],
     )
     c.commit()
@@ -3398,6 +3693,7 @@ def test_text_ausgabe_zeigt_wert_pro_status(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_status_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Wert-pro-Status-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wps0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3414,15 +3710,16 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_status_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_gewicht_pro_status(tmp_path, capsys):
     """Gewicht-pro-Status-Block zeigt g-Summen je Status, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gps.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, status, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", "archiviert",  800.0),
-            ("OBJ_0002", "aktiv",       100.0),
-            ("OBJ_0003", "aktiv",       150.0),  # aktiv total 250
-            ("OBJ_0004", "platzhalter",  20.0),
+            ("OBJ_0001", "archiviert", 800.0),
+            ("OBJ_0002", "aktiv", 100.0),
+            ("OBJ_0003", "aktiv", 150.0),  # aktiv total 250
+            ("OBJ_0004", "platzhalter", 20.0),
             ("OBJ_0005", "platzhalter", None),
         ],
     )
@@ -3439,6 +3736,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_status(tmp_path, capsys):
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_status_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Gewicht-pro-Status-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gps0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3455,16 +3753,17 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_status_zeile(tmp_path, caps
 def test_text_ausgabe_zeigt_wert_pro_kristallsystem(tmp_path, capsys):
     """Wert-pro-Kristallsystem-Block summiert CHF je Symmetrietyp, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpks.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "kubisch",   600.0, 400.0),   # kubisch  1000
-            ("OBJ_0002", "trigonal",  200.0, 150.0),   # trigonal  350
-            ("OBJ_0003", "hexagonal",  10.0, None),    # hexagonal  10
-            ("OBJ_0004", "hexagonal", None, None),     # bleibt 10
+            ("OBJ_0001", "kubisch", 600.0, 400.0),  # kubisch  1000
+            ("OBJ_0002", "trigonal", 200.0, 150.0),  # trigonal  350
+            ("OBJ_0003", "hexagonal", 10.0, None),  # hexagonal  10
+            ("OBJ_0004", "hexagonal", None, None),  # bleibt 10
         ],
     )
     c.commit()
@@ -3479,6 +3778,7 @@ def test_text_ausgabe_zeigt_wert_pro_kristallsystem(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_kristallsystem_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpks0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3495,15 +3795,16 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_kristallsystem_zeile(tmp_path, c
 def test_text_ausgabe_zeigt_gewicht_pro_kristallsystem(tmp_path, capsys):
     """Gewicht-pro-Kristallsystem-Block summiert g je Symmetrietyp, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpks.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "kubisch",   600.0),
-            ("OBJ_0002", "kubisch",   400.0),  # kubisch total 1000
-            ("OBJ_0003", "trigonal",  150.0),
-            ("OBJ_0004", "hexagonal",  10.0),
+            ("OBJ_0001", "kubisch", 600.0),
+            ("OBJ_0002", "kubisch", 400.0),  # kubisch total 1000
+            ("OBJ_0003", "trigonal", 150.0),
+            ("OBJ_0004", "hexagonal", 10.0),
             ("OBJ_0005", "hexagonal", None),
         ],
     )
@@ -3516,9 +3817,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_kristallsystem(tmp_path, capsys):
     assert block.index("kubisch") < block.index("trigonal") < block.index("hexagonal")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_kristallsystem_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_kristallsystem_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichtsdaten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpks0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3535,6 +3839,7 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_kristallsystem_zeile(tmp_pa
 def test_text_ausgabe_zeigt_wert_pro_glanz(tmp_path, capsys):
     """Wert-pro-Glanz-Block summiert CHF je Glanztyp, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3542,9 +3847,9 @@ def test_text_ausgabe_zeigt_wert_pro_glanz(tmp_path, capsys):
         "VALUES (?,?,?,?)",
         [
             ("OBJ_0001", "metallisch", 600.0, 400.0),  # metallisch 1000
-            ("OBJ_0002", "glasig",     200.0, 150.0),  # glasig      350
-            ("OBJ_0003", "matt",        10.0, None),   # matt         10
-            ("OBJ_0004", "matt",       None,  None),   # matt bleibt  10
+            ("OBJ_0002", "glasig", 200.0, 150.0),  # glasig      350
+            ("OBJ_0003", "matt", 10.0, None),  # matt         10
+            ("OBJ_0004", "matt", None, None),  # matt bleibt  10
         ],
     )
     c.commit()
@@ -3559,6 +3864,7 @@ def test_text_ausgabe_zeigt_wert_pro_glanz(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_glanz_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Glanz-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3575,15 +3881,16 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_glanz_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_gewicht_pro_glanz(tmp_path, capsys):
     """Gewicht-pro-Glanz-Block summiert g je Glanztyp, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpg.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "matt",       600.0),
-            ("OBJ_0002", "matt",       400.0),  # matt total 1000
-            ("OBJ_0003", "glasig",     150.0),
-            ("OBJ_0004", "metallisch",  10.0),
+            ("OBJ_0001", "matt", 600.0),
+            ("OBJ_0002", "matt", 400.0),  # matt total 1000
+            ("OBJ_0003", "glasig", 150.0),
+            ("OBJ_0004", "metallisch", 10.0),
             ("OBJ_0005", "metallisch", None),
         ],
     )
@@ -3599,6 +3906,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_glanz(tmp_path, capsys):
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_glanz_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Glanz-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3615,16 +3923,17 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_glanz_zeile(tmp_path, capsy
 def test_text_ausgabe_zeigt_wert_pro_transparenz(tmp_path, capsys):
     """Wert-pro-Transparenz-Block summiert CHF je Transparenz-Klasse, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpt.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "durchsichtig",   600.0, 400.0),
+            ("OBJ_0001", "durchsichtig", 600.0, 400.0),
             ("OBJ_0002", "durchscheinend", 200.0, 150.0),
-            ("OBJ_0003", "opak",            10.0, None),
-            ("OBJ_0004", "opak",           None,  None),
+            ("OBJ_0003", "opak", 10.0, None),
+            ("OBJ_0004", "opak", None, None),
         ],
     )
     c.commit()
@@ -3633,14 +3942,17 @@ def test_text_ausgabe_zeigt_wert_pro_transparenz(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Wert pro Transparenz (CHF):" in out
     block = out.split("Wert pro Transparenz (CHF):", 1)[1]
-    assert (block.index("durchsichtig")
-            < block.index("durchscheinend")
-            < block.index("opak"))
+    assert (
+        block.index("durchsichtig")
+        < block.index("durchscheinend")
+        < block.index("opak")
+    )
 
 
 def test_text_ausgabe_ohne_werte_keine_wert_pro_transparenz_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Transparenz-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpt0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3657,16 +3969,17 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_transparenz_zeile(tmp_path, caps
 def test_text_ausgabe_zeigt_gewicht_pro_transparenz(tmp_path, capsys):
     """Gewicht-pro-Transparenz-Block summiert g je Transparenz-Klasse, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpt.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "opak",            600.0),
-            ("OBJ_0002", "opak",            400.0),  # opak total 1000
-            ("OBJ_0003", "durchscheinend",  150.0),
-            ("OBJ_0004", "durchsichtig",     10.0),
-            ("OBJ_0005", "durchsichtig",    None),
+            ("OBJ_0001", "opak", 600.0),
+            ("OBJ_0002", "opak", 400.0),  # opak total 1000
+            ("OBJ_0003", "durchscheinend", 150.0),
+            ("OBJ_0004", "durchsichtig", 10.0),
+            ("OBJ_0005", "durchsichtig", None),
         ],
     )
     c.commit()
@@ -3675,14 +3988,19 @@ def test_text_ausgabe_zeigt_gewicht_pro_transparenz(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Gewicht pro Transparenz (g):" in out
     block = out.split("Gewicht pro Transparenz (g):", 1)[1]
-    assert (block.index("opak")
-            < block.index("durchscheinend")
-            < block.index("durchsichtig"))
+    assert (
+        block.index("opak")
+        < block.index("durchscheinend")
+        < block.index("durchsichtig")
+    )
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_transparenz_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_transparenz_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichtsdaten erscheint der Transparenz-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpt0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3699,16 +4017,17 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_transparenz_zeile(tmp_path,
 def test_text_ausgabe_zeigt_wert_pro_magnetismus(tmp_path, capsys):
     """Wert-pro-Magnetismus-Block summiert CHF je Eisengehalt-Typ, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpm.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "ja",      600.0, 400.0),  # ja      1000
+            ("OBJ_0001", "ja", 600.0, 400.0),  # ja      1000
             ("OBJ_0002", "schwach", 200.0, 150.0),  # schwach  350
-            ("OBJ_0003", "nein",     10.0, None),   # nein      10
-            ("OBJ_0004", "nein",    None,  None),
+            ("OBJ_0003", "nein", 10.0, None),  # nein      10
+            ("OBJ_0004", "nein", None, None),
         ],
     )
     c.commit()
@@ -3723,6 +4042,7 @@ def test_text_ausgabe_zeigt_wert_pro_magnetismus(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_magnetismus_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Magnetismus-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3739,16 +4059,17 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_magnetismus_zeile(tmp_path, caps
 def test_text_ausgabe_zeigt_gewicht_pro_magnetismus(tmp_path, capsys):
     """Gewicht-pro-Magnetismus-Block summiert g je Eisengehalt-Typ, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpm.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "ja",      600.0),
-            ("OBJ_0002", "ja",      400.0),  # ja total 1000
+            ("OBJ_0001", "ja", 600.0),
+            ("OBJ_0002", "ja", 400.0),  # ja total 1000
             ("OBJ_0003", "schwach", 150.0),
-            ("OBJ_0004", "nein",     10.0),
-            ("OBJ_0005", "nein",    None),
+            ("OBJ_0004", "nein", 10.0),
+            ("OBJ_0005", "nein", None),
         ],
     )
     c.commit()
@@ -3760,9 +4081,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_magnetismus(tmp_path, capsys):
     assert block.index("ja") < block.index("schwach") < block.index("nein")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_magnetismus_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_magnetismus_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichtsdaten erscheint der Magnetismus-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpm0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3779,6 +4103,7 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_magnetismus_zeile(tmp_path,
 def test_text_ausgabe_zeigt_wert_pro_spaltbarkeit(tmp_path, capsys):
     """Wert-pro-Spaltbarkeit-Block summiert CHF je Spaltflaechen-Klasse, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpsp.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3786,9 +4111,9 @@ def test_text_ausgabe_zeigt_wert_pro_spaltbarkeit(tmp_path, capsys):
         "VALUES (?,?,?,?)",
         [
             ("OBJ_0001", "vollkommen", 600.0, 400.0),  # vollkommen 1000
-            ("OBJ_0002", "gut",        200.0, 150.0),  # gut         350
-            ("OBJ_0003", "keine",       10.0, None),   # keine        10
-            ("OBJ_0004", "keine",      None,  None),
+            ("OBJ_0002", "gut", 200.0, 150.0),  # gut         350
+            ("OBJ_0003", "keine", 10.0, None),  # keine        10
+            ("OBJ_0004", "keine", None, None),
         ],
     )
     c.commit()
@@ -3803,6 +4128,7 @@ def test_text_ausgabe_zeigt_wert_pro_spaltbarkeit(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_spaltbarkeit_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Spaltbarkeit-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpsp0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3819,15 +4145,16 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_spaltbarkeit_zeile(tmp_path, cap
 def test_text_ausgabe_zeigt_gewicht_pro_spaltbarkeit(tmp_path, capsys):
     """Gewicht-pro-Spaltbarkeit-Block summiert g je Spaltflaechen-Klasse, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpsp.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "keine",      600.0),
-            ("OBJ_0002", "keine",      400.0),  # keine total 1000
-            ("OBJ_0003", "gut",        150.0),
-            ("OBJ_0004", "vollkommen",  10.0),
+            ("OBJ_0001", "keine", 600.0),
+            ("OBJ_0002", "keine", 400.0),  # keine total 1000
+            ("OBJ_0003", "gut", 150.0),
+            ("OBJ_0004", "vollkommen", 10.0),
             ("OBJ_0005", "vollkommen", None),
         ],
     )
@@ -3840,9 +4167,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_spaltbarkeit(tmp_path, capsys):
     assert block.index("keine") < block.index("gut") < block.index("vollkommen")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_spaltbarkeit_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_spaltbarkeit_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichtsdaten erscheint der Spaltbarkeit-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpsp0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3859,6 +4189,7 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_spaltbarkeit_zeile(tmp_path
 def test_text_ausgabe_zeigt_wert_pro_bruch(tmp_path, capsys):
     """Wert-pro-Bruch-Block summiert CHF je Bruchverhalten-Klasse, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpb.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3866,9 +4197,9 @@ def test_text_ausgabe_zeigt_wert_pro_bruch(tmp_path, capsys):
         "VALUES (?,?,?,?)",
         [
             ("OBJ_0001", "muschelig", 600.0, 400.0),  # muschelig 1000
-            ("OBJ_0002", "uneben",    200.0, 150.0),  # uneben     350
-            ("OBJ_0003", "faserig",    10.0, None),   # faserig     10
-            ("OBJ_0004", "faserig",   None,  None),
+            ("OBJ_0002", "uneben", 200.0, 150.0),  # uneben     350
+            ("OBJ_0003", "faserig", 10.0, None),  # faserig     10
+            ("OBJ_0004", "faserig", None, None),
         ],
     )
     c.commit()
@@ -3883,6 +4214,7 @@ def test_text_ausgabe_zeigt_wert_pro_bruch(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_bruch_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Bruch-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpb0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3899,6 +4231,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_bruch_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_gewicht_pro_bruch(tmp_path, capsys):
     """Gewicht-pro-Bruch-Block summiert g je Bruchverhalten-Klasse, absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpb.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3906,9 +4239,9 @@ def test_text_ausgabe_zeigt_gewicht_pro_bruch(tmp_path, capsys):
         [
             ("OBJ_0001", "muschelig", 600.0),
             ("OBJ_0002", "muschelig", 400.0),  # muschelig total 1000
-            ("OBJ_0003", "uneben",    150.0),
-            ("OBJ_0004", "faserig",    10.0),
-            ("OBJ_0005", "faserig",   None),
+            ("OBJ_0003", "uneben", 150.0),
+            ("OBJ_0004", "faserig", 10.0),
+            ("OBJ_0005", "faserig", None),
         ],
     )
     c.commit()
@@ -3923,6 +4256,7 @@ def test_text_ausgabe_zeigt_gewicht_pro_bruch(tmp_path, capsys):
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_bruch_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Bruch-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpb0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3939,15 +4273,16 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_bruch_zeile(tmp_path, capsy
 def test_text_ausgabe_zeigt_wert_pro_varietaet(tmp_path, capsys):
     """Wert-pro-Varietaet-Block summiert CHF je Varietaet, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpv.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Milchquarz",   600.0, 400.0),   # Milchquarz  1000
-            ("OBJ_0002", "Bergkristall", 200.0, 150.0),   # Bergkristall 350
-            ("OBJ_0003", "Rauchquarz",    10.0, None),    # Rauchquarz    10
+            ("OBJ_0001", "Milchquarz", 600.0, 400.0),  # Milchquarz  1000
+            ("OBJ_0002", "Bergkristall", 200.0, 150.0),  # Bergkristall 350
+            ("OBJ_0003", "Rauchquarz", 10.0, None),  # Rauchquarz    10
         ],
     )
     c.commit()
@@ -3956,12 +4291,17 @@ def test_text_ausgabe_zeigt_wert_pro_varietaet(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Wert pro Varietaet (CHF):" in out
     block = out.split("Wert pro Varietaet (CHF):", 1)[1]
-    assert block.index("Milchquarz") < block.index("Bergkristall") < block.index("Rauchquarz")
+    assert (
+        block.index("Milchquarz")
+        < block.index("Bergkristall")
+        < block.index("Rauchquarz")
+    )
 
 
 def test_text_ausgabe_ohne_werte_keine_wert_pro_varietaet_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Wert-pro-Varietaet-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpv0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -3978,16 +4318,17 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_varietaet_zeile(tmp_path, capsys
 def test_text_ausgabe_zeigt_gewicht_pro_varietaet(tmp_path, capsys):
     """Gewicht-pro-Varietaet-Block summiert g je Varietaet, absteigend sortiert."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpv.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Milchquarz",   600.0),
-            ("OBJ_0002", "Milchquarz",   400.0),  # Milchquarz total 1000
+            ("OBJ_0001", "Milchquarz", 600.0),
+            ("OBJ_0002", "Milchquarz", 400.0),  # Milchquarz total 1000
             ("OBJ_0003", "Bergkristall", 150.0),
-            ("OBJ_0004", "Rauchquarz",    10.0),
-            ("OBJ_0005", "Rauchquarz",   None),
+            ("OBJ_0004", "Rauchquarz", 10.0),
+            ("OBJ_0005", "Rauchquarz", None),
         ],
     )
     c.commit()
@@ -3996,12 +4337,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_varietaet(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Gewicht pro Varietaet (g):" in out
     block = out.split("Gewicht pro Varietaet (g):", 1)[1]
-    assert block.index("Milchquarz") < block.index("Bergkristall") < block.index("Rauchquarz")
+    assert (
+        block.index("Milchquarz")
+        < block.index("Bergkristall")
+        < block.index("Rauchquarz")
+    )
 
 
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_varietaet_zeile(tmp_path, capsys):
     """Ohne Gewichtsdaten erscheint der Gewicht-pro-Varietaet-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpv0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4018,15 +4364,16 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_varietaet_zeile(tmp_path, c
 def test_text_ausgabe_zeigt_wert_pro_gesteinsart(tmp_path, capsys):
     """Wert-pro-Gesteinsart-Block summiert CHF je petrologischer Gruppe."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpg.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart, Wert_CHF_roh, Wert_CHF_poliert) "
         "VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Gneis",  600.0, 400.0),   # Gneis  1000
-            ("OBJ_0002", "Granit", 200.0, 150.0),   # Granit  350
-            ("OBJ_0003", "Basalt",  10.0, None),    # Basalt   10
+            ("OBJ_0001", "Gneis", 600.0, 400.0),  # Gneis  1000
+            ("OBJ_0002", "Granit", 200.0, 150.0),  # Granit  350
+            ("OBJ_0003", "Basalt", 10.0, None),  # Basalt   10
         ],
     )
     c.commit()
@@ -4041,6 +4388,7 @@ def test_text_ausgabe_zeigt_wert_pro_gesteinsart(tmp_path, capsys):
 def test_text_ausgabe_ohne_werte_keine_wert_pro_gesteinsart_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Wert-pro-Gesteinsart-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4057,15 +4405,16 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_gesteinsart_zeile(tmp_path, caps
 def test_text_ausgabe_zeigt_gewicht_pro_gesteinsart(tmp_path, capsys):
     """Gewicht-pro-Gesteinsart-Block summiert g je petrologischer Gruppe."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpg.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart, Gewicht_g) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Gneis",  600.0),
-            ("OBJ_0002", "Gneis",  400.0),   # Gneis total 1000
+            ("OBJ_0001", "Gneis", 600.0),
+            ("OBJ_0002", "Gneis", 400.0),  # Gneis total 1000
             ("OBJ_0003", "Granit", 150.0),
-            ("OBJ_0004", "Basalt",  10.0),
+            ("OBJ_0004", "Basalt", 10.0),
             ("OBJ_0005", "Basalt", None),
         ],
     )
@@ -4078,9 +4427,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_gesteinsart(tmp_path, capsys):
     assert block.index("Gneis") < block.index("Granit") < block.index("Basalt")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_gesteinsart_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_gesteinsart_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichtsdaten erscheint der Gewicht-pro-Gesteinsart-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4097,14 +4449,15 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_gesteinsart_zeile(tmp_path,
 def test_text_ausgabe_zeigt_top_confidence_objekte(tmp_path, capsys):
     """Top-Confidence-Objekte-Block listet die zuverlaessigsten Identifikationen absteigend."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tcoc.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Name, Confidence_Prozent) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "Unsicher", 30),
-            ("OBJ_0002", "Solide",   75),
-            ("OBJ_0003", "Sicher",   95),
+            ("OBJ_0002", "Solide", 75),
+            ("OBJ_0003", "Sicher", 95),
         ],
     )
     c.commit()
@@ -4119,6 +4472,7 @@ def test_text_ausgabe_zeigt_top_confidence_objekte(tmp_path, capsys):
 def test_text_ausgabe_ohne_confidence_keine_top_confidence_zeile(tmp_path, capsys):
     """Ohne Confidence-Werte erscheint der Top-Confidence-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tcoc0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4135,15 +4489,16 @@ def test_text_ausgabe_ohne_confidence_keine_top_confidence_zeile(tmp_path, capsy
 def test_text_ausgabe_zeigt_wert_pro_beste_verwendung(tmp_path, capsys):
     """Wert-pro-Beste-Verwendung-Block summiert CHF je Verwendungs-Kategorie."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpbv.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung, Wert_CHF_roh, "
         "Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", "Sammlung",  600.0, 400.0),   # Sammlung 1000
-            ("OBJ_0002", "Schmuck",   200.0, 150.0),   # Schmuck   350
-            ("OBJ_0003", "Forschung",  10.0, None),    # Forschung  10
+            ("OBJ_0001", "Sammlung", 600.0, 400.0),  # Sammlung 1000
+            ("OBJ_0002", "Schmuck", 200.0, 150.0),  # Schmuck   350
+            ("OBJ_0003", "Forschung", 10.0, None),  # Forschung  10
         ],
     )
     c.commit()
@@ -4155,9 +4510,12 @@ def test_text_ausgabe_zeigt_wert_pro_beste_verwendung(tmp_path, capsys):
     assert block.index("Sammlung") < block.index("Schmuck") < block.index("Forschung")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_beste_verwendung_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_beste_verwendung_zeile(
+    tmp_path, capsys
+):
     """Ohne CHF-Werte erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpbv0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4174,14 +4532,15 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_beste_verwendung_zeile(tmp_path,
 def test_text_ausgabe_zeigt_gewicht_pro_beste_verwendung(tmp_path, capsys):
     """Gewicht-pro-Beste-Verwendung-Block summiert g je Verwendungs-Kategorie."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpbv.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung, Gewicht_g) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "Industrie", 1000.0),
-            ("OBJ_0002", "Sammlung",   150.0),
-            ("OBJ_0003", "Schmuck",     10.0),
+            ("OBJ_0002", "Sammlung", 150.0),
+            ("OBJ_0003", "Schmuck", 10.0),
         ],
     )
     c.commit()
@@ -4193,9 +4552,12 @@ def test_text_ausgabe_zeigt_gewicht_pro_beste_verwendung(tmp_path, capsys):
     assert block.index("Industrie") < block.index("Sammlung") < block.index("Schmuck")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_beste_verwendung_zeile(tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_beste_verwendung_zeile(
+    tmp_path, capsys
+):
     """Ohne Gewichts-Daten erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpbv0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4220,6 +4582,7 @@ def test_text_ausgabe_zeigt_ki_analysen(migrated_db, capsys):
 def test_text_ausgabe_zeigt_funddatum_spanne(tmp_path, capsys):
     """Funddatum-Spanne erscheint in der Text-Ausgabe, sobald ein gueltiges Datum vorliegt."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "spanne.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4238,6 +4601,7 @@ def test_text_ausgabe_zeigt_funddatum_spanne(tmp_path, capsys):
 def test_text_ausgabe_ohne_funddatum_keine_spanne_zeile(tmp_path, capsys):
     """Bei DB ohne gueltige Funddaten erscheint die Spanne-Zeile gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4259,6 +4623,7 @@ def test_text_ausgabe_zeigt_erstellt_am_spanne(tmp_path, capsys):
     Insert-Pfad mit Sekunden-Aufloesung gesetzt wird.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "erstellt_spanne.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4284,6 +4649,7 @@ def test_text_ausgabe_ohne_erstellt_am_keine_spanne_zeile(tmp_path, capsys):
     kaputte Stempel fallen aus der Spanne, die Zeile wird nicht ausgegeben.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "erstellt_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4304,6 +4670,7 @@ def test_text_ausgabe_zeigt_geaendert_am_spanne(tmp_path, capsys):
     Aenderung) in der Text-Ausgabe.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "geaendert_spanne.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4325,6 +4692,7 @@ def test_text_ausgabe_zeigt_geaendert_am_spanne(tmp_path, capsys):
 def test_text_ausgabe_ohne_geaendert_am_keine_spanne_zeile(tmp_path, capsys):
     """Bei DB ohne gueltige geaendert_am-Stempel erscheint die Aenderungs-Spanne-Zeile gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "geaendert_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4345,6 +4713,7 @@ def test_text_ausgabe_zeigt_mohs_spanne(tmp_path, capsys):
     Haerte-Achse: zeigt die Haerte-Bandbreite des dokumentierten Bestands.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mohs_spanne.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4373,6 +4742,7 @@ def test_text_ausgabe_ohne_mohs_keine_spanne_zeile(tmp_path, capsys):
     nichtssagendes "Ø Mohs: 0.0").
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mohs_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4400,14 +4770,15 @@ def test_text_ausgabe_zeigt_mohs_median(tmp_path, capsys):
     Wert-/Gewicht-Layout in der CLI-Ausgabe.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mohs_med.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 6.0, 8.0),   # Mittelpunkt 7.0
-            ("OBJ_0002", 3.0, 5.0),   # Mittelpunkt 4.0
+            ("OBJ_0001", 6.0, 8.0),  # Mittelpunkt 7.0
+            ("OBJ_0002", 3.0, 5.0),  # Mittelpunkt 4.0
             ("OBJ_0003", 7.0, None),  # 7.0
             ("OBJ_0004", None, 2.0),  # 2.0
             ("OBJ_0005", 9.0, 10.0),  # Mittelpunkt 9.5
@@ -4432,6 +4803,7 @@ def test_text_ausgabe_zeigt_mohs_standardabweichung(tmp_path, capsys):
     Spanne (Extent) vor Ø (Zentrum) vor Median (robust) vor σ (Streuung).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mohs_std.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4439,7 +4811,7 @@ def test_text_ausgabe_zeigt_mohs_standardabweichung(tmp_path, capsys):
         "VALUES (?, ?, ?)",
         [
             ("OBJ_0001", 3.0, 3.0),
-            ("OBJ_0002", 2.0, 4.0),   # Mittelpunkt 3.0
+            ("OBJ_0002", 2.0, 4.0),  # Mittelpunkt 3.0
             ("OBJ_0003", 7.0, None),  # 7.0
             ("OBJ_0004", None, 7.0),  # 7.0
         ],
@@ -4464,6 +4836,7 @@ def test_text_ausgabe_zeigt_mohs_durchschnitt(tmp_path, capsys):
     Durchschnitt (Zentrum), spiegelt die Werte-/Gewicht-Layout-Konvention.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "mohs_avg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4493,6 +4866,7 @@ def test_text_ausgabe_zeigt_dichte_spanne(tmp_path, capsys):
     Bestands inkl. Einheit g/cm3.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dichte_spanne.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4522,6 +4896,7 @@ def test_text_ausgabe_ohne_dichte_keine_spanne_zeile(tmp_path, capsys):
     entfaellt bei leerer Pflege ebenfalls (kein "Ø Dichte: 0.00").
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dichte_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4549,6 +4924,7 @@ def test_text_ausgabe_zeigt_dichte_durchschnitt(tmp_path, capsys):
     Quarz 2.65, Calcit 2.71, Fluorit 3.18).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dichte_avg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4579,17 +4955,18 @@ def test_text_ausgabe_zeigt_dichte_median(tmp_path, capsys):
     spiegelt das Mohs-/Werte-/Gewicht-Layout in der CLI-Ausgabe.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dichte_med.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 2.60, 2.80),   # Mittelpunkt 2.70
-            ("OBJ_0002", 1.00, 1.20),   # Mittelpunkt 1.10
-            ("OBJ_0003", 5.00, None),   # 5.00
-            ("OBJ_0004", None, 3.20),   # 3.20
-            ("OBJ_0005", 7.00, 8.00),   # Mittelpunkt 7.50
+            ("OBJ_0001", 2.60, 2.80),  # Mittelpunkt 2.70
+            ("OBJ_0002", 1.00, 1.20),  # Mittelpunkt 1.10
+            ("OBJ_0003", 5.00, None),  # 5.00
+            ("OBJ_0004", None, 3.20),  # 3.20
+            ("OBJ_0005", 7.00, 8.00),  # Mittelpunkt 7.50
         ],
     )
     c.commit()
@@ -4598,9 +4975,11 @@ def test_text_ausgabe_zeigt_dichte_median(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Median Dichte:" in out
     # Reihenfolge: Dichte-Spanne < Ø Dichte < Median Dichte
-    assert (out.index("Dichte-Spanne:")
-            < out.index("Ø Dichte:")
-            < out.index("Median Dichte:"))
+    assert (
+        out.index("Dichte-Spanne:")
+        < out.index("Ø Dichte:")
+        < out.index("Median Dichte:")
+    )
     # Median = 3.20 (mittleres Element der sortierten Mittelpunkte)
     assert "3.20" in out
     # Zeile enthaelt die g/cm3-Einheit (spiegelt Ø Dichte / Dichte-Spanne)
@@ -4618,6 +4997,7 @@ def test_text_ausgabe_zeigt_dichte_standardabweichung(tmp_path, capsys):
     und macht enge Streuung 0.010..0.100 lesbar).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "dichte_std.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4625,7 +5005,7 @@ def test_text_ausgabe_zeigt_dichte_standardabweichung(tmp_path, capsys):
         "VALUES (?, ?, ?)",
         [
             ("OBJ_0001", 2.0, 2.0),
-            ("OBJ_0002", 1.5, 2.5),   # Mittelpunkt 2.0
+            ("OBJ_0002", 1.5, 2.5),  # Mittelpunkt 2.0
             ("OBJ_0003", 4.0, None),  # 4.0
             ("OBJ_0004", None, 4.0),  # 4.0
         ],
@@ -4655,12 +5035,19 @@ def test_json_ausgabe(migrated_db, capsys):
     assert "by_gesteinsart" in payload
     # Buckets sind in der JSON-Form enthalten (Dashboard/Reports lesen das hier)
     assert "confidence_buckets" in payload
-    assert set(payload["confidence_buckets"]) == {"ohne", "0-24", "25-49", "50-74", "75-100"}
+    assert set(payload["confidence_buckets"]) == {
+        "ohne",
+        "0-24",
+        "25-49",
+        "50-74",
+        "75-100",
+    }
 
 
 def test_text_ausgabe_zeigt_top_varietaeten(tmp_path, capsys):
     """Top-Varietaeten-Block erscheint, sobald Varietaet-Werte da sind."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tv.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4686,6 +5073,7 @@ def test_text_ausgabe_zeigt_top_varietaeten(tmp_path, capsys):
 def test_text_ausgabe_ohne_varietaet_keine_zeile(tmp_path, capsys):
     """Ohne Varietaet-Eintraege erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tv0.sqlite3"
     c = open_db(db_file)
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
@@ -4699,6 +5087,7 @@ def test_text_ausgabe_ohne_varietaet_keine_zeile(tmp_path, capsys):
 def test_text_ausgabe_zeigt_top_gesteinsarten(tmp_path, capsys):
     """Top-Gesteinsarten-Block erscheint, sobald Gesteinsart-Werte da sind."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4725,6 +5114,7 @@ def test_text_ausgabe_zeigt_top_gesteinsarten(tmp_path, capsys):
 def test_text_ausgabe_ohne_gesteinsart_keine_zeile(tmp_path, capsys):
     """Ohne Gesteinsart-Eintraege erscheint der Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "tg0.sqlite3"
     c = open_db(db_file)
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
@@ -4744,16 +5134,17 @@ def test_text_ausgabe_zeigt_wert_pro_seltenheit_global(tmp_path, capsys):
     in den haeufigen Stufen (<=3) liegt.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpsg.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 9, 1500.0, 500.0),   # Stufe 9: 2000
-            ("OBJ_0002", 5, 400.0, None),     # Stufe 5: 400
-            ("OBJ_0003", 1, 50.0, None),      # Stufe 1: 50
-            ("OBJ_0004", 1, 30.0, None),      # +30 -> 80
+            ("OBJ_0001", 9, 1500.0, 500.0),  # Stufe 9: 2000
+            ("OBJ_0002", 5, 400.0, None),  # Stufe 5: 400
+            ("OBJ_0003", 1, 50.0, None),  # Stufe 1: 50
+            ("OBJ_0004", 1, 30.0, None),  # +30 -> 80
         ],
     )
     c.commit()
@@ -4767,9 +5158,11 @@ def test_text_ausgabe_zeigt_wert_pro_seltenheit_global(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_werte_keine_wert_pro_seltenheit_global_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne CHF-Wertfelder erscheint der Rarity-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpsg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4790,16 +5183,17 @@ def test_text_ausgabe_zeigt_gewicht_pro_seltenheit_global(tmp_path, capsys):
     den haeufigen Stufen (<=3), waehrend Rarit?ten (>=8) leicht bleiben.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpsg.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, Gewicht_g) "
         "VALUES (?,?,?)",
         [
-            ("OBJ_0001", 1, 5000.0),    # Stufe 1: 5000
-            ("OBJ_0002", 1, 3000.0),    # +3000 -> 8000
-            ("OBJ_0003", 5, 200.0),     # Stufe 5: 200
-            ("OBJ_0004", 9, 25.0),      # Stufe 9: 25
+            ("OBJ_0001", 1, 5000.0),  # Stufe 1: 5000
+            ("OBJ_0002", 1, 3000.0),  # +3000 -> 8000
+            ("OBJ_0003", 5, 200.0),  # Stufe 5: 200
+            ("OBJ_0004", 9, 25.0),  # Stufe 9: 25
         ],
     )
     c.commit()
@@ -4813,9 +5207,11 @@ def test_text_ausgabe_zeigt_gewicht_pro_seltenheit_global(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_seltenheit_global_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne Gewichts-Eintraege erscheint der Rarity-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpsg0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4837,15 +5233,16 @@ def test_text_ausgabe_zeigt_wert_pro_seltenheit_fundort(tmp_path, capsys):
     Schwerpunkt.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpsf.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 8, 1200.0, 300.0),   # Stufe 8: 1500
-            ("OBJ_0002", 4, 200.0, None),     # Stufe 4: 200
-            ("OBJ_0003", 2, 60.0, None),      # Stufe 2: 60
+            ("OBJ_0001", 8, 1200.0, 300.0),  # Stufe 8: 1500
+            ("OBJ_0002", 4, 200.0, None),  # Stufe 4: 200
+            ("OBJ_0003", 2, 60.0, None),  # Stufe 2: 60
         ],
     )
     c.commit()
@@ -4858,9 +5255,11 @@ def test_text_ausgabe_zeigt_wert_pro_seltenheit_fundort(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_werte_keine_wert_pro_seltenheit_fundort_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne CHF-Wertfelder erscheint der Standort-Rarity-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpsf0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4877,6 +5276,7 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_seltenheit_fundort_zeile(
 def test_text_ausgabe_zeigt_gewicht_pro_seltenheit_fundort(tmp_path, capsys):
     """Standort-Rarity-Gewicht-Block: spiegelt gewicht_pro_seltenheit_global im CLI."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpsf.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4884,9 +5284,9 @@ def test_text_ausgabe_zeigt_gewicht_pro_seltenheit_fundort(tmp_path, capsys):
         "VALUES (?,?,?)",
         [
             ("OBJ_0001", 2, 3000.0),
-            ("OBJ_0002", 2, 2000.0),    # Stufe 2: 5000
-            ("OBJ_0003", 5, 100.0),     # Stufe 5: 100
-            ("OBJ_0004", 9, 20.0),      # Stufe 9: 20
+            ("OBJ_0002", 2, 2000.0),  # Stufe 2: 5000
+            ("OBJ_0003", 5, 100.0),  # Stufe 5: 100
+            ("OBJ_0004", 9, 20.0),  # Stufe 9: 20
         ],
     )
     c.commit()
@@ -4899,9 +5299,11 @@ def test_text_ausgabe_zeigt_gewicht_pro_seltenheit_fundort(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_seltenheit_fundort_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne Gewichts-Eintraege erscheint der Standort-Rarity-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpsf0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4922,15 +5324,16 @@ def test_text_ausgabe_zeigt_wert_pro_nachfrage(tmp_path, capsys):
     sondern Verkaufs-Druck-Schwerpunkt.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpn.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10, "
         "Wert_CHF_roh, Wert_CHF_poliert) VALUES (?,?,?,?)",
         [
-            ("OBJ_0001", 9, 1500.0, 500.0),   # Stufe 9: 2000
-            ("OBJ_0002", 5, 400.0, None),     # Stufe 5: 400
-            ("OBJ_0003", 1, 80.0, None),      # Stufe 1: 80
+            ("OBJ_0001", 9, 1500.0, 500.0),  # Stufe 9: 2000
+            ("OBJ_0002", 5, 400.0, None),  # Stufe 5: 400
+            ("OBJ_0003", 1, 80.0, None),  # Stufe 1: 80
         ],
     )
     c.commit()
@@ -4943,10 +5346,10 @@ def test_text_ausgabe_zeigt_wert_pro_nachfrage(tmp_path, capsys):
     assert block.index("9") < block.index("5") < block.index("1")
 
 
-def test_text_ausgabe_ohne_werte_keine_wert_pro_nachfrage_zeile(
-        tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_wert_pro_nachfrage_zeile(tmp_path, capsys):
     """Ohne CHF-Wertfelder erscheint der Nachfrage-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpn0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -4963,16 +5366,16 @@ def test_text_ausgabe_ohne_werte_keine_wert_pro_nachfrage_zeile(
 def test_text_ausgabe_zeigt_gewicht_pro_nachfrage(tmp_path, capsys):
     """Marktnachfrage-Gewicht-Block: spiegelt seltenheit-Gewichts-Bloecke im CLI."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpn.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Nachfrage_1_10, Gewicht_g) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Nachfrage_1_10, Gewicht_g) VALUES (?,?,?)",
         [
             ("OBJ_0001", 2, 4000.0),
-            ("OBJ_0002", 2, 1000.0),    # Stufe 2: 5000
-            ("OBJ_0003", 5, 150.0),     # Stufe 5: 150
-            ("OBJ_0004", 9, 25.0),      # Stufe 9: 25
+            ("OBJ_0002", 2, 1000.0),  # Stufe 2: 5000
+            ("OBJ_0003", 5, 150.0),  # Stufe 5: 150
+            ("OBJ_0004", 9, 25.0),  # Stufe 9: 25
         ],
     )
     c.commit()
@@ -4984,10 +5387,10 @@ def test_text_ausgabe_zeigt_gewicht_pro_nachfrage(tmp_path, capsys):
     assert block.index("2") < block.index("5") < block.index("9")
 
 
-def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_nachfrage_zeile(
-        tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_nachfrage_zeile(tmp_path, capsys):
     """Ohne Gewichts-Eintraege erscheint der Nachfrage-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpn0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5009,15 +5412,15 @@ def test_text_ausgabe_zeigt_wert_pro_confidence_bucket(tmp_path, capsys):
     Pruefkandidaten vor der Pruefempfehlungs-Abarbeitung.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpcb.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Confidence_Prozent, Wert_CHF_roh) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Confidence_Prozent, Wert_CHF_roh) VALUES (?,?,?)",
         [
-            ("OBJ_0001", 90, 2000.0),     # 75-100: 2000
-            ("OBJ_0002", None, 800.0),    # ohne:   800
-            ("OBJ_0003", 30, 150.0),      # 25-49:  150
+            ("OBJ_0001", 90, 2000.0),  # 75-100: 2000
+            ("OBJ_0002", None, 800.0),  # ohne:   800
+            ("OBJ_0003", 30, 150.0),  # 25-49:  150
         ],
     )
     c.commit()
@@ -5031,9 +5434,11 @@ def test_text_ausgabe_zeigt_wert_pro_confidence_bucket(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_werte_keine_wert_pro_confidence_bucket_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne CHF-Wertfelder erscheint der Confidence-Wert-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "wpcb0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5054,15 +5459,15 @@ def test_text_ausgabe_zeigt_gewicht_pro_confidence_bucket(tmp_path, capsys):
     KI-Analyse), waehrend sicher bestimmte Kristalle leicht bleiben.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpcb.sqlite3"
     c = open_db(db_file)
     c.executemany(
-        "INSERT INTO objects (obj_id, Confidence_Prozent, Gewicht_g) "
-        "VALUES (?,?,?)",
+        "INSERT INTO objects (obj_id, Confidence_Prozent, Gewicht_g) VALUES (?,?,?)",
         [
-            ("OBJ_0001", None, 5000.0),   # ohne:   5000
-            ("OBJ_0002", 60, 250.0),      # 50-74:  250
-            ("OBJ_0003", 90, 30.0),       # 75-100: 30
+            ("OBJ_0001", None, 5000.0),  # ohne:   5000
+            ("OBJ_0002", 60, 250.0),  # 50-74:  250
+            ("OBJ_0003", 90, 30.0),  # 75-100: 30
         ],
     )
     c.commit()
@@ -5075,9 +5480,11 @@ def test_text_ausgabe_zeigt_gewicht_pro_confidence_bucket(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_confidence_bucket_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne Gewichts-Eintraege erscheint der Confidence-Gewicht-Block gar nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "gpcb0.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5094,6 +5501,7 @@ def test_text_ausgabe_ohne_gewicht_keine_gewicht_pro_confidence_bucket_zeile(
 def test_top_flag_steuert_listenlaenge(tmp_path, capsys):
     """--top N begrenzt sowohl by_mineral als auch top_wert_objekte gemeinsam."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "top.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5116,6 +5524,7 @@ def test_top_flag_steuert_listenlaenge(tmp_path, capsys):
 def test_top_flag_ungueltig_exit_2(tmp_path, capsys):
     """--top 0 oder negativ ist ungueltig (mind. 1 Eintrag pro Liste)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "x.sqlite3"
     open_db(db_file).close()
     exit_code = main(["--db", str(db_file), "--top", "0"])
@@ -5141,12 +5550,17 @@ def test_text_ausgabe_zeigt_nachfrage_quote(tmp_path, capsys):
     Sammler-Bestaenden, weil die Marktnachfrage aktives Marktbeobachtungs-
     Wissen erfordert (Auktions-Ergebnisse, Boersenpreise)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "nach_q.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10) VALUES (?,?)",
-        [("OBJ_0001", 1), ("OBJ_0002", 10),
-         ("OBJ_0003", None), ("OBJ_0004", 11)],  # 11 = out-of-range, ignoriert
+        [
+            ("OBJ_0001", 1),
+            ("OBJ_0002", 10),
+            ("OBJ_0003", None),
+            ("OBJ_0004", 11),
+        ],  # 11 = out-of-range, ignoriert
     )
     c.commit()
     c.close()
@@ -5169,12 +5583,17 @@ def test_text_ausgabe_zeigt_seltenheit_fundort_quote(tmp_path, capsys):
     Mineraldatenbanken ableitbar) und lokalem Fundgebiets-Wissen (Fundort-
     Skala, setzt eigene Touren oder Vereins-Berichte voraus)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "selt_fo_q.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10) VALUES (?,?)",
-        [("OBJ_0001", 2), ("OBJ_0002", 7),
-         ("OBJ_0003", None), ("OBJ_0004", 0)],  # 0 = out-of-range, ignoriert
+        [
+            ("OBJ_0001", 2),
+            ("OBJ_0002", 7),
+            ("OBJ_0003", None),
+            ("OBJ_0004", 0),
+        ],  # 0 = out-of-range, ignoriert
     )
     c.commit()
     c.close()
@@ -5197,12 +5616,17 @@ def test_text_ausgabe_zeigt_seltenheit_global_quote(tmp_path, capsys):
     hier die Coverage-Sicht ueber den Gesamtbestand. Symmetrische CLI-
     Sichtbarkeit fuer das Datenpflege-Dashboard."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "selt.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10) VALUES (?,?)",
-        [("OBJ_0001", 3), ("OBJ_0002", 8),
-         ("OBJ_0003", None), ("OBJ_0004", 11)],  # 11 = out-of-range, ignoriert
+        [
+            ("OBJ_0001", 3),
+            ("OBJ_0002", 8),
+            ("OBJ_0003", None),
+            ("OBJ_0004", 11),
+        ],  # 11 = out-of-range, ignoriert
     )
     c.commit()
     c.close()
@@ -5222,6 +5646,7 @@ def test_text_ausgabe_zeigt_koordinaten_quote(tmp_path, capsys):
     beziffert den freitext-only-Anteil als Differenz Fundort - Koordinaten
     ('Berner Oberland' ohne GPS vs. '46.95° N 7.45° E')."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "koord.sqlite3"
     c = open_db(db_file)
     # 4 Objekte: zwei geocoded (50 % der Sammlung), eines mit reinem Ortsnamen
@@ -5255,6 +5680,7 @@ def test_text_ausgabe_zeigt_koordinaten_quote_leere_db(tmp_path, capsys):
     """Leere DB: Coverage-Block bleibt aus (objekte_total == 0), spiegelt
     das Verhalten der uebrigen quote_mit_X-Bloecke (kein Wert -> kein Block)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "leer.sqlite3"
     open_db(db_file).close()
     main(["--db", str(db_file)])
@@ -5269,6 +5695,7 @@ def test_text_ausgabe_zeigt_koordinaten_spanne(tmp_path, capsys):
     geografische Achse. Format mit 4 Nachkomma-Stellen (~11 m Aufloesung,
     konsistent mit Sammler-Notation)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "bbox.sqlite3"
     c = open_db(db_file)
     # Drei geocoded Schweiz-Stuecke: lat 46.50..47.38, lon 7.45..9.84.
@@ -5294,6 +5721,7 @@ def test_text_ausgabe_zeigt_keine_koordinaten_spanne_ohne_geocoded(tmp_path, cap
     Spanne-Block bleibt aus, weil koordinaten_bbox None ist - spiegelt das
     Verhalten der Zeit-Spannen-Bloecke (kein Wert -> kein Block)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "freitext.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5315,6 +5743,7 @@ def test_json_ausgabe_enthaelt_koordinaten_bbox(tmp_path, capsys):
     lon_min, lon_max] (JSON kennt keine Tuples, daher Liste). Bei leerer
     Geocoding-Subsammlung serialisiert das Feld als null."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "bbox.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5343,6 +5772,7 @@ def test_text_ausgabe_zeigt_koordinaten_zentrum(tmp_path, capsys):
     (wo liegt sie, wie weit reicht sie). 4 Nachkomma-Stellen spiegeln die
     Box-Notation."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "centroid.sqlite3"
     c = open_db(db_file)
     # Drei Punkte mit klarem Mittelwert: lat-Mittel 47.0, lon-Mittel 8.0.
@@ -5372,6 +5802,7 @@ def test_text_ausgabe_zeigt_kein_koordinaten_zentrum_ohne_geocoded(tmp_path, cap
     (koordinaten_zentrum None), spiegelt das Verhalten der Koordinaten-Spanne
     bei nur-Freitext-Fundorten."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "freitext.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5392,6 +5823,7 @@ def test_json_ausgabe_enthaelt_koordinaten_zentrum(tmp_path, capsys):
     kennt keine Tuples, daher Liste). Bei leerer Geocoding-Subsammlung
     serialisiert das Feld als null."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "centroid.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5415,6 +5847,7 @@ def test_text_ausgabe_zeigt_koordinaten_radius(tmp_path, capsys):
     Sammlung geografisch vollstaendig. Format: 'X.Y km' mit 1 Nachkommastelle
     (~100 m Aufloesung)."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "radius.sqlite3"
     c = open_db(db_file)
     # Drei Punkte wie im Zentrum-Test (Mittel 47.0/8.0; OBJ_0002 am Zentrum,
@@ -5445,6 +5878,7 @@ def test_text_ausgabe_zeigt_kein_koordinaten_radius_ohne_geocoded(tmp_path, caps
     (koordinaten_radius_max_km None), spiegelt das Verhalten der Koordinaten-
     Spanne/Zentrum bei nur-Freitext-Fundorten."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "freitext.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5465,6 +5899,7 @@ def test_json_ausgabe_enthaelt_koordinaten_radius(tmp_path, capsys):
     Nachkommastellen gerundet). Bei leerer Geocoding-Subsammlung serialisiert
     das Feld als null."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "radius.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5488,6 +5923,7 @@ def test_text_ausgabe_zeigt_koordinaten_radius_durchschnitt(tmp_path, capsys):
     dominierten Max-Achse. Spiegelt das Wert-/Gewicht-Max+Mittel-Paar in
     der CLI-Reihenfolge."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "radius_avg.sqlite3"
     c = open_db(db_file)
     # Drei Punkte (Mittel 47.0/8.0; OBJ_0002 am Zentrum, OBJ_0001/OBJ_0003
@@ -5513,11 +5949,13 @@ def test_text_ausgabe_zeigt_koordinaten_radius_durchschnitt(tmp_path, capsys):
 
 
 def test_text_ausgabe_zeigt_kein_koordinaten_radius_durchschnitt_ohne_geocoded(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Sammlung ohne geocoded-Eintraege: Koordinaten-Radius-Ø-Block bleibt
     aus (koordinaten_radius_durchschnitt_km None), spiegelt das Verhalten
     der Max-/Zentrum-/Spannen-Bloecke bei nur-Freitext-Fundorten."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "freitext_avg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5538,6 +5976,7 @@ def test_json_ausgabe_enthaelt_koordinaten_radius_durchschnitt(tmp_path, capsys)
     (auf 3 Nachkommastellen gerundet). Bei leerer Geocoding-Subsammlung
     serialisiert das Feld als null."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "radius_avg.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5561,6 +6000,7 @@ def test_text_ausgabe_zeigt_koordinaten_radius_median(tmp_path, capsys):
     anfaelligen Durchschnitt. Spiegelt das Wert-/Gewicht-Median-Layout in
     der CLI-Reihenfolge."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "radius_median.sqlite3"
     c = open_db(db_file)
     # Drei Punkte (Zentrum 47.0/8.0; OBJ_0002 am Zentrum, OBJ_0001/OBJ_0003
@@ -5587,12 +6027,14 @@ def test_text_ausgabe_zeigt_koordinaten_radius_median(tmp_path, capsys):
 
 
 def test_text_ausgabe_zeigt_kein_koordinaten_radius_median_ohne_geocoded(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Sammlung ohne geocoded-Eintraege: Koordinaten-Radius-Median-Block
     bleibt aus (koordinaten_radius_median_km None), spiegelt das Verhalten
     der Max-/Durchschnitts-/Zentrum-/Spannen-Bloecke bei nur-Freitext-
     Fundorten."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "freitext_median.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5613,6 +6055,7 @@ def test_json_ausgabe_enthaelt_koordinaten_radius_median(tmp_path, capsys):
     Nachkommastellen gerundet). Bei leerer Geocoding-Subsammlung
     serialisiert das Feld als null."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "radius_median.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5638,6 +6081,7 @@ def test_text_ausgabe_zeigt_koordinaten_diameter(tmp_path, capsys):
     entfernten Stuecken) als orthogonale Aggregations-Achse zu den Zentroid-
     basierten Radius-Massen."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "diameter.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5660,12 +6104,12 @@ def test_text_ausgabe_zeigt_koordinaten_diameter(tmp_path, capsys):
     assert median_pos < diameter_pos
 
 
-def test_text_ausgabe_zeigt_kein_koordinaten_diameter_ohne_geocoded(
-        tmp_path, capsys):
+def test_text_ausgabe_zeigt_kein_koordinaten_diameter_ohne_geocoded(tmp_path, capsys):
     """Sammlung ohne geocoded-Eintraege: Koord.-Durchmesser-Block bleibt
     aus (koordinaten_diameter_km None), spiegelt das Verhalten der Radius-/
     Zentrum-/Spannen-Bloecke bei nur-Freitext-Fundorten."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "freitext_diameter.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5687,6 +6131,7 @@ def test_json_ausgabe_enthaelt_koordinaten_diameter(tmp_path, capsys):
     serialisiert das Feld als null - spiegelt die radius_max/durchschnitt/
     median-Serialisierungs-Konvention."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "diameter.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5713,12 +6158,17 @@ def test_text_ausgabe_zeigt_variationskoeffizient_wert(tmp_path, capsys):
     als geschlossene Einheit am Ende des Wert-Blocks steht.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_wert.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 100.0), ("OBJ_0002", 200.0),
-         ("OBJ_0003", 300.0), ("OBJ_0004", 400.0)],
+        [
+            ("OBJ_0001", 100.0),
+            ("OBJ_0002", 200.0),
+            ("OBJ_0003", 300.0),
+            ("OBJ_0004", 400.0),
+        ],
     )
     c.commit()
     c.close()
@@ -5731,14 +6181,14 @@ def test_text_ausgabe_zeigt_variationskoeffizient_wert(tmp_path, capsys):
     assert "44.7" in out
 
 
-def test_text_ausgabe_ohne_werte_keine_variationskoeffizient_zeile(
-        tmp_path, capsys):
+def test_text_ausgabe_ohne_werte_keine_variationskoeffizient_zeile(tmp_path, capsys):
     """Ohne Wert-Pflege erscheint die CV-Zeile nicht (dataclass-Default None).
 
     Spiegelt die sigma-Zeile-Absenz-Konvention und haelt den Bericht bei
     leerer Sammlung frei von Undefined-Zeilen.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5760,12 +6210,17 @@ def test_json_ausgabe_zeigt_variationskoeffizient_wert(tmp_path, capsys):
     Zustand fuer Downstream-Konsumenten transparent unterscheidbar).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 100.0), ("OBJ_0002", 200.0),
-         ("OBJ_0003", 300.0), ("OBJ_0004", 400.0)],
+        [
+            ("OBJ_0001", 100.0),
+            ("OBJ_0002", 200.0),
+            ("OBJ_0003", 300.0),
+            ("OBJ_0004", 400.0),
+        ],
     )
     c.commit()
     c.close()
@@ -5774,12 +6229,12 @@ def test_json_ausgabe_zeigt_variationskoeffizient_wert(tmp_path, capsys):
     assert "wert_variationskoeffizient_prozent" in payload
     assert isinstance(payload["wert_variationskoeffizient_prozent"], float)
     assert payload["wert_variationskoeffizient_prozent"] == pytest.approx(
-        44.72, abs=1e-2)
+        44.72, abs=1e-2
+    )
 
     db_file2 = tmp_path / "cv_json_leer.sqlite3"
     c2 = open_db(db_file2)
-    c2.executemany(
-        "INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
+    c2.executemany("INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
     c2.commit()
     c2.close()
     main(["--db", str(db_file2), "--json"])
@@ -5797,12 +6252,17 @@ def test_text_ausgabe_zeigt_variationskoeffizient_gewicht(tmp_path, capsys):
     die CV Wert (%)-Position im Wert-Block).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_gewicht.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 20.0),
-         ("OBJ_0003", 30.0), ("OBJ_0004", 40.0)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 20.0),
+            ("OBJ_0003", 30.0),
+            ("OBJ_0004", 40.0),
+        ],
     )
     c.commit()
     c.close()
@@ -5815,8 +6275,7 @@ def test_text_ausgabe_zeigt_variationskoeffizient_gewicht(tmp_path, capsys):
     assert "44.7" in out
 
 
-def test_text_ausgabe_ohne_gewicht_keine_variationskoeffizient_zeile(
-        tmp_path, capsys):
+def test_text_ausgabe_ohne_gewicht_keine_variationskoeffizient_zeile(tmp_path, capsys):
     """Ohne Gewicht-Pflege erscheint die CV-Gewicht-Zeile nicht.
 
     Spiegelt die sigma-Gewicht-Zeile-Absenz-Konvention (if
@@ -5824,6 +6283,7 @@ def test_text_ausgabe_ohne_gewicht_keine_variationskoeffizient_zeile(
     frei von Undefined-Zeilen.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_g_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5845,12 +6305,17 @@ def test_json_ausgabe_zeigt_variationskoeffizient_gewicht(tmp_path, capsys):
     Zustand fuer Downstream-Konsumenten transparent unterscheidbar).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_g_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
-        [("OBJ_0001", 10.0), ("OBJ_0002", 20.0),
-         ("OBJ_0003", 30.0), ("OBJ_0004", 40.0)],
+        [
+            ("OBJ_0001", 10.0),
+            ("OBJ_0002", 20.0),
+            ("OBJ_0003", 30.0),
+            ("OBJ_0004", 40.0),
+        ],
     )
     c.commit()
     c.close()
@@ -5859,12 +6324,12 @@ def test_json_ausgabe_zeigt_variationskoeffizient_gewicht(tmp_path, capsys):
     assert "gewicht_variationskoeffizient_prozent" in payload
     assert isinstance(payload["gewicht_variationskoeffizient_prozent"], float)
     assert payload["gewicht_variationskoeffizient_prozent"] == pytest.approx(
-        44.72, abs=1e-2)
+        44.72, abs=1e-2
+    )
 
     db_file2 = tmp_path / "cv_g_json_leer.sqlite3"
     c2 = open_db(db_file2)
-    c2.executemany(
-        "INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
+    c2.executemany("INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
     c2.commit()
     c2.close()
     main(["--db", str(db_file2), "--json"])
@@ -5881,6 +6346,7 @@ def test_text_ausgabe_zeigt_variationskoeffizient_mohs(tmp_path, capsys):
     sichtbar bleibt (spiegelt CV Wert (%) / CV Gewicht (%)).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_mohs.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5904,13 +6370,13 @@ def test_text_ausgabe_zeigt_variationskoeffizient_mohs(tmp_path, capsys):
     assert "24.8" in out
 
 
-def test_text_ausgabe_ohne_mohs_keine_variationskoeffizient_zeile(
-        tmp_path, capsys):
+def test_text_ausgabe_ohne_mohs_keine_variationskoeffizient_zeile(tmp_path, capsys):
     """Ohne Mohs-Pflege erscheint die CV-Mohs-Zeile nicht.
 
     Spiegelt die sigma-Mohs-Zeile-Absenz-Konvention (is not None).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_m_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5927,6 +6393,7 @@ def test_text_ausgabe_ohne_mohs_keine_variationskoeffizient_zeile(
 def test_json_ausgabe_zeigt_variationskoeffizient_mohs(tmp_path, capsys):
     """--json enthaelt mohs_kollektion_variationskoeffizient_prozent."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_m_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5944,15 +6411,14 @@ def test_json_ausgabe_zeigt_variationskoeffizient_mohs(tmp_path, capsys):
     main(["--db", str(db_file), "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert "mohs_kollektion_variationskoeffizient_prozent" in payload
-    assert isinstance(
-        payload["mohs_kollektion_variationskoeffizient_prozent"], float)
+    assert isinstance(payload["mohs_kollektion_variationskoeffizient_prozent"], float)
     assert payload["mohs_kollektion_variationskoeffizient_prozent"] == pytest.approx(
-        24.85, abs=1e-2)
+        24.85, abs=1e-2
+    )
 
     db_file2 = tmp_path / "cv_m_json_leer.sqlite3"
     c2 = open_db(db_file2)
-    c2.executemany(
-        "INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
+    c2.executemany("INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
     c2.commit()
     c2.close()
     main(["--db", str(db_file2), "--json"])
@@ -5969,6 +6435,7 @@ def test_text_ausgabe_zeigt_variationskoeffizient_dichte(tmp_path, capsys):
     CV Wert / CV Gewicht / CV Mohs).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_dichte.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -5991,10 +6458,10 @@ def test_text_ausgabe_zeigt_variationskoeffizient_dichte(tmp_path, capsys):
     assert "31.9" in out
 
 
-def test_text_ausgabe_ohne_dichte_keine_variationskoeffizient_zeile(
-        tmp_path, capsys):
+def test_text_ausgabe_ohne_dichte_keine_variationskoeffizient_zeile(tmp_path, capsys):
     """Ohne Dichte-Pflege erscheint die CV-Dichte-Zeile nicht."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_d_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -6011,6 +6478,7 @@ def test_text_ausgabe_ohne_dichte_keine_variationskoeffizient_zeile(
 def test_json_ausgabe_zeigt_variationskoeffizient_dichte(tmp_path, capsys):
     """--json enthaelt dichte_kollektion_variationskoeffizient_prozent."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_d_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -6028,15 +6496,14 @@ def test_json_ausgabe_zeigt_variationskoeffizient_dichte(tmp_path, capsys):
     main(["--db", str(db_file), "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert "dichte_kollektion_variationskoeffizient_prozent" in payload
-    assert isinstance(
-        payload["dichte_kollektion_variationskoeffizient_prozent"], float)
+    assert isinstance(payload["dichte_kollektion_variationskoeffizient_prozent"], float)
     assert payload["dichte_kollektion_variationskoeffizient_prozent"] == pytest.approx(
-        31.94, abs=1e-2)
+        31.94, abs=1e-2
+    )
 
     db_file2 = tmp_path / "cv_d_json_leer.sqlite3"
     c2 = open_db(db_file2)
-    c2.executemany(
-        "INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
+    c2.executemany("INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
     c2.commit()
     c2.close()
     main(["--db", str(db_file2), "--json"])
@@ -6053,6 +6520,7 @@ def test_text_ausgabe_zeigt_variationskoeffizient_confidence(tmp_path, capsys):
     sichtbar bleibt (spiegelt CV Wert / CV Gewicht / CV Mohs / CV Dichte).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_conf.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -6077,12 +6545,14 @@ def test_text_ausgabe_zeigt_variationskoeffizient_confidence(tmp_path, capsys):
 
 
 def test_text_ausgabe_ohne_confidence_keine_variationskoeffizient_zeile(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     """Ohne Confidence-Pflege erscheint die CV-Confidence-Zeile nicht.
 
     Spiegelt die sigma-Confidence-Zeile-Absenz-Konvention (is not None).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_c_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -6099,6 +6569,7 @@ def test_text_ausgabe_ohne_confidence_keine_variationskoeffizient_zeile(
 def test_json_ausgabe_zeigt_variationskoeffizient_confidence(tmp_path, capsys):
     """--json enthaelt confidence_variationskoeffizient_prozent."""
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "cv_c_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -6116,16 +6587,15 @@ def test_json_ausgabe_zeigt_variationskoeffizient_confidence(tmp_path, capsys):
     main(["--db", str(db_file), "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert "confidence_variationskoeffizient_prozent" in payload
-    assert isinstance(
-        payload["confidence_variationskoeffizient_prozent"], float)
-    expected_cv = (800.0 ** 0.5) / 60.0 * 100.0
+    assert isinstance(payload["confidence_variationskoeffizient_prozent"], float)
+    expected_cv = (800.0**0.5) / 60.0 * 100.0
     assert payload["confidence_variationskoeffizient_prozent"] == pytest.approx(
-        round(expected_cv, 2), abs=1e-2)
+        round(expected_cv, 2), abs=1e-2
+    )
 
     db_file2 = tmp_path / "cv_c_json_leer.sqlite3"
     c2 = open_db(db_file2)
-    c2.executemany(
-        "INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
+    c2.executemany("INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
     c2.commit()
     c2.close()
     main(["--db", str(db_file2), "--json"])
@@ -6144,12 +6614,17 @@ def test_text_ausgabe_zeigt_spanweite_wert(tmp_path, capsys):
     Einheit am Ende des Wert-Blocks steht.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "span_wert.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 100.0), ("OBJ_0002", 200.0),
-         ("OBJ_0003", 300.0), ("OBJ_0004", 400.0)],
+        [
+            ("OBJ_0001", 100.0),
+            ("OBJ_0002", 200.0),
+            ("OBJ_0003", 300.0),
+            ("OBJ_0004", 400.0),
+        ],
     )
     c.commit()
     c.close()
@@ -6168,6 +6643,7 @@ def test_text_ausgabe_ohne_werte_keine_spanweite_zeile(tmp_path, capsys):
     komplett uebersprungen, wenn objekte_mit_wert = 0.
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "span_leer.sqlite3"
     c = open_db(db_file)
     c.executemany(
@@ -6190,12 +6666,17 @@ def test_json_ausgabe_zeigt_spanweite_wert(tmp_path, capsys):
     None bleibt: max-min ist bei leerer DB semantisch 0.0).
     """
     from stonebook.db.database import open_db
+
     db_file = tmp_path / "span_json.sqlite3"
     c = open_db(db_file)
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
-        [("OBJ_0001", 100.0), ("OBJ_0002", 200.0),
-         ("OBJ_0003", 300.0), ("OBJ_0004", 400.0)],
+        [
+            ("OBJ_0001", 100.0),
+            ("OBJ_0002", 200.0),
+            ("OBJ_0003", 300.0),
+            ("OBJ_0004", 400.0),
+        ],
     )
     c.commit()
     c.close()
@@ -6207,8 +6688,7 @@ def test_json_ausgabe_zeigt_spanweite_wert(tmp_path, capsys):
 
     db_file2 = tmp_path / "span_json_leer.sqlite3"
     c2 = open_db(db_file2)
-    c2.executemany(
-        "INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
+    c2.executemany("INSERT INTO objects (obj_id) VALUES (?)", [("OBJ_0001",)])
     c2.commit()
     c2.close()
     main(["--db", str(db_file2), "--json"])

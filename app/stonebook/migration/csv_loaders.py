@@ -1,11 +1,12 @@
 """Loader für die drei historischen CSV-Formate → Standard-Felddicts."""
+
 import csv
 import io
 import math
 import re
 from pathlib import Path
 
-from stonebook.fields import DATA_FIELDS, NUMERIC_TYPES, FIELD_BY_NAME
+from stonebook.fields import DATA_FIELDS, FIELD_BY_NAME, NUMERIC_TYPES
 from stonebook.migration.id_utils import normalize_id
 from stonebook.migration.validators import DATE_NO_DATA_MARKERS, parse_iso_date
 
@@ -1225,18 +1226,10 @@ _PARENTHESIS_UNCERTAINTY = re.compile(
 # Eindeutig erkennbare Tausender-Strukturen (Komma+Punkt oder Punkt+Komma in einer Zahl,
 # oder mehrere Trenner desselben Typs in Folge). ``(?<!\d)``/``(?!\d)`` stellen sicher,
 # dass die Zahl als Ganzes erkannt wird (kein Anschnitt einer laengeren Ziffernfolge).
-_EN_THOUSANDS_WITH_DECIMAL = re.compile(
-    r"(?<!\d)(\d{1,3}(?:,\d{3})+\.\d+)(?!\d)"
-)
-_DE_THOUSANDS_WITH_DECIMAL = re.compile(
-    r"(?<!\d)(\d{1,3}(?:\.\d{3})+,\d+)(?!\d)"
-)
-_EN_THOUSANDS_PURE = re.compile(
-    r"(?<!\d)(\d{1,3}(?:,\d{3}){2,})(?!\d)"
-)
-_DE_THOUSANDS_PURE = re.compile(
-    r"(?<!\d)(\d{1,3}(?:\.\d{3}){2,})(?!\d)"
-)
+_EN_THOUSANDS_WITH_DECIMAL = re.compile(r"(?<!\d)(\d{1,3}(?:,\d{3})+\.\d+)(?!\d)")
+_DE_THOUSANDS_WITH_DECIMAL = re.compile(r"(?<!\d)(\d{1,3}(?:\.\d{3})+,\d+)(?!\d)")
+_EN_THOUSANDS_PURE = re.compile(r"(?<!\d)(\d{1,3}(?:,\d{3}){2,})(?!\d)")
+_DE_THOUSANDS_PURE = re.compile(r"(?<!\d)(\d{1,3}(?:\.\d{3}){2,})(?!\d)")
 # Whitespace als Tausender-Trenner (FR/Swiss-French/SI-Konvention). Im
 # Gegensatz zum ASCII-Komma/Punkt werden die typografischen Whitespace-
 # Varianten (NBSP U+00A0, schmales NBSP U+202F, THIN SPACE U+2009)
@@ -1463,9 +1456,18 @@ _DOTTED_RANGE_SEPARATOR = re.compile(r"(?<=\d)\.{2,3}(?=\d)")
 # den ``(mantisse, 10.0)``-Fehlpfad und die Groessenordnung ging in der
 # Migration silent verloren.
 _SUPERSCRIPT_TO_ASCII: dict[str, str] = {
-    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
-    "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
-    "⁻": "-", "⁺": "+",
+    "⁰": "0",
+    "¹": "1",
+    "²": "2",
+    "³": "3",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
+    "⁻": "-",
+    "⁺": "+",
 }
 _EXPLICIT_MULT_POWER10_CARET = re.compile(
     r"(?<![A-Za-z0-9])"
@@ -1486,6 +1488,7 @@ _EXPLICIT_MULT_POWER10_SUPER = re.compile(
 
 def _normalize_explicit_mult_power10(s: str) -> str:
     """``N · 10^M`` / ``N × 10³`` → ``NeM`` (Standard-Scientific-Notation)."""
+
     def _caret(m: re.Match) -> str:
         return f"{m.group(1)}e{m.group(2)}"
 
@@ -1496,6 +1499,7 @@ def _normalize_explicit_mult_power10(s: str) -> str:
     s = _EXPLICIT_MULT_POWER10_CARET.sub(_caret, s)
     s = _EXPLICIT_MULT_POWER10_SUPER.sub(_super, s)
     return s
+
 
 # Unicode-Vulgar-Fraktionen (U+00BC/U+00BD/U+00BE und U+2150-U+215E) auf ihre
 # Dezimal-Aequivalente abbilden. In der Mineralogie ist die Halbschritt-
@@ -1535,24 +1539,24 @@ def _normalize_explicit_mult_power10(s: str) -> str:
 # gerundet (letzte Ziffer nach oben, um den Rundungs-Fehler zur
 # mathematischen 2/3 zu minimieren).
 _VULGAR_FRACTION_DECIMALS: dict[str, str] = {
-    "¼": "25",              # ¼ = 1/4
-    "½": "5",               # ½ = 1/2
-    "¾": "75",              # ¾ = 3/4
-    "⅐": "142857142857",    # ⅐ = 1/7
-    "⅑": "111111111111",    # ⅑ = 1/9
-    "⅒": "1",               # ⅒ = 1/10
-    "⅓": "333333333333",    # ⅓ = 1/3
-    "⅔": "666666666667",    # ⅔ = 2/3
-    "⅕": "2",               # ⅕ = 1/5
-    "⅖": "4",               # ⅖ = 2/5
-    "⅗": "6",               # ⅗ = 3/5
-    "⅘": "8",               # ⅘ = 4/5
-    "⅙": "166666666667",    # ⅙ = 1/6
-    "⅚": "833333333333",    # ⅚ = 5/6
-    "⅛": "125",             # ⅛ = 1/8
-    "⅜": "375",             # ⅜ = 3/8
-    "⅝": "625",             # ⅝ = 5/8
-    "⅞": "875",             # ⅞ = 7/8
+    "¼": "25",  # ¼ = 1/4
+    "½": "5",  # ½ = 1/2
+    "¾": "75",  # ¾ = 3/4
+    "⅐": "142857142857",  # ⅐ = 1/7
+    "⅑": "111111111111",  # ⅑ = 1/9
+    "⅒": "1",  # ⅒ = 1/10
+    "⅓": "333333333333",  # ⅓ = 1/3
+    "⅔": "666666666667",  # ⅔ = 2/3
+    "⅕": "2",  # ⅕ = 1/5
+    "⅖": "4",  # ⅖ = 2/5
+    "⅗": "6",  # ⅗ = 3/5
+    "⅘": "8",  # ⅘ = 4/5
+    "⅙": "166666666667",  # ⅙ = 1/6
+    "⅚": "833333333333",  # ⅚ = 5/6
+    "⅛": "125",  # ⅛ = 1/8
+    "⅜": "375",  # ⅜ = 3/8
+    "⅝": "625",  # ⅝ = 5/8
+    "⅞": "875",  # ⅞ = 7/8
 }
 _VULGAR_FRACTION_CLASS = "[" + "".join(_VULGAR_FRACTION_DECIMALS) + "]"
 
@@ -1585,9 +1589,7 @@ _MIXED_FRACTION_RE = re.compile(
 # ist am Anfang, kein Digit davor), sub2 wuerde matchen: ``½5`` -> ``0.55``. Das
 # ist eine seltene Grenzform (typografisch ungewoehnliche Wert-Notation),
 # semantisch tolerabel als Verwechslung mit einer verdrehten Mixed-Form.
-_STANDALONE_FRACTION_RE = re.compile(
-    rf"(?<![A-Za-z\d])({_VULGAR_FRACTION_CLASS})"
-)
+_STANDALONE_FRACTION_RE = re.compile(rf"(?<![A-Za-z\d])({_VULGAR_FRACTION_CLASS})")
 
 
 def _normalize_vulgar_fractions(s: str) -> str:
@@ -1676,9 +1678,7 @@ def _normalize_vulgar_fractions(s: str) -> str:
 _ASCII_FRACTION_ALLOWED_DENOMINATORS: frozenset[int] = frozenset(
     {2, 3, 4, 5, 6, 8, 10, 16, 32}
 )
-_ASCII_MIXED_FRACTION_RE = re.compile(
-    r"(?<![A-Za-z^.,\d])(\d+)\s+(\d+)/(\d+)(?!/?\d)"
-)
+_ASCII_MIXED_FRACTION_RE = re.compile(r"(?<![A-Za-z^.,\d])(\d+)\s+(\d+)/(\d+)(?!/?\d)")
 
 # ASCII ``x``/``X`` zwischen zwei Ziffern als Dimensions-Separator: ``5x10mm`` /
 # ``2.5x3.0x4.0mm`` / ``LxWxH``-Kompaktnotation aus Sammler-/Katalog-Notizen
@@ -1890,11 +1890,22 @@ def _normalize_ascii_mixed_fractions(s: str) -> str:
 #   nach ``10`` einen Exponenten (``^<int>`` oder Superskript); ``5x10 cm``
 #   hat weder das eine noch das andere, wird nicht angetastet und faellt
 #   weiterhin auf die bestehende Range-Interpretation ``(5, 10)`` zurueck.
-_UNICODE_SUPERSCRIPT_MAP = str.maketrans({
-    "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
-    "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
-    "⁻": "-", "⁺": "+",
-})
+_UNICODE_SUPERSCRIPT_MAP = str.maketrans(
+    {
+        "⁰": "0",
+        "¹": "1",
+        "²": "2",
+        "³": "3",
+        "⁴": "4",
+        "⁵": "5",
+        "⁶": "6",
+        "⁷": "7",
+        "⁸": "8",
+        "⁹": "9",
+        "⁻": "-",
+        "⁺": "+",
+    }
+)
 
 _EXPLICIT_EXPONENT_RE = re.compile(
     r"(?<![A-Za-z0-9])"
@@ -1924,6 +1935,7 @@ def _normalize_explicit_multiplication_exponent(s: str) -> str:
     :data:`_EXPLICIT_EXPONENT_RE` fuer die Multiplikations- und Exponent-
     Signaturen sowie die Kollisions-Schutz-Zonen.
     """
+
     def _replace(m: re.Match) -> str:
         mantissa = m.group("mantissa")
         caret = m.group("caret")
@@ -1932,6 +1944,7 @@ def _normalize_explicit_multiplication_exponent(s: str) -> str:
         else:
             exponent = m.group("superscript").translate(_UNICODE_SUPERSCRIPT_MAP)
         return f"{mantissa}e{exponent}"
+
     return _EXPLICIT_EXPONENT_RE.sub(_replace, s)
 
 
@@ -2065,13 +2078,16 @@ def _strip_locale_thousands(s: str) -> str:
     """
     s = _EN_THOUSANDS_WITH_DECIMAL.sub(lambda m: m.group(1).replace(",", ""), s)
     s = _DE_THOUSANDS_WITH_DECIMAL.sub(
-        lambda m: m.group(1).replace(".", "").replace(",", "."), s)
+        lambda m: m.group(1).replace(".", "").replace(",", "."), s
+    )
     s = _EN_THOUSANDS_PURE.sub(lambda m: m.group(1).replace(",", ""), s)
     s = _DE_THOUSANDS_PURE.sub(lambda m: m.group(1).replace(".", ""), s)
     s = _SPACE_THOUSANDS_WITH_DECIMAL.sub(
-        lambda m: _SPACE_THOUSAND_CHAR_RE.sub("", m.group(1)), s)
+        lambda m: _SPACE_THOUSAND_CHAR_RE.sub("", m.group(1)), s
+    )
     s = _SPACE_THOUSANDS_PURE.sub(
-        lambda m: _SPACE_THOUSAND_CHAR_RE.sub("", m.group(1)), s)
+        lambda m: _SPACE_THOUSAND_CHAR_RE.sub("", m.group(1)), s
+    )
     s = _UNDERSCORE_DIGIT_GROUPING.sub(lambda m: m.group(1).replace("_", ""), s)
     return s
 
@@ -2313,7 +2329,7 @@ def parse_range(text) -> tuple[float | None, float | None]:
     # fuer Details zur Motivation, Marker-Menge und Kollisionsschutz.
     cmp_match = _COMPARISON_PREFIX.match(s)
     if cmp_match:
-        rest = s[cmp_match.end():].strip()
+        rest = s[cmp_match.end() :].strip()
         if rest:
             inner_lo, inner_hi = parse_range(rest)
             marker = cmp_match.group(1)
@@ -2332,7 +2348,7 @@ def parse_range(text) -> tuple[float | None, float | None]:
     # Konvention der abgekuerzten Formen.
     word_lo = _COMPARISON_WORD_LOWER.match(s)
     if word_lo:
-        rest = s[word_lo.end():].strip()
+        rest = s[word_lo.end() :].strip()
         if rest:
             # Range-Starter-Wort-Dual-Use: ``from``/``ab`` sind in
             # natuerlicher Sprache doppel-genutzt - entweder als "at
@@ -2363,7 +2379,7 @@ def parse_range(text) -> tuple[float | None, float | None]:
             return inner_lo, None
     word_hi = _COMPARISON_WORD_UPPER.match(s)
     if word_hi:
-        rest = s[word_hi.end():].strip()
+        rest = s[word_hi.end() :].strip()
         if rest:
             _inner_lo, inner_hi = parse_range(rest)
             return None, inner_hi
@@ -2378,13 +2394,13 @@ def parse_range(text) -> tuple[float | None, float | None]:
     # Satzzeichen-Konvention.
     trail_lo = _TRAILING_COMPARISON_LOWER.search(s)
     if trail_lo:
-        rest = s[:trail_lo.start()].strip()
+        rest = s[: trail_lo.start()].strip()
         if rest:
             inner_lo, _inner_hi = parse_range(rest)
             return inner_lo, None
     trail_hi = _TRAILING_COMPARISON_UPPER.search(s)
     if trail_hi:
-        rest = s[:trail_hi.start()].strip()
+        rest = s[: trail_hi.start()].strip()
         if rest:
             _inner_lo, inner_hi = parse_range(rest)
             return None, inner_hi
@@ -2414,7 +2430,7 @@ def parse_range(text) -> tuple[float | None, float | None]:
         center_str = m.group(1).replace(",", ".")
         center = float(center_str)
         n_decimals = len(center_str.split(".", 1)[1]) if "." in center_str else 0
-        tol = int(m.group(2)) / (10 ** n_decimals)
+        tol = int(m.group(2)) / (10**n_decimals)
         return _finite_pair(center - tol, center + tol)
     # Klammer-Annotation vor der generischen Zahl-Extraktion strippen: Sammler-
     # Notizen setzen Foto-/Katalog-/Referenz-Marker (``(Nr. 42)``, ``(2020)``,
@@ -2458,7 +2474,8 @@ def parse_range(text) -> tuple[float | None, float | None]:
     # auf ``(None, None)`` wenn *alle* Tokens ueberlaufen sind, spiegelt die
     # "keine Zahl gefunden"-Semantik von leerem Eingabe-Text.
     nums = [
-        f for f in (float(n.replace(",", ".")) for n in _NUM_RE.findall(s))
+        f
+        for f in (float(n.replace(",", ".")) for n in _NUM_RE.findall(s))
         if math.isfinite(f)
     ]
     if not nums:
@@ -2649,8 +2666,10 @@ def load_v1(path: Path) -> dict[str, dict]:
             "Mineral_Primaer": row.get("Mineralart", "").strip(),
             "Fundort": row.get("Fundort", "").strip(),
             "UV_365nm": row.get("UV-Reaktion", "").strip(),
-            "Mohs_Haerte_min": h_min, "Mohs_Haerte_max": h_max,
-            "Dichte_min_gcm3": d_min, "Dichte_max_gcm3": d_max,
+            "Mohs_Haerte_min": h_min,
+            "Mohs_Haerte_max": h_max,
+            "Dichte_min_gcm3": d_min,
+            "Dichte_max_gcm3": d_max,
             "Transparenz": row.get("Transparenz", "").strip(),
             "Farbe_beobachtet": row.get("Farbe", "").strip(),
             "Wert_CHF_roh": _num(row.get("Wert_CHF_roh")),
@@ -2732,8 +2751,7 @@ def find_duplicate_ids(path: Path) -> list[str]:
     """
     rows = _read_csv_robust(path)
     if rows and not any(c in rows[0] for c in _ID_COLUMNS):
-        raise ValueError(
-            f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
+        raise ValueError(f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
     seen: set[str] = set()
     duplikate: list[str] = []
     duplikat_set: set[str] = set()
@@ -2770,8 +2788,7 @@ def find_rows_without_id(path: Path) -> list[int]:
     """
     rows = _read_csv_robust(path)
     if rows and not any(c in rows[0] for c in _ID_COLUMNS):
-        raise ValueError(
-            f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
+        raise ValueError(f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
     ohne_id: list[int] = []
     for idx, row in enumerate(rows, start=1):
         obj_id = normalize_id(row.get("ID") or row.get("obj_id"))
@@ -2800,8 +2817,7 @@ def _find_rows_with_unparsable_value(
     """
     rows = _read_csv_robust(path)
     if rows and not any(c in rows[0] for c in _ID_COLUMNS):
-        raise ValueError(
-            f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
+        raise ValueError(f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
     invalid: list[tuple[int, str]] = []
     for idx, row in enumerate(rows, start=1):
         raw = row.get(column)
@@ -2859,7 +2875,8 @@ _NUMERIC_STANDARD_COLS = frozenset(
 
 
 def find_rows_with_invalid_numeric_field(
-    path: Path, column: str,
+    path: Path,
+    column: str,
 ) -> list[tuple[int, str]]:
     """Findet Zeilen mit einem nicht-leeren Wert in einem numerischen
     Standardfeld, den :func:`_num` nicht als Zahl parsen konnte (silent
@@ -2916,7 +2933,8 @@ def find_rows_with_invalid_numeric_field(
     if column not in _NUMERIC_STANDARD_COLS:
         raise ValueError(
             f"Kein numerisches Standard-Feld: {column!r} "
-            f"(erwartet: eines von {sorted(_NUMERIC_STANDARD_COLS)!r})")
+            f"(erwartet: eines von {sorted(_NUMERIC_STANDARD_COLS)!r})"
+        )
     return _find_rows_with_unparsable_value(path, column, _num)
 
 
@@ -2961,8 +2979,7 @@ def find_rows_with_invalid_numeric_fields(
     """
     rows = _read_csv_robust(path)
     if rows and not any(c in rows[0] for c in _ID_COLUMNS):
-        raise ValueError(
-            f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
+        raise ValueError(f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
     if not rows:
         return []
     numeric_cols = [c for c in rows[0].keys() if c in _NUMERIC_STANDARD_COLS]
@@ -2998,8 +3015,7 @@ def load_standard(path: Path) -> dict[str, dict]:
     """
     rows = _read_csv_robust(path)
     if rows and not any(c in rows[0] for c in _ID_COLUMNS):
-        raise ValueError(
-            f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
+        raise ValueError(f"CSV ohne ID-Spalte ({' oder '.join(_ID_COLUMNS)}): {path}")
     result = {}
     extra_cols = {"status", "notizen"}
     for row in rows:
@@ -3033,8 +3049,10 @@ def load_obj043(path: Path) -> dict[str, dict]:
             "Fundort": row.get("Fundort", "").strip(),
             "Mineral_Primaer": row.get("Mineralart", "").strip(),
             "Farbe_beobachtet": row.get("Farbe", "").strip(),
-            "Mohs_Haerte_min": h_min, "Mohs_Haerte_max": h_max,
-            "Dichte_min_gcm3": d_min, "Dichte_max_gcm3": d_max,
+            "Mohs_Haerte_min": h_min,
+            "Mohs_Haerte_max": h_max,
+            "Dichte_min_gcm3": d_min,
+            "Dichte_max_gcm3": d_max,
             "UV_365nm": row.get("UV-Reaktion", "").strip(),
             "Gewicht_g": _num(row.get("Gewicht (g)")),
             "notizen": _join_notes(row.get("Struktur"), row.get("Besonderheiten")),

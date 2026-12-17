@@ -3,21 +3,29 @@ import datetime
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect, open_db
 from stonebook.export.csv_export import export_csv, import_csv
 from stonebook.export.docx_export import export_docx, export_docx_batch
-from stonebook.export.json_export import (BACKUP_FORMAT_VERSION,
-                                          backup_directory_stats, export_json,
-                                          find_excess_backups,
-                                          find_prunable_gfs_backups,
-                                          find_stale_backups, import_json,
-                                          inspect_backup, largest_backup,
-                                          latest_backup, list_backups,
-                                          oldest_backup, prune_backups_by_age,
-                                          prune_backups_gfs, prune_old_backups,
-                                          read_backup_meta, smallest_backup,
-                                          write_rotated_backup)
+from stonebook.export.json_export import (
+    BACKUP_FORMAT_VERSION,
+    backup_directory_stats,
+    export_json,
+    find_excess_backups,
+    find_prunable_gfs_backups,
+    find_stale_backups,
+    import_json,
+    inspect_backup,
+    largest_backup,
+    latest_backup,
+    list_backups,
+    oldest_backup,
+    prune_backups_by_age,
+    prune_backups_gfs,
+    prune_old_backups,
+    read_backup_meta,
+    smallest_backup,
+    write_rotated_backup,
+)
 from stonebook.migration.migrate import migrate
 
 REPO = Path(__file__).resolve().parents[2]
@@ -78,6 +86,7 @@ def test_json_export_selektive_obj_ids(conn, tmp_path):
     assert counts["objects"] == 2
     # Bilder werden nach obj_id gefiltert
     import json as _json
+
     data = _json.loads(out.read_text(encoding="utf-8"))
     bilder_ids = {r["obj_id"] for r in data["images"]}
     assert bilder_ids <= {"OBJ_0001", "OBJ_0043"}
@@ -94,7 +103,7 @@ def test_json_export_meta_und_read_backup_meta(conn, tmp_path):
     meta = read_backup_meta(out)
     assert meta["format_version"] == BACKUP_FORMAT_VERSION
     assert meta["selektion"] == ["OBJ_0043"]
-    assert "erstellt_am" in meta and meta["erstellt_am"]
+    assert meta.get("erstellt_am")
 
 
 def test_json_export_meta_vollexport_hat_selektion_none(conn, tmp_path):
@@ -141,6 +150,7 @@ def test_inspect_backup_altes_format_ohne_meta(tmp_path):
 def test_backup_funktionen_werfen_valueerror_bei_kaputter_datei(tmp_path):
     """import_json/inspect_backup/read_backup_meta liefern Klartext-Fehler bei Muell."""
     from stonebook.db.database import open_db
+
     bad = tmp_path / "kaputt.json"
     bad.write_text("{not json}", encoding="utf-8")
     db = open_db(tmp_path / "x.sqlite3")
@@ -156,6 +166,7 @@ def test_backup_funktionen_werfen_valueerror_bei_kaputter_datei(tmp_path):
 def test_backup_funktionen_werfen_valueerror_bei_falschem_format(tmp_path):
     """Top-Level muss ein Objekt sein - JSON-Array wird klar abgewiesen."""
     from stonebook.db.database import open_db
+
     p = tmp_path / "array.json"
     p.write_text("[]", encoding="utf-8")
     db = open_db(tmp_path / "x.sqlite3")
@@ -181,6 +192,7 @@ def test_read_backup_meta_altes_format(tmp_path):
 def test_json_import_ignoriert_meta_sektion(tmp_path):
     """import_json ueberspringt _meta sauber, importiert nur Tabellen."""
     from stonebook.db.database import open_db
+
     src = tmp_path / "mit_meta.json"
     src.write_text(
         '{"_meta": {"format_version": 1, "erstellt_am": "2026-01-01 00:00:00"},'
@@ -200,6 +212,7 @@ def test_json_import_ignoriert_meta_sektion(tmp_path):
 def test_json_export_gzip(conn, tmp_path):
     """Pfade mit .gz-Endung werden transparent gzip-komprimiert geschrieben."""
     import gzip
+
     out = tmp_path / "backup.json.gz"
     counts = export_json(conn, out, obj_ids=["OBJ_0043"])
     assert counts["objects"] == 1
@@ -256,6 +269,7 @@ def test_json_roundtrip(conn, tmp_path):
 def test_json_import_ist_atomar_bei_fk_fehler(tmp_path):
     """Wenn eine Tabelle ein FK-Constraint verletzt, wird die ganze Transaktion zurueckgerollt."""
     import sqlite3
+
     src = tmp_path / "bad.json"
     src.write_text(
         '{"objects": [{"obj_id": "OBJ_0001", "Name": "OK"}],'
@@ -275,6 +289,7 @@ def test_json_import_ist_atomar_bei_fk_fehler(tmp_path):
 def test_json_import_ist_atomar_bei_alias_fk_fehler(tmp_path):
     """Auch ein FK-Verstoss in der dritten Tabelle (aliases) rollt objects mit zurueck."""
     import sqlite3
+
     src = tmp_path / "bad.json"
     src.write_text(
         '{"objects": [{"obj_id": "OBJ_0001", "Name": "OK"}],'
@@ -318,7 +333,8 @@ def test_json_export_und_import_inklusive_ki_analysen(tmp_path):
         "SELECT obj_id, modell, uebernommen_json FROM ki_analysen ORDER BY id"
     ).fetchall()
     assert [(r["obj_id"], r["modell"]) for r in rows] == [
-        ("OBJ_0001", "claude-opus"), ("OBJ_0001", "claude-sonnet"),
+        ("OBJ_0001", "claude-opus"),
+        ("OBJ_0001", "claude-sonnet"),
     ]
     assert rows[0]["uebernommen_json"] == '{"a":1}'
     assert rows[1]["uebernommen_json"] is None
@@ -346,6 +362,7 @@ def test_json_export_filtert_ki_analysen_per_obj_id(tmp_path):
     counts = export_json(src, out, obj_ids=["OBJ_0001", "OBJ_0003"])
     assert counts["ki_analysen"] == 2
     import json as _json
+
     data = _json.loads(out.read_text(encoding="utf-8"))
     assert {r["obj_id"] for r in data["ki_analysen"]} == {"OBJ_0001", "OBJ_0003"}
     src.close()
@@ -384,7 +401,9 @@ def test_json_import_ignoriert_unbekannte_spalten(tmp_path):
     c.close()
 
 
-def test_json_import_heterogene_zeilen_spalten_werden_vollstaendig_uebernommen(tmp_path):
+def test_json_import_heterogene_zeilen_spalten_werden_vollstaendig_uebernommen(
+    tmp_path,
+):
     """Spaetere Zeilen mit mehr Feldern als rows[0] verlieren keine Werte.
 
     Regress-Anker gegen den ``rows[0].keys()``-Bug: aus hand-editierten
@@ -395,25 +414,41 @@ def test_json_import_heterogene_zeilen_spalten_werden_vollstaendig_uebernommen(t
     verloren (Mineral_Primaer/Gewicht_g des zweiten Objekts wurden NULL).
     """
     import json as _json
+
     src = tmp_path / "hetero.json"
     src.write_text(
-        _json.dumps({
-            "objects": [
-                {"obj_id": "OBJ_0001", "Name": "Erste"},
-                {"obj_id": "OBJ_0002", "Name": "Zweite",
-                 "Mineral_Primaer": "Quarz", "Gewicht_g": 12.5},
-                {"obj_id": "OBJ_0003", "Name": "Dritte",
-                 "Mineral_Primaer": "Calcit", "status": "aktiv"},
-            ],
-            "images": [], "aliases": [],
-        }),
+        _json.dumps(
+            {
+                "objects": [
+                    {"obj_id": "OBJ_0001", "Name": "Erste"},
+                    {
+                        "obj_id": "OBJ_0002",
+                        "Name": "Zweite",
+                        "Mineral_Primaer": "Quarz",
+                        "Gewicht_g": 12.5,
+                    },
+                    {
+                        "obj_id": "OBJ_0003",
+                        "Name": "Dritte",
+                        "Mineral_Primaer": "Calcit",
+                        "status": "aktiv",
+                    },
+                ],
+                "images": [],
+                "aliases": [],
+            }
+        ),
         encoding="utf-8",
     )
     c = open_db(tmp_path / "db.sqlite3")
     counts = import_json(c, src)
     assert counts["objects"] == 3
-    rows = {r["obj_id"]: dict(r) for r in c.execute(
-        "SELECT obj_id, Name, Mineral_Primaer, Gewicht_g, status FROM objects").fetchall()}
+    rows = {
+        r["obj_id"]: dict(r)
+        for r in c.execute(
+            "SELECT obj_id, Name, Mineral_Primaer, Gewicht_g, status FROM objects"
+        ).fetchall()
+    }
     assert rows["OBJ_0002"]["Mineral_Primaer"] == "Quarz"
     assert rows["OBJ_0002"]["Gewicht_g"] == 12.5
     assert rows["OBJ_0003"]["Mineral_Primaer"] == "Calcit"
@@ -438,23 +473,29 @@ def test_json_import_zeilen_ohne_bekannte_spalten_werden_uebergangen(tmp_path):
     mehr ausgeloest.
     """
     import json as _json
+
     src = tmp_path / "gemischt.json"
     src.write_text(
-        _json.dumps({
-            "objects": [
-                {"obj_id": "OBJ_0001", "Name": "Bekannt"},
-                {"future_col": "nur unbekannt"},
-                {"obj_id": "OBJ_0002", "Name": "Zweite bekannt"},
-            ],
-            "images": [], "aliases": [],
-        }),
+        _json.dumps(
+            {
+                "objects": [
+                    {"obj_id": "OBJ_0001", "Name": "Bekannt"},
+                    {"future_col": "nur unbekannt"},
+                    {"obj_id": "OBJ_0002", "Name": "Zweite bekannt"},
+                ],
+                "images": [],
+                "aliases": [],
+            }
+        ),
         encoding="utf-8",
     )
     c = open_db(tmp_path / "db.sqlite3")
     counts = import_json(c, src)
     assert counts["objects"] == 2
-    ids = [r["obj_id"] for r in c.execute(
-        "SELECT obj_id FROM objects ORDER BY obj_id").fetchall()]
+    ids = [
+        r["obj_id"]
+        for r in c.execute("SELECT obj_id FROM objects ORDER BY obj_id").fetchall()
+    ]
     assert ids == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -520,7 +561,7 @@ def test_csv_import_merge_only_konflikt(tmp_path):
     assert rep.aktualisiert == ["OBJ_0001"]
     assert rep.konflikte == {"OBJ_0001": ["Mineral_Primaer"]}
     row = db.execute("SELECT * FROM objects WHERE obj_id='OBJ_0001'").fetchone()
-    assert row["Mineral_Primaer"] == "Quarz"   # alter Wert bleibt
+    assert row["Mineral_Primaer"] == "Quarz"  # alter Wert bleibt
     assert row["Gewicht_g"] == 10.0
     assert row["Farbe_beobachtet"] == "gruen"  # leeres Feld wurde gefuellt
     db.close()
@@ -539,10 +580,10 @@ def test_csv_import_merge_only_legt_neue_an(tmp_path):
 
 def test_import_report_as_dict_serialisierbar(tmp_path):
     import json
+
     db = open_db(tmp_path / "z.sqlite3")
     src = tmp_path / "src.csv"
-    src.write_text(
-        "ID,Mineral_Primaer\nOBJ_0001,Quarz\n", encoding="utf-8")
+    src.write_text("ID,Mineral_Primaer\nOBJ_0001,Quarz\n", encoding="utf-8")
     rep = import_csv(db, src)
     json.dumps(rep.as_dict())  # darf nicht crashen
     db.close()
@@ -559,10 +600,7 @@ def test_csv_import_meldet_duplikate_in_quelle(tmp_path):
     db = open_db(tmp_path / "d.sqlite3")
     src = tmp_path / "d.csv"
     src.write_text(
-        "ID,Mineral_Primaer\n"
-        "OBJ_0001,Quarz\n"
-        "OBJ_0002,Calcit\n"
-        "OBJ_0001,Amethyst\n",
+        "ID,Mineral_Primaer\nOBJ_0001,Quarz\nOBJ_0002,Calcit\nOBJ_0001,Amethyst\n",
         encoding="utf-8",
     )
     rep = import_csv(db, src)
@@ -604,11 +642,7 @@ def test_csv_import_meldet_zeilen_ohne_id(tmp_path):
     db = open_db(tmp_path / "o.sqlite3")
     src = tmp_path / "o.csv"
     src.write_text(
-        "ID,Mineral_Primaer\n"
-        "OBJ_0001,Quarz\n"
-        ",Calcit\n"
-        "OBJ_0002,Amethyst\n"
-        "??,Turmalin\n",
+        "ID,Mineral_Primaer\nOBJ_0001,Quarz\n,Calcit\nOBJ_0002,Amethyst\n??,Turmalin\n",
         encoding="utf-8",
     )
     rep = import_csv(db, src)
@@ -661,17 +695,18 @@ def test_csv_import_meldet_ungueltiges_funddatum(tmp_path):
     assert rep.funddatum_invalid == [(2, "32.13.2024"), (3, "Sommer 84")]
     # Alle Zeilen sind trotzdem angelegt (Feld-Level-Drop, keine Zeilen-Verwerfung).
     assert set(rep.angelegt) == {"OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"}
+
     # DB: gueltige Datums-Werte gepflegt, kaputte als NULL.
     def _funddatum(obj_id):
         return db.execute(
             "SELECT Funddatum FROM objects WHERE obj_id=?", (obj_id,)
         ).fetchone()["Funddatum"]
+
     assert _funddatum("OBJ_0001") == "2024-06-13"
     assert _funddatum("OBJ_0002") is None
     assert _funddatum("OBJ_0003") is None
     # as_dict serialisiert Tupel als Listen (fuer --json CLI-Weg, JSON kennt keine Tupel).
-    assert rep.as_dict()["funddatum_invalid"] == [
-        [2, "32.13.2024"], [3, "Sommer 84"]]
+    assert rep.as_dict()["funddatum_invalid"] == [[2, "32.13.2024"], [3, "Sommer 84"]]
     db.close()
 
 
@@ -711,9 +746,9 @@ def test_csv_import_meldet_ungueltige_numerische_werte(tmp_path):
     src.write_text(
         "ID,Gewicht_g,Wert_CHF_roh,Mineral_Primaer\n"
         "OBJ_0001,42.5,500,Quarz\n"
-        "OBJ_0002,sehr schwer,teuer,Calcit\n"     # zwei Silent-Drops in Zeile 2
+        "OBJ_0002,sehr schwer,teuer,Calcit\n"  # zwei Silent-Drops in Zeile 2
         "OBJ_0003,150,ca. 750,Amethyst\n"
-        "OBJ_0004,mittel,,Ohne\n",                # nur Gewicht kaputt
+        "OBJ_0004,mittel,,Ohne\n",  # nur Gewicht kaputt
         encoding="utf-8",
     )
     rep = import_csv(db, src)
@@ -725,13 +760,14 @@ def test_csv_import_meldet_ungueltige_numerische_werte(tmp_path):
         (4, "Gewicht_g", "mittel"),
     ]
     # Alle Zeilen sind trotzdem angelegt (Feld-Level-Drop, keine Zeilen-Verwerfung).
-    assert set(rep.angelegt) == {
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"}
+    assert set(rep.angelegt) == {"OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"}
+
     # DB: gueltige Werte gepflegt, kaputte als NULL.
     def _num(obj_id, col):
         return db.execute(
             f"SELECT {col} FROM objects WHERE obj_id=?", (obj_id,)
         ).fetchone()[col]
+
     assert _num("OBJ_0001", "Gewicht_g") == 42.5
     assert _num("OBJ_0001", "Wert_CHF_roh") == 500
     assert _num("OBJ_0002", "Gewicht_g") is None
@@ -758,9 +794,7 @@ def test_csv_import_ohne_numerische_luecken_setzt_leere_liste(tmp_path):
     db = open_db(tmp_path / "nu2.sqlite3")
     src = tmp_path / "nu2.csv"
     src.write_text(
-        "ID,Gewicht_g,Mineral_Primaer\n"
-        "OBJ_0001,42.5,Quarz\n"
-        "OBJ_0002,,Calcit\n",
+        "ID,Gewicht_g,Mineral_Primaer\nOBJ_0001,42.5,Quarz\nOBJ_0002,,Calcit\n",
         encoding="utf-8",
     )
     rep = import_csv(db, src)
@@ -785,6 +819,7 @@ def test_docx_export(conn, tmp_path):
     result = export_docx(conn, REPO, "OBJ_0043", out)
     assert result.is_file()
     from docx import Document
+
     doc = Document(str(result))
     text = "\n".join(p.text for p in doc.paragraphs)
     assert "Objekt 43" in text
@@ -797,13 +832,17 @@ def test_docx_batch_export(conn, tmp_path):
     out_dir = tmp_path / "berichte"
     progress_calls = []
     paths = export_docx_batch(
-        conn, REPO, ["OBJ_0001", "OBJ_0043"], out_dir,
+        conn,
+        REPO,
+        ["OBJ_0001", "OBJ_0043"],
+        out_dir,
         progress=lambda done, total, obj: progress_calls.append((done, total, obj)),
     )
     assert len(paths) == 2
     assert all(p.is_file() and p.parent == out_dir for p in paths)
     assert {p.name for p in paths} == {
-        "Objekt_001_Analysebericht.docx", "Objekt_043_Analysebericht.docx"
+        "Objekt_001_Analysebericht.docx",
+        "Objekt_043_Analysebericht.docx",
     }
     assert progress_calls == [(1, 2, "OBJ_0001"), (2, 2, "OBJ_0043")]
 
@@ -822,12 +861,17 @@ def test_docx_batch_continue_on_error(conn, tmp_path):
     """continue_on_error sammelt Fehler statt Abbruch; on_error informiert."""
     errs: list[tuple[str, Exception]] = []
     paths = export_docx_batch(
-        conn, REPO, ["OBJ_0043", "OBJ_9999", "OBJ_0001"], tmp_path,
-        continue_on_error=True, on_error=lambda oid, exc: errs.append((oid, exc)),
+        conn,
+        REPO,
+        ["OBJ_0043", "OBJ_9999", "OBJ_0001"],
+        tmp_path,
+        continue_on_error=True,
+        on_error=lambda oid, exc: errs.append((oid, exc)),
     )
     assert len(paths) == 2  # nur die existierenden
     assert {p.name for p in paths} == {
-        "Objekt_001_Analysebericht.docx", "Objekt_043_Analysebericht.docx"
+        "Objekt_001_Analysebericht.docx",
+        "Objekt_043_Analysebericht.docx",
     }
     assert [oid for oid, _ in errs] == ["OBJ_9999"]
     assert isinstance(errs[0][1], ValueError)
@@ -841,8 +885,9 @@ def test_rotated_backup_schreibt_und_rotiert(tmp_path):
     backups_dir = tmp_path / "backups"
     base = datetime.datetime(2024, 6, 13, 10, 0, 0)
     written = [
-        write_rotated_backup(db, backups_dir, keep=2,
-                             now=base + datetime.timedelta(minutes=i))
+        write_rotated_backup(
+            db, backups_dir, keep=2, now=base + datetime.timedelta(minutes=i)
+        )
         for i in range(4)
     ]
     # Alle 4 Aufrufe melden ihren Zieldateipfad
@@ -905,8 +950,9 @@ def test_rotated_backup_ignoriert_fremde_dateien(tmp_path):
     fremd = backups_dir / "wichtige_notizen.txt"
     fremd.write_text("nicht anfassen", encoding="utf-8")
     for i in range(3):
-        write_rotated_backup(db, backups_dir, keep=1,
-                             now=datetime.datetime(2024, 6, 13, 10, i, 0))
+        write_rotated_backup(
+            db, backups_dir, keep=1, now=datetime.datetime(2024, 6, 13, 10, i, 0)
+        )
     assert fremd.is_file()
     assert fremd.read_text(encoding="utf-8") == "nicht anfassen"
     assert len(list_backups(backups_dir)) == 1
@@ -968,8 +1014,11 @@ def test_latest_backup_liefert_juengsten_stempel(tmp_path):
     stamps = ("20240613_100000", "20240613_120000", "20240613_110000")
     for stamp in stamps:
         write_rotated_backup(
-            db, backups_dir, keep=99,
-            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"))
+            db,
+            backups_dir,
+            keep=99,
+            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"),
+        )
     latest = latest_backup(backups_dir)
     assert latest is not None
     assert "20240613_120000" in latest.name  # juengster Stempel
@@ -1018,8 +1067,8 @@ def test_latest_backup_einzelne_datei(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     write_rotated_backup(
-        db, backups_dir, keep=99,
-        now=datetime.datetime(2024, 6, 13, 10, 0, 0))
+        db, backups_dir, keep=99, now=datetime.datetime(2024, 6, 13, 10, 0, 0)
+    )
     latest = latest_backup(backups_dir)
     assert latest is not None
     assert latest == list_backups(backups_dir)[0]
@@ -1067,8 +1116,11 @@ def test_oldest_backup_liefert_aeltesten_stempel(tmp_path):
     stamps = ("20240613_110000", "20240613_100000", "20240613_120000")
     for stamp in stamps:
         write_rotated_backup(
-            db, backups_dir, keep=99,
-            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"))
+            db,
+            backups_dir,
+            keep=99,
+            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"),
+        )
     oldest = oldest_backup(backups_dir)
     assert oldest is not None
     assert "20240613_100000" in oldest.name  # aeltester Stempel
@@ -1142,8 +1194,11 @@ def test_largest_backup_liefert_groesste_datei(tmp_path):
     stamps = ("20240613_100000", "20240613_110000", "20240613_120000")
     for stamp in stamps:
         write_rotated_backup(
-            db, backups_dir, keep=99,
-            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"))
+            db,
+            backups_dir,
+            keep=99,
+            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"),
+        )
     files = list_backups(backups_dir)
     # Mittleres Backup gezielt vergroessern (Padding ans Ende, .gz bleibt lesbar
     # als "kaputt", aber der st_size-Vergleich prueft nur die Roh-Bytes).
@@ -1171,8 +1226,11 @@ def test_smallest_backup_liefert_kleinste_datei(tmp_path):
     stamps = ("20240613_100000", "20240613_110000", "20240613_120000")
     for stamp in stamps:
         write_rotated_backup(
-            db, backups_dir, keep=99,
-            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"))
+            db,
+            backups_dir,
+            keep=99,
+            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"),
+        )
     files = list_backups(backups_dir)
     # Mittleres Backup gezielt verkleinern
     files[1].write_bytes(b"")
@@ -1197,8 +1255,8 @@ def test_largest_und_smallest_backup_ignorieren_fremde_dateien(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     write_rotated_backup(
-        db, backups_dir, keep=99,
-        now=datetime.datetime(2024, 6, 13, 10, 0, 0))
+        db, backups_dir, keep=99, now=datetime.datetime(2024, 6, 13, 10, 0, 0)
+    )
     only_backup = list_backups(backups_dir)[0]
     # Fremde Dateien mit extremen Groessen
     (backups_dir / "README.txt").write_bytes(b"x" * 10_000_000)
@@ -1223,8 +1281,8 @@ def test_largest_und_smallest_backup_bei_einzelbackup_identisch(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     write_rotated_backup(
-        db, backups_dir, keep=99,
-        now=datetime.datetime(2024, 6, 13, 10, 0, 0))
+        db, backups_dir, keep=99, now=datetime.datetime(2024, 6, 13, 10, 0, 0)
+    )
     only_backup = list_backups(backups_dir)[0]
     assert largest_backup(backups_dir) == only_backup
     assert smallest_backup(backups_dir) == only_backup
@@ -1249,8 +1307,11 @@ def test_largest_und_smallest_gleiche_groesse_deterministische_wahl(tmp_path):
     stamps = ("20240613_100000", "20240613_120000")
     for stamp in stamps:
         write_rotated_backup(
-            db, backups_dir, keep=99,
-            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"))
+            db,
+            backups_dir,
+            keep=99,
+            now=datetime.datetime.strptime(stamp, "%Y%m%d_%H%M%S"),
+        )
     files = list_backups(backups_dir)
     assert files[0].stat().st_size == files[1].stat().st_size
     # largest waehlt den juengeren (lex-groesseren) Filename bei Gleichstand
@@ -1275,8 +1336,8 @@ def test_oldest_und_latest_bei_einzelbackup_identisch(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     write_rotated_backup(
-        db, backups_dir, keep=99,
-        now=datetime.datetime(2024, 6, 13, 10, 0, 0))
+        db, backups_dir, keep=99, now=datetime.datetime(2024, 6, 13, 10, 0, 0)
+    )
     assert oldest_backup(backups_dir) == latest_backup(backups_dir)
     db.close()
 
@@ -1289,8 +1350,9 @@ def test_prune_old_backups_loescht_alte(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 13, 10, 0, 0)
     for i in range(5):
-        write_rotated_backup(db, backups_dir, keep=99,
-                             now=base + datetime.timedelta(minutes=i))
+        write_rotated_backup(
+            db, backups_dir, keep=99, now=base + datetime.timedelta(minutes=i)
+        )
     assert len(list_backups(backups_dir)) == 5
     # Auf 2 reduzieren
     deleted = prune_old_backups(backups_dir, keep=2)
@@ -1356,8 +1418,7 @@ def test_prune_backups_by_age_nichts_zu_tun(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
-    write_rotated_backup(db, backups_dir, keep=99,
-                         now=now - datetime.timedelta(days=5))
+    write_rotated_backup(db, backups_dir, keep=99, now=now - datetime.timedelta(days=5))
     deleted = prune_backups_by_age(backups_dir, max_age_days=30, now=now)
     assert deleted == []
     assert len(list_backups(backups_dir)) == 1
@@ -1383,8 +1444,7 @@ def test_prune_backups_by_age_null_loescht_alles_vor_now(tmp_path):
     backups_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     # Zwei alte Backups; eines exakt zur "jetzt"-Sekunde
-    write_rotated_backup(db, backups_dir, keep=99,
-                         now=now - datetime.timedelta(days=1))
+    write_rotated_backup(db, backups_dir, keep=99, now=now - datetime.timedelta(days=1))
     write_rotated_backup(db, backups_dir, keep=99, now=now)
     deleted = prune_backups_by_age(backups_dir, max_age_days=0, now=now)
     assert len(deleted) == 1
@@ -1406,8 +1466,9 @@ def test_prune_backups_by_age_ignoriert_fremde_dateien(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
-    write_rotated_backup(db, backups_dir, keep=99,
-                         now=now - datetime.timedelta(days=50))
+    write_rotated_backup(
+        db, backups_dir, keep=99, now=now - datetime.timedelta(days=50)
+    )
     fremd = backups_dir / "README.txt"
     fremd.write_text("nicht ein Backup", encoding="utf-8")
     fremdes_archiv = backups_dir / "andere_backup_20100101_000000.json.gz"
@@ -1520,8 +1581,7 @@ def test_backup_directory_stats_ignoriert_fremde_dateien(tmp_path):
     db.close()
     fremd = backups_dir / "README.txt"
     fremd.write_text("nicht ein Backup", encoding="utf-8")
-    (backups_dir / "andere_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 10_000)
+    (backups_dir / "andere_backup_20100101_000000.json.gz").write_bytes(b"x" * 10_000)
 
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 1
@@ -1627,8 +1687,7 @@ def test_backup_directory_stats_average_bytes_ignoriert_fremde_dateien(tmp_path)
     write_rotated_backup(db, backups_dir, keep=99, now=stamp)
     db.close()
     (backups_dir / "README.txt").write_text("nicht ein Backup", encoding="utf-8")
-    (backups_dir / "andere_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 10_000)
+    (backups_dir / "andere_backup_20100101_000000.json.gz").write_bytes(b"x" * 10_000)
 
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 1
@@ -1638,8 +1697,7 @@ def test_backup_directory_stats_average_bytes_ignoriert_fremde_dateien(tmp_path)
     assert info["average_bytes"] < 10_000
 
 
-def _write_sized_backup(backup_dir: Path, stamp: datetime.datetime,
-                        size: int) -> Path:
+def _write_sized_backup(backup_dir: Path, stamp: datetime.datetime, size: int) -> Path:
     """Legt eine Backup-Pseudo-Datei mit exakter Byte-Groesse und Stempel ab.
 
     Fuer die median_bytes-Tests brauchen wir kontrollierte Byte-Groessen,
@@ -1664,10 +1722,8 @@ def test_backup_directory_stats_median_bytes_ungerade_anzahl(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 1000)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 500)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 1000)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 500)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     # Sortiert [100, 500, 1000] -> Median 500 (mittlerer Wert)
@@ -1688,8 +1744,7 @@ def test_backup_directory_stats_median_bytes_gerade_anzahl(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     for i, size in enumerate([100, 200, 300, 400]):
-        _write_sized_backup(backups_dir,
-                            now + datetime.timedelta(minutes=i), size)
+        _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=i), size)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     # Sortiert [100, 200, 300, 400] -> Median (200+300)/2 = 250
@@ -1726,10 +1781,8 @@ def test_backup_directory_stats_median_bytes_ausreisser_robust(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     for i in range(4):
-        _write_sized_backup(backups_dir,
-                            now + datetime.timedelta(minutes=i), 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=4), 10_000)
+        _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=i), 100)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=4), 10_000)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 5
     # Sortiert [100, 100, 100, 100, 10000] -> Median = 100 (mittlerer)
@@ -1753,11 +1806,9 @@ def test_backup_directory_stats_median_bytes_ignoriert_fremde_dateien(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 200)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 200)
     (backups_dir / "README.txt").write_text("nicht ein Backup", encoding="utf-8")
-    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 100_000)
+    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x" * 100_000)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     # Sortiert [100, 200] -> Median 150 (nur die zwei Backup-Schema-Dateien)
@@ -1779,10 +1830,8 @@ def test_backup_directory_stats_max_bytes_liefert_groesstes(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 500)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 12345)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 500)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 12345)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     assert info["max_bytes"] == 12345
@@ -1825,11 +1874,9 @@ def test_backup_directory_stats_max_bytes_ignoriert_fremde_dateien(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 300)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 700)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 700)
     (backups_dir / "README.txt").write_text("nicht ein Backup", encoding="utf-8")
-    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 999_999)
+    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x" * 999_999)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["max_bytes"] == 700
@@ -1849,11 +1896,11 @@ def test_backup_directory_stats_max_bytes_stimmt_mit_largest_backup(tmp_path):
     Kompressions-Vergleich).
     """
     from stonebook.export.json_export import largest_backup
+
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     for i, size in enumerate((250, 1000, 375, 800)):
-        _write_sized_backup(backups_dir,
-                            now + datetime.timedelta(minutes=i), size)
+        _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=i), size)
     info = backup_directory_stats(backups_dir)
     largest = largest_backup(backups_dir)
     assert largest is not None
@@ -1875,10 +1922,8 @@ def test_backup_directory_stats_min_bytes_liefert_kleinstes(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 500)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 12345)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 500)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 12345)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     assert info["min_bytes"] == 100
@@ -1922,8 +1967,7 @@ def test_backup_directory_stats_min_bytes_ignoriert_fremde_dateien(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 300)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 700)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 700)
     (backups_dir / "README.txt").write_text("nicht ein Backup", encoding="utf-8")
     (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x")
     info = backup_directory_stats(backups_dir)
@@ -1945,11 +1989,11 @@ def test_backup_directory_stats_min_bytes_stimmt_mit_smallest_backup(tmp_path):
     Datei-Operationen (:func:`inspect_backup`, Kompressions-Vergleich).
     """
     from stonebook.export.json_export import smallest_backup
+
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     for i, size in enumerate((250, 1000, 375, 800)):
-        _write_sized_backup(backups_dir,
-                            now + datetime.timedelta(minutes=i), size)
+        _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=i), size)
     info = backup_directory_stats(backups_dir)
     smallest = smallest_backup(backups_dir)
     assert smallest is not None
@@ -1970,10 +2014,8 @@ def test_backup_directory_stats_range_bytes_liefert_spanweite(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 500)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 12345)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 500)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 12345)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     assert info["range_bytes"] == 12345 - 100
@@ -2015,11 +2057,9 @@ def test_backup_directory_stats_range_bytes_ignoriert_fremde_dateien(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 300)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 700)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 700)
     (backups_dir / "README.txt").write_bytes(b"x")
-    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 999_999)
+    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x" * 999_999)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["range_bytes"] == 700 - 300
@@ -2045,10 +2085,8 @@ def test_backup_directory_stats_stddev_bytes_liefert_streuung(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 100)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 500)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 900)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 500)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 900)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     expected = round(((160000 + 0 + 160000) / 3) ** 0.5)
@@ -2090,10 +2128,8 @@ def test_backup_directory_stats_stddev_bytes_gleiche_groesse(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 4242)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 4242)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 4242)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 4242)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 4242)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     assert info["stddev_bytes"] == 0
@@ -2114,11 +2150,9 @@ def test_backup_directory_stats_stddev_bytes_ignoriert_fremde_dateien(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 300)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 700)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 700)
     (backups_dir / "README.txt").write_bytes(b"x")
-    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 999_999)
+    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x" * 999_999)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     # sigma der Backup-Menge (mean=500, |v-mean|=200 fuer beide)
@@ -2130,7 +2164,8 @@ def test_backup_directory_stats_stddev_bytes_ignoriert_fremde_dateien(tmp_path):
 
 
 def test_backup_directory_stats_variationskoeffizient_liefert_relative_streuung(
-        tmp_path):
+    tmp_path,
+):
     """CV = stddev_bytes / average_bytes * 100 als dimensionslose Streuung.
 
     Spiegelt das koordinaten_radius_variationskoeffizient_prozent /
@@ -2146,14 +2181,12 @@ def test_backup_directory_stats_variationskoeffizient_liefert_relative_streuung(
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 400)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 500)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 600)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 500)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 600)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     mean = (400 + 500 + 600) / 3
-    sigma = ((100 ** 2 + 0 + 100 ** 2) / 3) ** 0.5
+    sigma = ((100**2 + 0 + 100**2) / 3) ** 0.5
     expected = round(sigma / mean * 100.0, 2)
     assert info["variationskoeffizient_bytes_prozent"] == expected
     # CV ist nicht-negativ (spiegelt sigma / mean-Konvention bei nicht-negativen
@@ -2187,10 +2220,8 @@ def test_backup_directory_stats_variationskoeffizient_gleiche_groesse(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 4242)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 4242)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=2), 4242)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 4242)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=2), 4242)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 3
     assert info["stddev_bytes"] == 0
@@ -2198,7 +2229,8 @@ def test_backup_directory_stats_variationskoeffizient_gleiche_groesse(tmp_path):
 
 
 def test_backup_directory_stats_variationskoeffizient_ignoriert_fremde_dateien(
-        tmp_path):
+    tmp_path,
+):
     """CV basiert nur auf Backup-Schema-Dateien.
 
     Ein grosses Fremd-Archiv im Ordner darf CV nicht verzerren; sowohl
@@ -2210,11 +2242,9 @@ def test_backup_directory_stats_variationskoeffizient_ignoriert_fremde_dateien(
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     backups_dir = tmp_path / "b"
     _write_sized_backup(backups_dir, now, 300)
-    _write_sized_backup(backups_dir,
-                        now + datetime.timedelta(minutes=1), 700)
+    _write_sized_backup(backups_dir, now + datetime.timedelta(minutes=1), 700)
     (backups_dir / "README.txt").write_bytes(b"x")
-    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 999_999)
+    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x" * 999_999)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     # sigma=200, mean=500 -> CV = 200/500*100 = 40.0
@@ -2260,8 +2290,7 @@ def test_backup_directory_stats_days_span_einzelnes_backup(tmp_path):
     Range, sigma) auf die Zeit-Achse.
     """
     backups_dir = tmp_path / "b"
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 14, 30, 45),
-                        500)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 14, 30, 45), 500)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 1
     assert info["days_span"] == 0.0
@@ -2278,10 +2307,8 @@ def test_backup_directory_stats_days_span_sub_tag_aufloesung(tmp_path):
     obwohl sie mehrere Snapshots umfasst.
     """
     backups_dir = tmp_path / "b"
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 6, 0, 0),
-                        100)
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 18, 0, 0),
-                        100)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 6, 0, 0), 100)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 18, 0, 0), 100)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["days_span"] == 0.5
@@ -2298,13 +2325,10 @@ def test_backup_directory_stats_days_span_ignoriert_fremde_dateien(tmp_path):
     gefilterte Datei-Menge).
     """
     backups_dir = tmp_path / "b"
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 1, 10, 0, 0),
-                        100)
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 15, 10, 0, 0),
-                        100)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 1, 10, 0, 0), 100)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 15, 10, 0, 0), 100)
     # Fremd-Archiv mit anderem Praefix wird von _BACKUP_RE nicht gematcht.
-    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(
-        b"x" * 999)
+    (backups_dir / "anderes_backup_20100101_000000.json.gz").write_bytes(b"x" * 999)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     # 2024-06-01 -> 2024-06-15 = 14 Tage; das Fremd-Archiv 2010 darf nicht
@@ -2326,8 +2350,9 @@ def test_backup_directory_stats_average_gap_days_taeglich(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     # 4 Backups an 4 Tagen -> Zaun-Post-Regel: days_span = 3, Intervalle = 3
@@ -2335,8 +2360,7 @@ def test_backup_directory_stats_average_gap_days_taeglich(tmp_path):
     assert info["average_gap_days"] == 1.0
 
 
-def test_backup_directory_stats_average_gap_days_einzelnes_backup_ist_none(
-        tmp_path):
+def test_backup_directory_stats_average_gap_days_einzelnes_backup_ist_none(tmp_path):
     """Bei count == 1 kollabiert average_gap_days auf None (keine Intervalle).
 
     Grenzfall-Konvention analog stddev_bytes bei Einzel-Stichproben: mit
@@ -2347,8 +2371,7 @@ def test_backup_directory_stats_average_gap_days_einzelnes_backup_ist_none(
     Cron-Alarm ausloesen koennte).
     """
     backups_dir = tmp_path / "b"
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 12, 0, 0),
-                        500)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 12, 0, 0), 500)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 1
     assert info["days_span"] == 0.0
@@ -2368,8 +2391,9 @@ def test_backup_directory_stats_average_gap_days_stundenweise(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for hour_offset in (0, 6, 12, 18, 24):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(hours=hour_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(hours=hour_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 5
     assert info["days_span"] == 1.0
@@ -2387,8 +2411,9 @@ def test_backup_directory_stats_median_gap_days_uniforme_kadenz(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     assert info["median_gap_days"] == 1.0
@@ -2410,8 +2435,9 @@ def test_backup_directory_stats_median_gap_days_ausreisser_robust(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in (0, 1, 2, 3, 43):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 5
     assert info["median_gap_days"] == 1.0
@@ -2434,8 +2460,9 @@ def test_backup_directory_stats_median_gap_days_gerade_anzahl_intervalle(tmp_pat
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     # Kumulierte Positionen: 0, 1, 3, 6, 10 -> Diffs [1, 2, 3, 4]
     for day_offset in (0, 1, 3, 6, 10):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 5
     assert info["median_gap_days"] == 2.5
@@ -2450,8 +2477,7 @@ def test_backup_directory_stats_median_gap_days_einzelnes_backup_ist_none(tmp_pa
     ausgeliefert statt einer irrefuehrenden 0.0.
     """
     backups_dir = tmp_path / "b"
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 12, 0, 0),
-                        500)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 12, 0, 0), 500)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 1
     assert info["median_gap_days"] is None
@@ -2473,8 +2499,9 @@ def test_backup_directory_stats_max_gap_days_ferienluecke(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in (0, 1, 2, 3, 43):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 5
     assert info["max_gap_days"] == 40.0
@@ -2497,8 +2524,9 @@ def test_backup_directory_stats_max_gap_days_uniforme_kadenz(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     assert info["max_gap_days"] == 1.0
@@ -2518,8 +2546,7 @@ def test_backup_directory_stats_max_gap_days_zwei_backups(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     _write_sized_backup(backups_dir, base, 100)
-    _write_sized_backup(backups_dir,
-                        base + datetime.timedelta(hours=84), 100)
+    _write_sized_backup(backups_dir, base + datetime.timedelta(hours=84), 100)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["max_gap_days"] == 3.5
@@ -2536,8 +2563,7 @@ def test_backup_directory_stats_max_gap_days_einzelnes_backup_ist_none(tmp_path)
     und wird als None ausgeliefert statt einer irrefuehrenden 0.0.
     """
     backups_dir = tmp_path / "b"
-    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 12, 0, 0),
-                        500)
+    _write_sized_backup(backups_dir, datetime.datetime(2024, 6, 13, 12, 0, 0), 500)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 1
     assert info["max_gap_days"] is None
@@ -2581,8 +2607,9 @@ def test_backup_directory_stats_min_gap_days_uniforme_kadenz(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     assert info["min_gap_days"] == 1.0
@@ -2600,8 +2627,7 @@ def test_backup_directory_stats_min_gap_days_zwei_backups(tmp_path):
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     _write_sized_backup(backups_dir, base, 100)
-    _write_sized_backup(backups_dir,
-                        base + datetime.timedelta(hours=84), 100)
+    _write_sized_backup(backups_dir, base + datetime.timedelta(hours=84), 100)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["min_gap_days"] == 3.5
@@ -2637,7 +2663,9 @@ def test_backup_directory_stats_range_gap_days_ferienluecke_und_doppel_cron(tmp_
     assert info["range_gap_days"] > 0
 
 
-def test_backup_directory_stats_range_gap_days_uniforme_kadenz_kollabiert_auf_null(tmp_path):
+def test_backup_directory_stats_range_gap_days_uniforme_kadenz_kollabiert_auf_null(
+    tmp_path,
+):
     """Uniforme Kadenz: range_gap_days == 0 (min == max, keine Streuung).
 
     Vier Backups an aufeinanderfolgenden Tagen ergeben drei
@@ -2648,15 +2676,18 @@ def test_backup_directory_stats_range_gap_days_uniforme_kadenz_kollabiert_auf_nu
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     assert info["range_gap_days"] == 0.0
     assert info["range_gap_days"] == info["max_gap_days"] - info["min_gap_days"]
 
 
-def test_backup_directory_stats_range_gap_days_zwei_backups_kollabiert_auf_null(tmp_path):
+def test_backup_directory_stats_range_gap_days_zwei_backups_kollabiert_auf_null(
+    tmp_path,
+):
     """Bei count == 2 kollabiert range_gap_days auf 0 (nur ein Intervall).
 
     Ein einziges Intervall im gaps_days-Sample: Min == Max, daher
@@ -2666,8 +2697,7 @@ def test_backup_directory_stats_range_gap_days_zwei_backups_kollabiert_auf_null(
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     _write_sized_backup(backups_dir, base, 100)
-    _write_sized_backup(backups_dir,
-                        base + datetime.timedelta(hours=84), 100)
+    _write_sized_backup(backups_dir, base + datetime.timedelta(hours=84), 100)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["range_gap_days"] == 0.0
@@ -2718,7 +2748,9 @@ def test_backup_directory_stats_stddev_gap_days_ausreisser_erhoeht_streuung(tmp_
     assert 0 <= info["stddev_gap_days"] <= info["range_gap_days"]
 
 
-def test_backup_directory_stats_stddev_gap_days_uniforme_kadenz_kollabiert_auf_null(tmp_path):
+def test_backup_directory_stats_stddev_gap_days_uniforme_kadenz_kollabiert_auf_null(
+    tmp_path,
+):
     """Uniforme Kadenz: stddev_gap_days == 0 (keine Streuung um Mittelwert).
 
     Vier Backups an aufeinanderfolgenden Tagen ergeben drei identische
@@ -2729,15 +2761,18 @@ def test_backup_directory_stats_stddev_gap_days_uniforme_kadenz_kollabiert_auf_n
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     assert info["stddev_gap_days"] == 0.0
     assert info["range_gap_days"] == 0.0
 
 
-def test_backup_directory_stats_stddev_gap_days_zwei_backups_kollabiert_auf_null(tmp_path):
+def test_backup_directory_stats_stddev_gap_days_zwei_backups_kollabiert_auf_null(
+    tmp_path,
+):
     """Bei count == 2 kollabiert stddev_gap_days auf 0 (Einzel-Stichprobe).
 
     Ein einziges Intervall im gaps_days-Sample: der einzige Wert ist
@@ -2747,8 +2782,7 @@ def test_backup_directory_stats_stddev_gap_days_zwei_backups_kollabiert_auf_null
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     _write_sized_backup(backups_dir, base, 100)
-    _write_sized_backup(backups_dir,
-                        base + datetime.timedelta(hours=84), 100)
+    _write_sized_backup(backups_dir, base + datetime.timedelta(hours=84), 100)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["stddev_gap_days"] == 0.0
@@ -2800,7 +2834,9 @@ def test_backup_directory_stats_variationskoeffizient_gap_prozent_ausreisser(tmp
     assert cv == expected
 
 
-def test_backup_directory_stats_variationskoeffizient_gap_prozent_uniform_ist_null(tmp_path):
+def test_backup_directory_stats_variationskoeffizient_gap_prozent_uniform_ist_null(
+    tmp_path,
+):
     """Uniforme Kadenz: variationskoeffizient_gap_prozent == 0.0.
 
     Vier Backups an aufeinanderfolgenden Tagen: sigma == 0, also faellt der
@@ -2811,14 +2847,17 @@ def test_backup_directory_stats_variationskoeffizient_gap_prozent_uniform_ist_nu
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     for day_offset in range(4):
-        _write_sized_backup(backups_dir,
-                            base + datetime.timedelta(days=day_offset), 100)
+        _write_sized_backup(
+            backups_dir, base + datetime.timedelta(days=day_offset), 100
+        )
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 4
     assert info["variationskoeffizient_gap_prozent"] == 0.0
 
 
-def test_backup_directory_stats_variationskoeffizient_gap_prozent_zwei_backups_ist_null(tmp_path):
+def test_backup_directory_stats_variationskoeffizient_gap_prozent_zwei_backups_ist_null(
+    tmp_path,
+):
     """Bei count == 2 kollabiert variationskoeffizient_gap_prozent auf 0.0.
 
     Ein einziges Intervall im gaps_days-Sample: sigma == 0 (Einzel-
@@ -2828,14 +2867,15 @@ def test_backup_directory_stats_variationskoeffizient_gap_prozent_zwei_backups_i
     backups_dir = tmp_path / "b"
     base = datetime.datetime(2024, 6, 1, 0, 0, 0)
     _write_sized_backup(backups_dir, base, 100)
-    _write_sized_backup(backups_dir,
-                        base + datetime.timedelta(hours=84), 100)
+    _write_sized_backup(backups_dir, base + datetime.timedelta(hours=84), 100)
     info = backup_directory_stats(backups_dir)
     assert info["count"] == 2
     assert info["variationskoeffizient_gap_prozent"] == 0.0
 
 
-def test_backup_directory_stats_variationskoeffizient_gap_prozent_einzelnes_backup_ist_none(tmp_path):
+def test_backup_directory_stats_variationskoeffizient_gap_prozent_einzelnes_backup_ist_none(
+    tmp_path,
+):
     """Bei count < 2 liefert variationskoeffizient_gap_prozent None.
 
     Spiegelt die Grenzfall-Konvention der uebrigen Gap-Achsen: ohne
@@ -2850,7 +2890,9 @@ def test_backup_directory_stats_variationskoeffizient_gap_prozent_einzelnes_back
     assert info["variationskoeffizient_gap_prozent"] is None
 
 
-def test_backup_directory_stats_variationskoeffizient_gap_prozent_alle_gleicher_stempel_ist_none(tmp_path, monkeypatch):
+def test_backup_directory_stats_variationskoeffizient_gap_prozent_alle_gleicher_stempel_ist_none(
+    tmp_path, monkeypatch
+):
     """Kollaps mean_gap == 0 (Batch-Import im selben Sekunden-Stempel): CV ist None.
 
     Wenn alle Backups im selben Sekunden-Stempel landen (Batch-Import
@@ -2866,6 +2908,7 @@ def test_backup_directory_stats_variationskoeffizient_gap_prozent_alle_gleicher_
     faltet.
     """
     from stonebook.export import json_export as je
+
     backups_dir = tmp_path / "b"
     backups_dir.mkdir()
     stamps = ["20240601_120000", "20240601_120001", "20240601_120002"]
@@ -2911,8 +2954,7 @@ def test_prune_backups_gfs_taegliches_bucket(tmp_path):
         day = now - datetime.timedelta(days=days_back)
         _pseudo_backup(backup_dir, day.replace(hour=3, minute=0, second=0))
         _pseudo_backup(backup_dir, day.replace(hour=15, minute=0, second=0))
-    deleted = prune_backups_gfs(
-        backup_dir, daily=3, weekly=0, monthly=0, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=3, weekly=0, monthly=0, now=now)
     remaining = {p.name for p in list_backups(backup_dir)}
     # Von Tag 0 (now), Tag -1, Tag -2: je das 15:00-Backup bleibt.
     for days_back in range(3):
@@ -2940,8 +2982,7 @@ def test_prune_backups_gfs_woechentliches_bucket(tmp_path):
     for weeks_back in range(5):
         stamp = now - datetime.timedelta(weeks=weeks_back, days=1)
         _pseudo_backup(backup_dir, stamp)
-    deleted = prune_backups_gfs(
-        backup_dir, daily=0, weekly=2, monthly=0, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=0, weekly=2, monthly=0, now=now)
     remaining = list_backups(backup_dir)
     # 2 Wochen behalten (aktuelle + eine zurueck)
     assert len(remaining) == 2
@@ -2963,11 +3004,12 @@ def test_prune_backups_gfs_monatliches_bucket(tmp_path):
             month += 12
             year -= 1
         for hour in (2, 22):
-            all_paths.append(_pseudo_backup(
-                backup_dir,
-                datetime.datetime(year, month, 5, hour, 0, 0)))
-    deleted = prune_backups_gfs(
-        backup_dir, daily=0, weekly=0, monthly=3, now=now)
+            all_paths.append(
+                _pseudo_backup(
+                    backup_dir, datetime.datetime(year, month, 5, hour, 0, 0)
+                )
+            )
+    deleted = prune_backups_gfs(backup_dir, daily=0, weekly=0, monthly=3, now=now)
     remaining = list_backups(backup_dir)
     # 3 Monate x 1 Backup = 3 uebrig
     assert len(remaining) == 3
@@ -2997,8 +3039,7 @@ def test_prune_backups_gfs_kombiniert_alle_drei_ebenen(tmp_path):
     for days_back in range(365):
         stamp = now - datetime.timedelta(days=days_back)
         _pseudo_backup(backup_dir, stamp)
-    deleted = prune_backups_gfs(
-        backup_dir, daily=7, weekly=4, monthly=12, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=7, weekly=4, monthly=12, now=now)
     remaining = list_backups(backup_dir)
     # Absolute Obergrenze: 7 + 4 + 12 = 23; wegen Ueberlapps deutlich weniger
     assert len(remaining) <= 23
@@ -3049,8 +3090,7 @@ def test_prune_backups_gfs_alle_null_loescht_alles_vor_now(tmp_path):
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     _pseudo_backup(backup_dir, now - datetime.timedelta(days=1))
     _pseudo_backup(backup_dir, now)  # == now
-    deleted = prune_backups_gfs(
-        backup_dir, daily=0, weekly=0, monthly=0, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=0, weekly=0, monthly=0, now=now)
     assert len(deleted) == 1
     remaining = list_backups(backup_dir)
     assert len(remaining) == 1
@@ -3067,11 +3107,9 @@ def test_prune_backups_gfs_zukunfts_stempel_bleiben(tmp_path):
     """
     backup_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
-    future = _pseudo_backup(
-        backup_dir, now + datetime.timedelta(hours=1))
+    future = _pseudo_backup(backup_dir, now + datetime.timedelta(hours=1))
     _pseudo_backup(backup_dir, now - datetime.timedelta(days=365))
-    deleted = prune_backups_gfs(
-        backup_dir, daily=1, weekly=0, monthly=0, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=1, weekly=0, monthly=0, now=now)
     remaining_names = {p.name for p in list_backups(backup_dir)}
     assert future.name in remaining_names
     assert len(deleted) == 1
@@ -3090,8 +3128,7 @@ def test_prune_backups_gfs_ignoriert_fremde_dateien(tmp_path):
     fremd.write_text("nicht angetastet", encoding="utf-8")
     fremdes_archiv = backup_dir / "andere_backup_20100101_000000.json.gz"
     fremdes_archiv.write_bytes(b"")
-    deleted = prune_backups_gfs(
-        backup_dir, daily=1, weekly=0, monthly=0, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=1, weekly=0, monthly=0, now=now)
     assert len(deleted) == 1
     assert fremd.exists()
     assert fremdes_archiv.exists()
@@ -3111,8 +3148,7 @@ def test_prune_backups_gfs_isoweek_grenze_ueber_jahreswechsel(tmp_path):
     now = datetime.datetime(2025, 1, 5, 10, 0, 0)  # Sonntag, ISO 1/2025
     survivor = _pseudo_backup(backup_dir, datetime.datetime(2024, 12, 31, 9, 0, 0))
     outsider = _pseudo_backup(backup_dir, datetime.datetime(2024, 12, 22, 9, 0, 0))
-    deleted = prune_backups_gfs(
-        backup_dir, daily=0, weekly=1, monthly=0, now=now)
+    deleted = prune_backups_gfs(backup_dir, daily=0, weekly=1, monthly=0, now=now)
     remaining = {p.name for p in list_backups(backup_dir)}
     assert survivor.name in remaining
     assert outsider.name not in remaining
@@ -3152,8 +3188,7 @@ def test_find_stale_backups_leere_liste_wenn_alle_frisch(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
-    write_rotated_backup(db, backups_dir, keep=99,
-                         now=now - datetime.timedelta(days=5))
+    write_rotated_backup(db, backups_dir, keep=99, now=now - datetime.timedelta(days=5))
     assert find_stale_backups(backups_dir, max_age_days=30, now=now) == []
     db.close()
 
@@ -3180,8 +3215,9 @@ def test_find_stale_backups_ignoriert_fremde_dateien(tmp_path):
     db.commit()
     backups_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
-    write_rotated_backup(db, backups_dir, keep=99,
-                         now=now - datetime.timedelta(days=50))
+    write_rotated_backup(
+        db, backups_dir, keep=99, now=now - datetime.timedelta(days=50)
+    )
     fremd = backups_dir / "README.txt"
     fremd.write_text("nicht ein Backup", encoding="utf-8")
     fremdes_archiv = backups_dir / "andere_backup_20100101_000000.json.gz"
@@ -3317,16 +3353,17 @@ def test_find_prunable_gfs_backups_listet_alte_ohne_zu_loeschen(tmp_path):
     assert len(list_backups(backup_dir)) == 4
 
     kandidaten = find_prunable_gfs_backups(
-        backup_dir, daily=3, weekly=0, monthly=0, now=now)
+        backup_dir, daily=3, weekly=0, monthly=0, now=now
+    )
 
     # daily=3 haelt nur die letzten 3 Kalendertage - Tag -1 (12.06.) liegt
     # im Fenster und bleibt; Tag -5, -20, -40 fallen als Prune-Kandidaten
     # heraus (drei Datei-Kandidaten in aeltest-zuerst-Reihenfolge).
     kandidaten_namen = {p.name for p in kandidaten}
     assert len(kandidaten) == 3
-    assert any("20240504" in n for n in kandidaten_namen)   # Tag -40
-    assert any("20240524" in n for n in kandidaten_namen)   # Tag -20
-    assert any("20240608" in n for n in kandidaten_namen)   # Tag -5
+    assert any("20240504" in n for n in kandidaten_namen)  # Tag -40
+    assert any("20240524" in n for n in kandidaten_namen)  # Tag -20
+    assert any("20240608" in n for n in kandidaten_namen)  # Tag -5
     # Nichts geloescht.
     assert len(list_backups(backup_dir)) == 4
 
@@ -3341,8 +3378,10 @@ def test_find_prunable_gfs_backups_leere_liste_wenn_alles_im_bucket(tmp_path):
     backup_dir = tmp_path / "b"
     now = datetime.datetime(2024, 6, 13, 10, 0, 0)
     _pseudo_backup(backup_dir, now - datetime.timedelta(days=1))
-    assert find_prunable_gfs_backups(
-        backup_dir, daily=0, weekly=0, monthly=12, now=now) == []
+    assert (
+        find_prunable_gfs_backups(backup_dir, daily=0, weekly=0, monthly=12, now=now)
+        == []
+    )
 
 
 def test_find_prunable_gfs_backups_negative_werte_raises(tmp_path):
@@ -3357,9 +3396,12 @@ def test_find_prunable_gfs_backups_negative_werte_raises(tmp_path):
 
 def test_find_prunable_gfs_backups_fehlender_ordner(tmp_path):
     """Fehlender Backup-Ordner liefert [] (spiegelt list_backups)."""
-    assert find_prunable_gfs_backups(
-        tmp_path / "gibt-es-nicht",
-        daily=7, weekly=4, monthly=12) == []
+    assert (
+        find_prunable_gfs_backups(
+            tmp_path / "gibt-es-nicht", daily=7, weekly=4, monthly=12
+        )
+        == []
+    )
 
 
 def test_find_prunable_gfs_backups_ignoriert_fremde_dateien(tmp_path):
@@ -3378,7 +3420,8 @@ def test_find_prunable_gfs_backups_ignoriert_fremde_dateien(tmp_path):
     fremdes_archiv.write_bytes(b"")
 
     kandidaten = find_prunable_gfs_backups(
-        backup_dir, daily=1, weekly=0, monthly=0, now=now)
+        backup_dir, daily=1, weekly=0, monthly=0, now=now
+    )
 
     assert len(kandidaten) == 1
     assert kandidaten[0].name.startswith("stonebook_backup_")
@@ -3396,7 +3439,8 @@ def test_find_prunable_gfs_backups_zukunfts_stempel_werden_nicht_gelistet(tmp_pa
     _pseudo_backup(backup_dir, now + datetime.timedelta(hours=1))
     _pseudo_backup(backup_dir, now - datetime.timedelta(days=365))
     kandidaten = find_prunable_gfs_backups(
-        backup_dir, daily=1, weekly=0, monthly=0, now=now)
+        backup_dir, daily=1, weekly=0, monthly=0, now=now
+    )
     assert len(kandidaten) == 1
     assert "20230614" in kandidaten[0].name
 
@@ -3415,7 +3459,8 @@ def test_find_prunable_gfs_backups_reihenfolge_ist_aeltest_zuerst(tmp_path):
         _pseudo_backup(backup_dir, now - datetime.timedelta(days=days_back))
 
     kandidaten = find_prunable_gfs_backups(
-        backup_dir, daily=1, weekly=0, monthly=0, now=now)
+        backup_dir, daily=1, weekly=0, monthly=0, now=now
+    )
 
     # daily=1 -> nur Tag 0 (heute) waere im Fenster; alle 4 fallen raus.
     # Erwartete Reihenfolge: aeltester zuerst.
@@ -3439,14 +3484,16 @@ def test_find_prunable_gfs_backups_matches_prune_kandidaten(tmp_path):
         _pseudo_backup(backup_dir, now - datetime.timedelta(days=days_back))
 
     kandidaten_vorher = find_prunable_gfs_backups(
-        backup_dir, daily=3, weekly=2, monthly=1, now=now)
-    deleted = prune_backups_gfs(
-        backup_dir, daily=3, weekly=2, monthly=1, now=now)
+        backup_dir, daily=3, weekly=2, monthly=1, now=now
+    )
+    deleted = prune_backups_gfs(backup_dir, daily=3, weekly=2, monthly=1, now=now)
 
     assert {p.name for p in kandidaten_vorher} == {p.name for p in deleted}
     # Nach dem Prune ist die Preview-Liste leer.
-    assert find_prunable_gfs_backups(
-        backup_dir, daily=3, weekly=2, monthly=1, now=now) == []
+    assert (
+        find_prunable_gfs_backups(backup_dir, daily=3, weekly=2, monthly=1, now=now)
+        == []
+    )
 
 
 def test_find_excess_backups_matches_prune_kandidaten(tmp_path):

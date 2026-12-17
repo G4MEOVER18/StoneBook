@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from stonebook.fields import is_empty
 from stonebook.migration import csv_loaders
 from stonebook.migration.id_utils import (
@@ -19,7 +18,7 @@ def test_is_empty():
     assert is_empty("")
     assert is_empty("   ")
     assert not is_empty("x")
-    assert not is_empty(0)        # 0 ist ein gültiger Wert
+    assert not is_empty(0)  # 0 ist ein gültiger Wert
     assert not is_empty(0.0)
     assert not is_empty(False)
 
@@ -59,8 +58,8 @@ def test_normalize_id_kompaktform_und_alternative_praefixe():
     assert normalize_id("OBJ X43") is None
     assert normalize_id("OBJ-43X") is None
     assert normalize_id("Objekt001") is None  # DE-Langform braucht Whitespace
-    assert normalize_id("Object43") is None   # EN-Langform braucht Whitespace
-    assert normalize_id("OBJEKT43") is None   # 'EKT' zwischen Buchstaben und Zahl
+    assert normalize_id("Object43") is None  # EN-Langform braucht Whitespace
+    assert normalize_id("OBJEKT43") is None  # 'EKT' zwischen Buchstaben und Zahl
 
 
 def test_normalize_id_punkt_und_whitespace_separator():
@@ -175,12 +174,12 @@ def test_normalize_id_inventar_nummer_praefix():
     assert normalize_id("INV-NR. 001") == "OBJ_0001"
     assert normalize_id("inventarnummer 7") == "OBJ_0007"
     # Ungueltig: ohne Nummer-Marker, mit Suffix-Ballast, oder falsches Wort
-    assert normalize_id("Inv 43") is None            # ohne Nr/Nummer nicht eindeutig
-    assert normalize_id("Inventar 43") is None       # ohne Nummer-Marker
-    assert normalize_id("Inv.-Nr. 43X") is None      # Suffix-Ballast
-    assert normalize_id("Invasion 43") is None       # anderes Wort mit Inv-Praefix
+    assert normalize_id("Inv 43") is None  # ohne Nr/Nummer nicht eindeutig
+    assert normalize_id("Inventar 43") is None  # ohne Nummer-Marker
+    assert normalize_id("Inv.-Nr. 43X") is None  # Suffix-Ballast
+    assert normalize_id("Invasion 43") is None  # anderes Wort mit Inv-Praefix
     assert normalize_id("Invalid 43") is None
-    assert normalize_id("Inv-Nr 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Inv-Nr 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -220,14 +219,14 @@ def test_normalize_id_katalog_nummer_praefix():
     assert normalize_id("KAT-NR. 001") == "OBJ_0001"
     assert normalize_id("katalognummer 7") == "OBJ_0007"
     # Ungueltig: ohne Nummer-Marker, mit Suffix-Ballast, oder falsches Wort
-    assert normalize_id("Kat 43") is None            # ohne Nr/Nummer nicht eindeutig
-    assert normalize_id("Katalog 43") is None        # ohne Nummer-Marker
-    assert normalize_id("Kat.-Nr. 43X") is None      # Suffix-Ballast
-    assert normalize_id("Kategorie 43") is None      # anderes Wort mit Kat-Praefix
+    assert normalize_id("Kat 43") is None  # ohne Nr/Nummer nicht eindeutig
+    assert normalize_id("Katalog 43") is None  # ohne Nummer-Marker
+    assert normalize_id("Kat.-Nr. 43X") is None  # Suffix-Ballast
+    assert normalize_id("Kategorie 43") is None  # anderes Wort mit Kat-Praefix
     assert normalize_id("Kathedrale 43") is None
     assert normalize_id("Katalyse 43") is None
     assert normalize_id("Katze 43") is None
-    assert normalize_id("Kat-Nr 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Kat-Nr 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. Inventarnummer-Praefix) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -275,16 +274,16 @@ def test_normalize_id_fund_nummer_praefix():
     assert normalize_id("fundnummer 7") == "OBJ_0007"
     assert normalize_id("FUNDNUMMER 43") == "OBJ_0043"
     # Ungueltig: ohne Nummer-Marker, mit Suffix-Ballast, oder Fund-Kompositum
-    assert normalize_id("Fund 43") is None            # ohne Nr/Nummer nicht eindeutig
-    assert normalize_id("Fund-Nr. 43X") is None       # Suffix-Ballast
-    assert normalize_id("Fundort 43") is None         # Fund-Kompositum ohne Nr-Marker
+    assert normalize_id("Fund 43") is None  # ohne Nr/Nummer nicht eindeutig
+    assert normalize_id("Fund-Nr. 43X") is None  # Suffix-Ballast
+    assert normalize_id("Fundort 43") is None  # Fund-Kompositum ohne Nr-Marker
     assert normalize_id("Fundstelle 43") is None
     assert normalize_id("Fundgebiet 43") is None
     assert normalize_id("Fundstaette 43") is None
     assert normalize_id("Fundament 43") is None
     assert normalize_id("Fundamental 43") is None
     assert normalize_id("Fundus 43") is None
-    assert normalize_id("Fund-Nr 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Fund-Nr 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. Inv/Kat-Nr-Praefix) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -515,17 +514,17 @@ def test_normalize_id_englische_katalog_nummer_praefix():
     assert normalize_id("CATALOGUE NO. 43") == "OBJ_0043"
     # Ungueltig: ohne No/Number-Marker, Suffix-Ballast, oder Cat-startende
     # EN-Woerter ohne semantische Naehe (Category, Cathedral, Catholic, Catch, Cattle)
-    assert normalize_id("Cat 43") is None            # ohne No/Number nicht eindeutig
+    assert normalize_id("Cat 43") is None  # ohne No/Number nicht eindeutig
     assert normalize_id("Catalog 43") is None
     assert normalize_id("Catalogue 43") is None
-    assert normalize_id("Cat. No. 43X") is None      # Suffix-Ballast
+    assert normalize_id("Cat. No. 43X") is None  # Suffix-Ballast
     assert normalize_id("Category 43") is None
     assert normalize_id("Cathedral 43") is None
     assert normalize_id("Catholic 43") is None
     assert normalize_id("Catch 43") is None
     assert normalize_id("Cattle 43") is None
     assert normalize_id("Catnap 43") is None
-    assert normalize_id("Cat No 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Cat No 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. DE-Kat-Nr) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -577,18 +576,18 @@ def test_normalize_id_englische_accession_nummer_praefix():
     # EN-Woerter ohne semantische Naehe (Access, Accept, Account, Accord,
     # Accurate, Accompany) - Disambiguierungs-Schutz durch obligatorischen
     # No/Number-Marker.
-    assert normalize_id("Acc 43") is None            # ohne No/Number nicht eindeutig
+    assert normalize_id("Acc 43") is None  # ohne No/Number nicht eindeutig
     assert normalize_id("Accession 43") is None
-    assert normalize_id("Acc. No. 43X") is None      # Suffix-Ballast
+    assert normalize_id("Acc. No. 43X") is None  # Suffix-Ballast
     assert normalize_id("Access 43") is None
-    assert normalize_id("Access No. 43") is None     # Access != Accession
+    assert normalize_id("Access No. 43") is None  # Access != Accession
     assert normalize_id("Account 43") is None
-    assert normalize_id("Account No. 43") is None    # Account != Accession
+    assert normalize_id("Account No. 43") is None  # Account != Accession
     assert normalize_id("Accept 43") is None
     assert normalize_id("Accord 43") is None
     assert normalize_id("Accurate 43") is None
     assert normalize_id("Accompany 43") is None
-    assert normalize_id("Acc No 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Acc No 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. DE-/EN-Kat-Nr) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -640,20 +639,20 @@ def test_normalize_id_englische_registration_nummer_praefix():
     # EN-Woerter ohne semantische Naehe (Region, Regular, Regard, Register,
     # Regret, Regime, Regel-DE) - Disambiguierungs-Schutz durch obligatorischen
     # No/Number-Marker.
-    assert normalize_id("Reg 43") is None            # ohne No/Number nicht eindeutig
+    assert normalize_id("Reg 43") is None  # ohne No/Number nicht eindeutig
     assert normalize_id("Registration 43") is None
-    assert normalize_id("Reg. No. 43X") is None      # Suffix-Ballast
+    assert normalize_id("Reg. No. 43X") is None  # Suffix-Ballast
     assert normalize_id("Region 43") is None
-    assert normalize_id("Region No. 43") is None     # Region != Registration
+    assert normalize_id("Region No. 43") is None  # Region != Registration
     assert normalize_id("Regular 43") is None
-    assert normalize_id("Regular No. 43") is None    # Regular != Registration
+    assert normalize_id("Regular No. 43") is None  # Regular != Registration
     assert normalize_id("Regard 43") is None
     assert normalize_id("Register 43") is None
-    assert normalize_id("Register No. 43") is None   # Register != Registration
+    assert normalize_id("Register No. 43") is None  # Register != Registration
     assert normalize_id("Regret 43") is None
     assert normalize_id("Regime 43") is None
-    assert normalize_id("Regel 43") is None          # DE-Wort ``Regel``
-    assert normalize_id("Reg No 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Regel 43") is None  # DE-Wort ``Regel``
+    assert normalize_id("Reg No 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. DE-/EN-Praefixe) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -708,17 +707,17 @@ def test_normalize_id_englische_field_nummer_praefix():
     # Ungueltig: ohne No/Number-Marker, Suffix-Ballast oder Field-startende
     # EN-Kompositum-Woerter (Disambiguierungs-Schutz durch obligatorischen
     # No/Number-Marker).
-    assert normalize_id("Field 43") is None           # ohne No/Number nicht eindeutig
-    assert normalize_id("Field No. 43X") is None      # Suffix-Ballast
-    assert normalize_id("Fieldwork 43") is None       # Field-Kompositum ohne Marker
+    assert normalize_id("Field 43") is None  # ohne No/Number nicht eindeutig
+    assert normalize_id("Field No. 43X") is None  # Suffix-Ballast
+    assert normalize_id("Fieldwork 43") is None  # Field-Kompositum ohne Marker
     assert normalize_id("Fieldworker 43") is None
     assert normalize_id("Fieldnote 43") is None
     assert normalize_id("Fieldnotes 43") is None
     assert normalize_id("Fieldstone 43") is None
     assert normalize_id("Fielding 43") is None
     assert normalize_id("Fieldtrip 43") is None
-    assert normalize_id("Fieldwork No. 43") is None   # Fieldwork != Field
-    assert normalize_id("Field No 43 44") is None     # Doppel-Zahl
+    assert normalize_id("Fieldwork No. 43") is None  # Fieldwork != Field
+    assert normalize_id("Field No 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. DE-/EN-Praefixe) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -781,21 +780,23 @@ def test_normalize_id_englische_collection_nummer_praefix():
     # EN-Woerter ohne semantische Naehe (College, Collect, Collar, Colleague,
     # Collide, Collapse, Collision, Collector) - Disambiguierungs-Schutz durch
     # obligatorischen No/Number-Marker.
-    assert normalize_id("Coll 43") is None            # ohne No/Number nicht eindeutig
+    assert normalize_id("Coll 43") is None  # ohne No/Number nicht eindeutig
     assert normalize_id("Collection 43") is None
-    assert normalize_id("Coll. No. 43X") is None      # Suffix-Ballast
+    assert normalize_id("Coll. No. 43X") is None  # Suffix-Ballast
     assert normalize_id("College 43") is None
-    assert normalize_id("College No. 43") is None     # College != Collection
+    assert normalize_id("College No. 43") is None  # College != Collection
     assert normalize_id("Collect 43") is None
-    assert normalize_id("Collect No. 43") is None     # Collect != Collection
+    assert normalize_id("Collect No. 43") is None  # Collect != Collection
     assert normalize_id("Collar 43") is None
     assert normalize_id("Collar No. 43") is None
     assert normalize_id("Colleague 43") is None
     assert normalize_id("Collide 43") is None
     assert normalize_id("Collapse 43") is None
     assert normalize_id("Collision 43") is None
-    assert normalize_id("Collector 43") is None       # Coll(?:ection)? matcht nicht ``Collector``
-    assert normalize_id("Coll No 43 44") is None      # Doppel-Zahl
+    assert (
+        normalize_id("Collector 43") is None
+    )  # Coll(?:ection)? matcht nicht ``Collector``
+    assert normalize_id("Coll No 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen (inkl. DE-/EN-Praefixe) bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -923,18 +924,18 @@ def test_normalize_id_probe_nummer_praefix():
     assert normalize_id("probennummer 7") == "OBJ_0007"
     assert normalize_id("PROBENNUMMER 43") == "OBJ_0043"
     # Ungueltig: ohne Nummer-Marker, Suffix-Ballast, oder Probe-Kompositum-Woerter
-    assert normalize_id("Probe 43") is None            # ohne Nr/Nummer nicht eindeutig
+    assert normalize_id("Probe 43") is None  # ohne Nr/Nummer nicht eindeutig
     assert normalize_id("Proben 43") is None
-    assert normalize_id("Probe-Nr. 43X") is None       # Suffix-Ballast
-    assert normalize_id("Probennahme 43") is None      # Sampling-Vorgang, kein Nr-Marker
-    assert normalize_id("Probenname 43") is None       # Bezeichnung der Probe
+    assert normalize_id("Probe-Nr. 43X") is None  # Suffix-Ballast
+    assert normalize_id("Probennahme 43") is None  # Sampling-Vorgang, kein Nr-Marker
+    assert normalize_id("Probenname 43") is None  # Bezeichnung der Probe
     assert normalize_id("Probenmaterial 43") is None
     assert normalize_id("Probenkoerper 43") is None
     assert normalize_id("Probenraum 43") is None
-    assert normalize_id("Probelauf 43") is None        # nicht-verwandtes Wort
+    assert normalize_id("Probelauf 43") is None  # nicht-verwandtes Wort
     assert normalize_id("Probezeit 43") is None
     assert normalize_id("Probealarm 43") is None
-    assert normalize_id("Probe-Nr 43 44") is None      # Doppel-Zahl
+    assert normalize_id("Probe-Nr 43 44") is None  # Doppel-Zahl
     # Regressionsschutz: bestehende Formen bleiben gueltig
     assert normalize_id("OBJ-001") == "OBJ_0001"
     assert normalize_id("Nr. 43") == "OBJ_0043"
@@ -994,7 +995,7 @@ def test_normalize_id_ziffer_null_liefert_none_konsistent_ueber_int_und_string_p
     assert normalize_id("00") is None
     assert normalize_id("000") is None
     assert normalize_id("0000") is None
-    assert normalize_id(" 0 ") is None                # Whitespace-Strip greift, dann Null-Reject
+    assert normalize_id(" 0 ") is None  # Whitespace-Strip greift, dann Null-Reject
     # OBJ-Praefix mit Ziffer 0
     assert normalize_id("OBJ-0") is None
     assert normalize_id("OBJ_0") is None
@@ -1002,7 +1003,7 @@ def test_normalize_id_ziffer_null_liefert_none_konsistent_ueber_int_und_string_p
     assert normalize_id("OBJ 0") is None
     assert normalize_id("OBJ.0") is None
     assert normalize_id("OBJ-0000") is None
-    assert normalize_id("obj-0") is None              # Case-insensitiv
+    assert normalize_id("obj-0") is None  # Case-insensitiv
     # DE-Langform ``Objekt``, EN-Langform ``Object``, DE-Kompositum ``Objekt-Nr.``
     assert normalize_id("Objekt 0") is None
     assert normalize_id("Object 0") is None
@@ -1384,7 +1385,9 @@ def test_parse_range_plus_minus_ascii_ersatzform():
     assert csv_loaders.parse_range("-1.5 +/- 0.3") == pytest.approx((-1.8, -1.2))
     # Freitext-Klammer-Annotation nach Uncertainty wird jetzt toleriert -
     # spiegelt die ±-Erweiterung auf die ASCII-Ersatzformen (+/- und +-).
-    assert csv_loaders.parse_range("5.5 +/- 0.3 (Literatur)") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("5.5 +/- 0.3 (Literatur)") == pytest.approx(
+        (5.2, 5.8)
+    )
 
 
 def test_parse_range_leading_ascii_pm_marker_ohne_whitespace():
@@ -1589,11 +1592,17 @@ def test_parse_range_uncertainty_mit_trailing_einheit():
     # bilden.
     assert csv_loaders.parse_range("5.5 ± 0.3 (Literatur)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5(3) (Literatur)") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³ (Literatur)") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("2.65(5) g/cm³ (Literatur)") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³ (Literatur)") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("2.65(5) g/cm³ (Literatur)") == pytest.approx(
+        (2.60, 2.70)
+    )
     assert csv_loaders.parse_range("5.5 ± 0.3 Mohs [Ref]") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5(3) Mohs [Ref]") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("12.345(67) K [NIST-CODATA-2018]") == pytest.approx((12.278, 12.412))
+    assert csv_loaders.parse_range("12.345(67) K [NIST-CODATA-2018]") == pytest.approx(
+        (12.278, 12.412)
+    )
     # Regression-Anker: Komma-Anhang bricht das Trailing-Pattern (schliesst
     # ``, siehe Nr. 42``-Listen aus). Ohne diesen Ausschluss wuerde eine
     # nachgestellte Referenz-Nummer als Range-Grenze fehlgelesen.
@@ -1671,7 +1680,9 @@ def test_parse_range_uncertainty_mit_prozent_und_promille():
     assert csv_loaders.parse_range("-15.5 ± 0.5 ‰") == pytest.approx((-16.0, -15.0))
     # Kombination ``%`` + Trailing-Klammer-Annotation (publizierte Notation
     # "Wert%-Einheit + Referenz-Klammer").
-    assert csv_loaders.parse_range("5.5 ± 0.3% (Literatur)") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("5.5 ± 0.3% (Literatur)") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("5.5(3)% [Ref]") == pytest.approx((5.2, 5.8))
     # Regression-Anker: Uncertainty OHNE ``%``/``‰`` funktioniert unveraendert.
     assert csv_loaders.parse_range("5.5 ± 0.3") == pytest.approx((5.2, 5.8))
@@ -1726,14 +1737,20 @@ def test_parse_range_uncertainty_mit_direkt_anhaengender_einheit():
     # (redundante aber verbreitete Publikations-Notation).
     assert csv_loaders.parse_range("5.5mm ± 0.3mm") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5g ± 0.3g") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("2.65g/cm3 ± 0.05g/cm3") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("2.65g/cm³ ± 0.05g/cm³") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2.65g/cm3 ± 0.05g/cm3") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("2.65g/cm³ ± 0.05g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
     # ±-ASCII-Ersatzform mit direkt anhaengender Einheit.
     assert csv_loaders.parse_range("5.5 +/- 0.3mm") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5 +- 0.3mm") == pytest.approx((5.2, 5.8))
     # ±-Langform mit SI-Standard-Sonder-Zeichen (Å, Ω, µ, °).
     assert csv_loaders.parse_range("12.345 ± 0.067K") == pytest.approx((12.278, 12.412))
-    assert csv_loaders.parse_range("12.345Å ± 0.067Å") == pytest.approx((12.278, 12.412))
+    assert csv_loaders.parse_range("12.345Å ± 0.067Å") == pytest.approx(
+        (12.278, 12.412)
+    )
     # IUCr-Kompaktform mit direkt anhaengender Einheit.
     # Vorher: (5.5, 5.5) via inverted-Range-Kollaps.
     assert csv_loaders.parse_range("5.5(3)mm") == pytest.approx((5.2, 5.8))
@@ -1752,7 +1769,9 @@ def test_parse_range_uncertainty_mit_direkt_anhaengender_einheit():
     assert csv_loaders.parse_range("2,65 ± 0,05g/cm³") == pytest.approx((2.60, 2.70))
     assert csv_loaders.parse_range("2,65(5)g/cm³") == pytest.approx((2.60, 2.70))
     # Kombination direkt-anhaengende Einheit + Trailing-Klammer-Annotation.
-    assert csv_loaders.parse_range("2.65 ± 0.05g/cm³ (Literatur)") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2.65 ± 0.05g/cm³ (Literatur)") == pytest.approx(
+        (2.60, 2.70)
+    )
     assert csv_loaders.parse_range("2.65(5)g/cm³ [Ref]") == pytest.approx((2.60, 2.70))
     assert csv_loaders.parse_range("5.5(3)mm (Foto)") == pytest.approx((5.2, 5.8))
     # Regression-Anker: Uncertainty mit Whitespace-getrennter Einheit
@@ -1806,9 +1825,9 @@ def test_parse_range_uncertainty_mit_center_einheit_whitespace_getrennt():
     """
     # SI-Einheit auf Center UND Toleranz, whitespace-getrennt (Publikations-Standard
     # aus mineralogischen Dichte-Tabellen). Vorher: (2.65, 2.65) via Kollaps.
-    assert csv_loaders.parse_range(
-        "2.65 g/cm³ ± 0.05 g/cm³"
-    ) == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2.65 g/cm³ ± 0.05 g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
     # SI-Einheit nur auf Center-Seite, Toleranz ohne Einheit (kompaktere
     # Publikations-Notation). Vorher: (5.5, 5.5) via Kollaps.
     assert csv_loaders.parse_range("5.5 mm ± 0.3") == pytest.approx((5.2, 5.8))
@@ -1823,46 +1842,40 @@ def test_parse_range_uncertainty_mit_center_einheit_whitespace_getrennt():
     # UND Toleranz. Negativer Center - spiegelt die _PLUS_MINUS-Konvention.
     # Vorher besonders schlimm: (-1.5, 0.3) als vermeintlicher Range across-zero.
     assert csv_loaders.parse_range("-1.5 °C ± 0.3") == pytest.approx((-1.8, -1.2))
-    assert csv_loaders.parse_range(
-        "-1.5 °C ± 0.3 °C"
-    ) == pytest.approx((-1.8, -1.2))
+    assert csv_loaders.parse_range("-1.5 °C ± 0.3 °C") == pytest.approx((-1.8, -1.2))
     # Angstroem-Einheit (Kristall-Achsen-Laengen in Roentgen-Struktur-Reports).
-    assert csv_loaders.parse_range(
-        "12.345 Å ± 0.067 Å"
-    ) == pytest.approx((12.278, 12.412))
+    assert csv_loaders.parse_range("12.345 Å ± 0.067 Å") == pytest.approx(
+        (12.278, 12.412)
+    )
     # SI-Standard-Sonderzeichen Å auf Center-Seite, ohne Einheit auf Toleranz.
-    assert csv_loaders.parse_range(
-        "12.345 Å ± 0.067"
-    ) == pytest.approx((12.278, 12.412))
+    assert csv_loaders.parse_range("12.345 Å ± 0.067") == pytest.approx(
+        (12.278, 12.412)
+    )
     # Ohm (Ω = U+03A9) - elektrische Leitfaehigkeit in erz-mineralogischen
     # Kontexten (Halbleiter-Mineralien, Cu-/Ag-Analytik).
     assert csv_loaders.parse_range("100 Ω ± 5") == (95.0, 105.0)
     # ASCII-Ersatzform ``+/-`` mit Center-Einheit (LaTeX-Roh-Export, 7-bit-Mail).
-    assert csv_loaders.parse_range(
-        "2.65 g/cm³ +/- 0.05 g/cm³"
-    ) == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2.65 g/cm³ +/- 0.05 g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
     assert csv_loaders.parse_range("5.5 mm +/- 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5 mm +- 0.3") == pytest.approx((5.2, 5.8))
     # DE-Komma-Dezimal auf Center und Toleranz mit whitespace-getrennter Einheit
     # (deutschsprachige mineralogische Publikationen und DE-Excel-Exporte).
-    assert csv_loaders.parse_range(
-        "2,65 g/cm³ ± 0,05 g/cm³"
-    ) == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2,65 g/cm³ ± 0,05 g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
     assert csv_loaders.parse_range("5,5 mm ± 0,3") == pytest.approx((5.2, 5.8))
     # Mehrere whitespace-getrennte Einheiten-Tokens auf Center-Seite (Skalen-
     # Name + Zusatz-Marker, publizierte Praxis in mineralogischen Referenz-
     # Tabellen).
-    assert csv_loaders.parse_range(
-        "5.5 Mohs Haerte ± 0.3"
-    ) == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("5.5 Mohs Haerte ± 0.3") == pytest.approx((5.2, 5.8))
     # Kombination Center-Einheit + Trailing-Klammer-Annotation (kanonische
     # Publikations-Zeilenform "Wert-Einheit + Toleranz + Referenz-Klammer").
     assert csv_loaders.parse_range(
         "2.65 g/cm³ ± 0.05 g/cm³ (Literatur)"
     ) == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range(
-        "100 HV ± 2 HV [NIST-2018]"
-    ) == (98.0, 102.0)
+    assert csv_loaders.parse_range("100 HV ± 2 HV [NIST-2018]") == (98.0, 102.0)
     # Kombination Center-Einheit + Trailing-Satzzeichen (aus Satz-Fluss
     # uebernommener Wert).
     assert csv_loaders.parse_range("5.5 mm ± 0.3.") == pytest.approx((5.2, 5.8))
@@ -1877,9 +1890,9 @@ def test_parse_range_uncertainty_mit_center_einheit_whitespace_getrennt():
     # neuen Whitespace-Middle-Unit-Alternante.
     assert csv_loaders.parse_range("5.5mm ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5mm ± 0.3mm") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range(
-        "2.65g/cm³ ± 0.05g/cm³"
-    ) == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("2.65g/cm³ ± 0.05g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
     # Regression-Anker: gemischte Notation (Whitespace-Center, Attached-Toleranz)
     # bleibt korrekt aufgeloest.
     assert csv_loaders.parse_range("5.5 mm ± 0.3mm") == pytest.approx((5.2, 5.8))
@@ -1938,7 +1951,7 @@ def test_parse_range_prozent_promille_range_ohne_whitespace_um_bindestrich():
     assert csv_loaders.parse_range("-5.5") == (-5.5, -5.5)
     assert csv_loaders.parse_range("-5-10") == (-5.0, 10.0)
     assert csv_loaders.parse_range("-10 - -5") == (-10.0, -5.0)
-    assert csv_loaders.parse_range("5, -10") == (5.0, 5.0)   # inverted collapse
+    assert csv_loaders.parse_range("5, -10") == (5.0, 5.0)  # inverted collapse
     assert csv_loaders.parse_range("-15.5 ± 0.5‰") == pytest.approx((-16.0, -15.0))
     # Regress-Anker: reine Prozent-/Promille-Einzelwerte unveraendert
     assert csv_loaders.parse_range("5%") == (5.0, 5.0)
@@ -2004,7 +2017,9 @@ def test_parse_range_uncertainty_mit_trailing_satzzeichen():
     assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³.") == pytest.approx((2.60, 2.70))
     assert csv_loaders.parse_range("5.5(3) Mohs;") == pytest.approx((5.2, 5.8))
     # Mit Trailing-Klammer-Annotation + Trailing-Satzzeichen
-    assert csv_loaders.parse_range("5.5 ± 0.3 (Literatur).") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("5.5 ± 0.3 (Literatur).") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("5.5 ± 0.3 (Ref),") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5(3) [NIST-2018].") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("100(2) {IUCr};") == (98.0, 102.0)
@@ -2107,7 +2122,7 @@ def test_parse_range_klammer_annotation_wird_nicht_als_range_gelesen():
     assert csv_loaders.parse_range("[5-7]") == (5.0, 7.0)
     assert csv_loaders.parse_range("{5-7}") == (5.0, 7.0)
     # Regression-Anker: bereits vorhandene Grenzform-Tests bleiben unveraendert.
-    assert csv_loaders.parse_range("5.5 (3.0)") == (5.5, 5.5)   # inverted-Kollaps
+    assert csv_loaders.parse_range("5.5 (3.0)") == (5.5, 5.5)  # inverted-Kollaps
 
 
 def test_parse_range_wissenschaftliche_notation():
@@ -2247,10 +2262,13 @@ def test_parse_range_explizit_multiplikation_zehnerpotenz():
     # Regression: Multiplikations-Zeichen zwischen Zahlen OHNE ``10^``-Kern
     # bleibt als getrennter Zahl-Trenner unbehelligt (Dimensions-Notation
     # ``5cm × 3cm`` → ``5cm`` und ``3cm``, jede Zahl separat gelesen).
-    assert csv_loaders.parse_range("5 × 3") == (5.0, 3.0) or \
-        csv_loaders.parse_range("5 × 3") == (5.0, 5.0)  # inverted-collapse
-    assert csv_loaders.parse_range("5cm x 3cm") == (5.0, 3.0) or \
-        csv_loaders.parse_range("5cm x 3cm") == (5.0, 5.0)  # inverted-collapse
+    assert csv_loaders.parse_range("5 × 3") == (5.0, 3.0) or csv_loaders.parse_range(
+        "5 × 3"
+    ) == (5.0, 5.0)  # inverted-collapse
+    assert csv_loaders.parse_range("5cm x 3cm") == (
+        5.0,
+        3.0,
+    ) or csv_loaders.parse_range("5cm x 3cm") == (5.0, 5.0)  # inverted-collapse
     # Regression: ``10^N`` OHNE Mantisse-vor-dem-Operator bleibt unbehelligt -
     # das Pattern verlangt strukturell die ``N × 10^M``-Signatur mit
     # explizitem Multiplikations-Zeichen.
@@ -2361,8 +2379,9 @@ def test_parse_range_explizit_multiplikation_dot_operator_u22c5():
     # matcht nicht - das Pattern verlangt strukturell die vollstaendige
     # ``N × 10^M``-Signatur. Ohne Mantisse faellt der Ausdruck auf die
     # normale Zahl-Extraktion (findet ``10`` und ``3``).
-    assert csv_loaders.parse_range("⋅10^3") == (10.0, 3.0) or \
-        csv_loaders.parse_range("⋅10^3") == (10.0, 10.0)
+    assert csv_loaders.parse_range("⋅10^3") == (10.0, 3.0) or csv_loaders.parse_range(
+        "⋅10^3"
+    ) == (10.0, 10.0)
     # Regression: U+22C5 zwischen Nicht-Zehner-Werten bleibt Trenner-artig
     # (``5 ⋅ 3.14`` ist eine mathematische Multiplikation, keine Groessen-
     # ordnungs-Notation - das Pattern greift wegen fehlendem ``10`` nicht).
@@ -2508,16 +2527,24 @@ def test_parse_range_explizit_multiplikative_zehnerpotenz():
     # Trailing SI-Einheit nach dem Exponent (typischer Publikations-Setz
     # ``2.65 × 10^3 kg/m^3``, ``1.5 × 10⁻⁹ mol/L``) - die Einheit hat
     # eigene Ziffern, die durch ``_NUM_RE``-Lookbehind ausgeblendet werden.
-    assert csv_loaders.parse_range("5.5 × 10^-3 g/cm³") == pytest.approx((0.0055, 0.0055))
-    assert csv_loaders.parse_range("1.5 × 10⁻⁹ mol/L") == pytest.approx((1.5e-9, 1.5e-9))
+    assert csv_loaders.parse_range("5.5 × 10^-3 g/cm³") == pytest.approx(
+        (0.0055, 0.0055)
+    )
+    assert csv_loaders.parse_range("1.5 × 10⁻⁹ mol/L") == pytest.approx(
+        (1.5e-9, 1.5e-9)
+    )
     # Negatives Vorzeichen vor der Mantisse (Kryo-Temperatur-Koeffizienten,
     # Isotopen-Delta-Werte, δ¹³C/δ¹⁸O in extremen Fraktionierungs-Regimen).
     assert csv_loaders.parse_range("-5.5 × 10^-3") == pytest.approx((-0.0055, -0.0055))
     # Range mit explizit-multiplikativer Zehnerpotenz auf beiden Seiten
     # (Kalibrier-Bereich, spektroskopischer Absorptions-Range).
     assert csv_loaders.parse_range("1×10^-3 - 5×10^-3") == pytest.approx((0.001, 0.005))
-    assert csv_loaders.parse_range("1 × 10^3 - 5 × 10^3") == pytest.approx((1000.0, 5000.0))
-    assert csv_loaders.parse_range("1 × 10^3 bis 5 × 10^3") == pytest.approx((1000.0, 5000.0))
+    assert csv_loaders.parse_range("1 × 10^3 - 5 × 10^3") == pytest.approx(
+        (1000.0, 5000.0)
+    )
+    assert csv_loaders.parse_range("1 × 10^3 bis 5 × 10^3") == pytest.approx(
+        (1000.0, 5000.0)
+    )
     # Regression-Anker: die bestehende kompakte E-Notation bleibt
     # unveraendert - hat keinen ``10``-Basis-Radix, matcht das neue
     # Pattern nicht.
@@ -2752,7 +2779,8 @@ def test_parse_range_si_kompakt_negativer_exponent():
     assert csv_loaders.parse_range("2.65 g m-3") == (2.65, 2.65)
     # Wissenschaftliche Notation kombiniert mit SI-Kompakt-Einheit
     assert csv_loaders.parse_range("3.14e-5 mol kg-1") == pytest.approx(
-        (3.14e-5, 3.14e-5))
+        (3.14e-5, 3.14e-5)
+    )
     # Regression-Anker: echte negative Sign-Rollen bleiben intakt
     assert csv_loaders.parse_range("-5.5") == (-5.5, -5.5)
     assert csv_loaders.parse_range("x=-3.5") == (-3.5, -3.5)
@@ -3172,9 +3200,15 @@ def test_parse_range_ascii_x_dimensions_kette_ungerade_segmente():
     # Position unabhaengig von der Segment-Laenge. Die parse_range-Semantik
     # ist erste-Zahl-als-lo / letzte-Zahl-als-hi (nicht min/max), spiegelt
     # die bestehende Range-Konvention "erste bis letzte Grenze".
-    assert csv_loaders.parse_range("1x10x3") == (1.0, 3.0)   # letzte < mittlere -> lo/hi bleiben erste/letzte
+    assert csv_loaders.parse_range("1x10x3") == (
+        1.0,
+        3.0,
+    )  # letzte < mittlere -> lo/hi bleiben erste/letzte
     assert csv_loaders.parse_range("1x2x30") == (1.0, 30.0)
-    assert csv_loaders.parse_range("10x2x3") == (10.0, 10.0)  # letzte < erste -> inverted-Kollaps
+    assert csv_loaders.parse_range("10x2x3") == (
+        10.0,
+        10.0,
+    )  # letzte < erste -> inverted-Kollaps
     # DE-Komma-Dezimal-Vorstand in einer Kette (Excel-DE-Export).
     assert csv_loaders.parse_range("1,5x2,5x3,5") == (1.5, 3.5)
     # Regress-Anker: Unicode-``×``-Kette liefert dieselben Ergebnisse
@@ -3567,7 +3601,9 @@ def test_parse_range_repetierte_einheit_wird_gestrippt():
     # unangetastet (die Einheit-Klasse enthaelt ``/``/``³``/``²`` nicht;
     # die bestehende Trailing-Einheit-Form ``2.65 g/cm³ - 5.5 g/cm³`` greift
     # per Whitespace-um-Bindestrich-Trenner in ``_NUM_RE``).
-    assert csv_loaders.parse_range("2.65 g/cm³ - 5.5 g/cm³") == pytest.approx((2.65, 5.5))
+    assert csv_loaders.parse_range("2.65 g/cm³ - 5.5 g/cm³") == pytest.approx(
+        (2.65, 5.5)
+    )
     # Regress-Anker: Einzelwert mit Einheit unveraendert (kein Range-
     # Separator - der Regex matcht nicht).
     assert csv_loaders.parse_range("5mm") == (5.0, 5.0)
@@ -3703,7 +3739,9 @@ def test_load_v1():
 
 
 def test_load_v2():
-    data = csv_loaders.load_v2(CSV_DIR / "Stonebock__stoneboock_daten_v2_objekte_1-42.csv")
+    data = csv_loaders.load_v2(
+        CSV_DIR / "Stonebock__stoneboock_daten_v2_objekte_1-42.csv"
+    )
     o1 = data["OBJ_0001"]
     assert o1["Mohs_Haerte_min"] == 6.5
     assert o1["Mohs_Haerte_max"] == 7.0
@@ -3738,6 +3776,7 @@ def test_load_standard_ignoriert_ungueltige_datumswerte(tmp_path):
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     o1 = data["OBJ_0001"]
     assert o1["Mineral_Primaer"] == "Quarz"
@@ -3752,6 +3791,7 @@ def test_load_standard_semicolon_delimiter(tmp_path):
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
     assert data["OBJ_0001"]["Gewicht_g"] == 12.5
@@ -3764,6 +3804,7 @@ def test_load_standard_tab_delimiter(tmp_path):
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Calcit"
     assert data["OBJ_0001"]["Gewicht_g"] == 7.0
@@ -3777,6 +3818,7 @@ def test_load_standard_header_whitespace(tmp_path):
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
     assert data["OBJ_0001"]["Gewicht_g"] == 5.0
@@ -3788,12 +3830,13 @@ def test_load_standard_multiline_quoted_zelle(tmp_path):
     # notizen mit eingebettetem \n in Anfuehrungszeichen (z.B. Excel-Export
     # langer Freitext-Notizen mit Zeilenumbruechen)
     csv_path.write_text(
-        'ID,Mineral_Primaer,notizen\n'
+        "ID,Mineral_Primaer,notizen\n"
         'OBJ_0001,Quarz,"Erste Zeile\nZweite Zeile\nDritte Zeile"\n'
         'OBJ_0002,Calcit,"Einzelnotiz"\n',
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert set(data.keys()) == {"OBJ_0001", "OBJ_0002"}
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
@@ -3806,11 +3849,11 @@ def test_load_standard_multiline_mit_semicolon_delimiter(tmp_path):
     """Multiline-Zellen bleiben auch bei ;-Delimiter (Excel-DE) erhalten."""
     csv_path = tmp_path / "ml_de.csv"
     csv_path.write_text(
-        'ID;Mineral_Primaer;notizen\n'
-        'OBJ_0001;Quarz;"Zeile A\nZeile B"\n',
+        'ID;Mineral_Primaer;notizen\nOBJ_0001;Quarz;"Zeile A\nZeile B"\n',
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["notizen"] == "Zeile A\nZeile B"
 
@@ -3835,6 +3878,7 @@ def test_detect_delimiter_ignoriert_quoted_kommas_in_header(tmp_path):
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import _read_csv_robust
+
     rows = _read_csv_robust(csv_path)
     assert len(rows) == 1
     row = rows[0]
@@ -3857,42 +3901,38 @@ def test_detect_delimiter_quoted_spans_helper():
     from stonebook.migration.csv_loaders import _detect_delimiter
 
     # Quoted Kommas gegen echtes Semikolon: Semikolon gewinnt.
-    assert _detect_delimiter(
-        '"ID";"Feld mit, Komma, mehr, Kommas";"Ort"') == ';'
-    assert _detect_delimiter('"a";"b, c, d, e, f";"g"') == ';'
+    assert _detect_delimiter('"ID";"Feld mit, Komma, mehr, Kommas";"Ort"') == ";"
+    assert _detect_delimiter('"a";"b, c, d, e, f";"g"') == ";"
     # Quoted Semikolons gegen echtes Komma: Komma gewinnt.
-    assert _detect_delimiter('"a","b","c;d;e;f;g"') == ','
+    assert _detect_delimiter('"a","b","c;d;e;f;g"') == ","
     # RFC-4180-Escape: "" ist ein literales " innerhalb des Feldes -
     # zaehlt nicht als Feld-Ende und blendet die inneren Zeichen aus.
-    assert _detect_delimiter('"a""b";c;d') == ';'
+    assert _detect_delimiter('"a""b";c;d') == ";"
     # Nur eine Zahl-Vorkommen: fallback auf Komma.
-    assert _detect_delimiter('') == ','
-    assert _detect_delimiter('ID') == ','
+    assert _detect_delimiter("") == ","
+    assert _detect_delimiter("ID") == ","
     # Unbalancierte Anfuehrungszeichen: konservativer Fallback auf Roh-
     # Zaehlung, damit die Delimiter-Entscheidung nicht vom Restsatz abhaengt.
     # In diesem Fall zaehlt die Roh-Zaehlung 2 Kommas und 1 Semikolon.
-    assert _detect_delimiter('a,b,"c;d') == ','
+    assert _detect_delimiter('a,b,"c;d') == ","
     # Regress-Anker auf die Basis-Formen.
-    assert _detect_delimiter('ID,Name,Fundort') == ','
-    assert _detect_delimiter('ID;Name;Fundort') == ';'
-    assert _detect_delimiter('ID\tName\tFundort') == '\t'
-    assert _detect_delimiter('ID|Name|Fundort') == '|'
+    assert _detect_delimiter("ID,Name,Fundort") == ","
+    assert _detect_delimiter("ID;Name;Fundort") == ";"
+    assert _detect_delimiter("ID\tName\tFundort") == "\t"
+    assert _detect_delimiter("ID|Name|Fundort") == "|"
     # Gemischt: hoechster Count gewinnt, Ties gehen an Komma per Iterations-
     # Reihenfolge in ``_COMMON_DELIMS``.
-    assert _detect_delimiter('a;"b, c";"d, e, f";g') == ';'
+    assert _detect_delimiter('a;"b, c";"d, e, f";g') == ";"
 
 
 def test_load_standard_skip_blank_rows(tmp_path):
     csv_path = tmp_path / "blank.csv"
     csv_path.write_text(
-        "ID,Mineral_Primaer\n"
-        "OBJ_0001,Quarz\n"
-        ",\n"
-        "\n"
-        "OBJ_0002,Calcit\n",
+        "ID,Mineral_Primaer\nOBJ_0001,Quarz\n,\n\nOBJ_0002,Calcit\n",
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert set(data.keys()) == {"OBJ_0001", "OBJ_0002"}
 
@@ -3901,16 +3941,16 @@ def test_load_standard_empty_file(tmp_path):
     csv_path = tmp_path / "empty.csv"
     csv_path.write_text("", encoding="utf-8")
     from stonebook.migration.csv_loaders import load_standard
+
     assert load_standard(csv_path) == {}
 
 
 def test_load_standard_bom_und_crlf(tmp_path):
     """BOM + Windows-Zeilenenden werden korrekt verarbeitet."""
     csv_path = tmp_path / "bom.csv"
-    csv_path.write_bytes(
-        b"\xef\xbb\xbfID,Mineral_Primaer\r\nOBJ_0001,Quarz\r\n"
-    )
+    csv_path.write_bytes(b"\xef\xbb\xbfID,Mineral_Primaer\r\nOBJ_0001,Quarz\r\n")
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
 
@@ -3923,6 +3963,7 @@ def test_load_standard_cp1252_fallback(tmp_path):
         "ID,Mineral_Primaer,Fundort\nOBJ_0001,Quarz,Zürich\n".encode("cp1252")
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
     assert data["OBJ_0001"]["Fundort"] == "Zürich"
@@ -3930,10 +3971,9 @@ def test_load_standard_cp1252_fallback(tmp_path):
 
 def test_load_standard_latin1_fallback(tmp_path):
     csv_path = tmp_path / "latin.csv"
-    csv_path.write_bytes(
-        "ID,Mineral_Primaer\nOBJ_0001,Calcít\n".encode("latin-1")
-    )
+    csv_path.write_bytes("ID,Mineral_Primaer\nOBJ_0001,Calcít\n".encode("latin-1"))
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Calcít"
 
@@ -3949,11 +3989,14 @@ def test_load_standard_utf16_le_bom(tmp_path):
     """
     csv_path = tmp_path / "u16le.csv"
     csv_path.write_bytes(
-        ("ID\tMineral_Primaer\tFundort\n"
-         "OBJ_0001\tQuarz\tZürich\n"
-         "OBJ_0002\tCalcit\tDavos\n").encode("utf-16")  # encode() addiert BOM \xff\xfe
+        (
+            "ID\tMineral_Primaer\tFundort\n"
+            "OBJ_0001\tQuarz\tZürich\n"
+            "OBJ_0002\tCalcit\tDavos\n"
+        ).encode("utf-16")  # encode() addiert BOM \xff\xfe
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert set(data.keys()) == {"OBJ_0001", "OBJ_0002"}
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
@@ -3967,11 +4010,10 @@ def test_load_standard_utf16_be_bom(tmp_path):
     # encode('utf-16-be') addiert KEIN BOM; BOM \xfe\xff manuell voranstellen,
     # damit die BOM-Pruefung in _read_text_any_encoding greift
     csv_path.write_bytes(
-        b"\xfe\xff" + (
-            "ID,Mineral_Primaer\nOBJ_0001,Quarz\n"
-        ).encode("utf-16-be")
+        b"\xfe\xff" + ("ID,Mineral_Primaer\nOBJ_0001,Quarz\n").encode("utf-16-be")
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
 
@@ -3984,6 +4026,7 @@ def test_load_standard_utf16_ohne_bom_faellt_auf_cp1252_zurueck(tmp_path):
     csv_path = tmp_path / "ascii.csv"
     csv_path.write_bytes(b"ID,Mineral_Primaer\nOBJ_0001,Quarz\n")
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
 
@@ -3992,12 +4035,13 @@ def test_load_standard_quoted_multiline(tmp_path):
     """Zellen mit eingebetteten Zeilenumbruechen (quoted) werden korrekt geparst."""
     csv_path = tmp_path / "multi.csv"
     csv_path.write_text(
-        'ID,Mineral_Primaer,notizen\n'
+        "ID,Mineral_Primaer,notizen\n"
         'OBJ_0001,Quarz,"Zeile 1\nZeile 2"\n'
-        'OBJ_0002,Calcit,einzeilig\n',
+        "OBJ_0002,Calcit,einzeilig\n",
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert set(data.keys()) == {"OBJ_0001", "OBJ_0002"}
     assert "Zeile 1" in data["OBJ_0001"]["notizen"]
@@ -4013,6 +4057,7 @@ def test_load_standard_obj_id_alias(tmp_path):
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     data = load_standard(csv_path)
     assert data["OBJ_0001"]["Mineral_Primaer"] == "Quarz"
     assert data["OBJ_0001"]["Gewicht_g"] == 12.5
@@ -4027,6 +4072,7 @@ def test_find_duplicate_ids_standard(tmp_path):
     IDs zurueck, ohne die Loesch-Semantik selbst zu aendern.
     """
     from stonebook.migration.csv_loaders import find_duplicate_ids, load_standard
+
     csv_path = tmp_path / "duplikate.csv"
     csv_path.write_text(
         "ID,Name\n"
@@ -4056,6 +4102,7 @@ def test_find_duplicate_ids_normalisiert_alternativ_formen(tmp_path):
     Stueck nicht als Duplikat auffallen.
     """
     from stonebook.migration.csv_loaders import find_duplicate_ids
+
     csv_path = tmp_path / "mixid.csv"
     csv_path.write_text(
         "ID,Name\nOBJ_0001,Erste\nobj_1,Zweite\n",
@@ -4067,6 +4114,7 @@ def test_find_duplicate_ids_normalisiert_alternativ_formen(tmp_path):
 def test_find_duplicate_ids_leer_und_ohne_duplikate(tmp_path):
     """Leere CSV und CSV ohne Duplikate liefern eine leere Liste."""
     from stonebook.migration.csv_loaders import find_duplicate_ids
+
     leer = tmp_path / "leer.csv"
     leer.write_text("ID,Name\n", encoding="utf-8")
     assert find_duplicate_ids(leer) == []
@@ -4088,6 +4136,7 @@ def test_find_duplicate_ids_raises_bei_fehlender_id_spalte(tmp_path):
     """
     import pytest
     from stonebook.migration.csv_loaders import find_duplicate_ids
+
     csv_path = tmp_path / "fremd.csv"
     csv_path.write_text("Name,Mineralart\nFoo,Quarz\n", encoding="utf-8")
     with pytest.raises(ValueError, match="ID-Spalte"):
@@ -4097,6 +4146,7 @@ def test_find_duplicate_ids_raises_bei_fehlender_id_spalte(tmp_path):
 def test_find_duplicate_ids_leere_datei_ohne_id_spalte_ist_ok(tmp_path):
     """Leere CSV (nur Header) ohne ID-Spalte loest keinen Fehler aus (spiegelt load_standard)."""
     from stonebook.migration.csv_loaders import find_duplicate_ids
+
     csv_path = tmp_path / "leerohne.csv"
     csv_path.write_text("Name,Mineralart\n", encoding="utf-8")
     assert find_duplicate_ids(csv_path) == []
@@ -4112,6 +4162,7 @@ def test_find_rows_without_id_standard(tmp_path):
     komplett leere Zeilen zaehlen nicht (die filtert der Reader).
     """
     from stonebook.migration.csv_loaders import find_rows_without_id, load_standard
+
     csv_path = tmp_path / "ohne_id.csv"
     csv_path.write_text(
         "ID,Name\n"
@@ -4131,6 +4182,7 @@ def test_find_rows_without_id_standard(tmp_path):
 def test_find_rows_without_id_leer_und_alles_ok(tmp_path):
     """Leere CSV und CSV ohne unlesbare IDs liefern eine leere Liste."""
     from stonebook.migration.csv_loaders import find_rows_without_id
+
     leer = tmp_path / "leer.csv"
     leer.write_text("ID,Name\n", encoding="utf-8")
     assert find_rows_without_id(leer) == []
@@ -4146,6 +4198,7 @@ def test_find_rows_without_id_raises_bei_fehlender_id_spalte(tmp_path):
     """CSV mit Zeilen aber ohne ID/obj_id-Header wirft ValueError (spiegelt load_standard)."""
     import pytest
     from stonebook.migration.csv_loaders import find_rows_without_id
+
     csv_path = tmp_path / "fremd.csv"
     csv_path.write_text("Name,Mineralart\nFoo,Quarz\n", encoding="utf-8")
     with pytest.raises(ValueError, match="ID-Spalte"):
@@ -4155,6 +4208,7 @@ def test_find_rows_without_id_raises_bei_fehlender_id_spalte(tmp_path):
 def test_find_rows_without_id_akzeptiert_obj_id_spalte(tmp_path):
     """JSON-/DB-Format nutzt ``obj_id`` statt ``ID`` - beide werden erkannt."""
     from stonebook.migration.csv_loaders import find_rows_without_id
+
     csv_path = tmp_path / "objid.csv"
     csv_path.write_text(
         "obj_id,Name\nOBJ_0001,Erste\n,Zeile ohne ID\n",
@@ -4177,6 +4231,7 @@ def test_find_rows_with_invalid_funddatum_standard(tmp_path):
         find_rows_with_invalid_funddatum,
         load_standard,
     )
+
     csv_path = tmp_path / "funddatum.csv"
     csv_path.write_text(
         "ID,Funddatum,Mineral_Primaer\n"
@@ -4211,6 +4266,7 @@ def test_find_rows_with_invalid_funddatum_ignoriert_leer_und_no_data_marker(tmp_
     Report bei ausdruecklich "no data"-Eingaben Rauschen erzeugen.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_funddatum
+
     csv_path = tmp_path / "marker.csv"
     csv_path.write_text(
         "ID,Funddatum,Mineral_Primaer\n"
@@ -4239,6 +4295,7 @@ def test_find_rows_with_invalid_funddatum_ignoriert_erweiterte_no_data_marker(tm
     sind im Vorgaenger-Test ``_ignoriert_leer_und_no_data_marker`` verankert.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_funddatum
+
     csv_path = tmp_path / "erweiterte_marker.csv"
     csv_path.write_text(
         "ID,Funddatum,Mineral_Primaer\n"
@@ -4272,6 +4329,7 @@ def test_find_rows_with_invalid_funddatum_ohne_spalte_ist_leer(tmp_path):
     signalisieren, sondern liefert schlicht leere Liste.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_funddatum
+
     csv_path = tmp_path / "kein_funddatum.csv"
     csv_path.write_text(
         "ID,Mineral_Primaer\nOBJ_0001,Quarz\nOBJ_0002,Calcit\n",
@@ -4288,6 +4346,7 @@ def test_find_rows_with_invalid_funddatum_akzeptiert_obj_id_spalte(tmp_path):
     einen Checks.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_funddatum
+
     csv_path = tmp_path / "objid_datum.csv"
     csv_path.write_text(
         "obj_id,Funddatum\nOBJ_0001,2024-06-13\nOBJ_0002,kaputt\n",
@@ -4305,9 +4364,9 @@ def test_find_rows_with_invalid_funddatum_raises_bei_fehlender_id_spalte(tmp_pat
     """
     import pytest
     from stonebook.migration.csv_loaders import find_rows_with_invalid_funddatum
+
     csv_path = tmp_path / "fremd.csv"
-    csv_path.write_text(
-        "Name,Mineralart,Fundort\nFoo,Quarz,Davos\n", encoding="utf-8")
+    csv_path.write_text("Name,Mineralart,Fundort\nFoo,Quarz,Davos\n", encoding="utf-8")
     with pytest.raises(ValueError, match="ID-Spalte"):
         find_rows_with_invalid_funddatum(csv_path)
 
@@ -4319,6 +4378,7 @@ def test_find_rows_with_invalid_funddatum_leere_datei_ohne_id_spalte_ist_ok(tmp_
     keinen Datenverlust geben, unabhaengig vom Header-Format.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_funddatum
+
     csv_path = tmp_path / "leerohne.csv"
     csv_path.write_text("Name,Mineralart\n", encoding="utf-8")
     assert find_rows_with_invalid_funddatum(csv_path) == []
@@ -4339,6 +4399,7 @@ def test_find_rows_with_invalid_numeric_field_standard(tmp_path):
         find_rows_with_invalid_numeric_field,
         load_standard,
     )
+
     csv_path = tmp_path / "gewicht.csv"
     csv_path.write_text(
         "ID,Gewicht_g,Mineral_Primaer\n"
@@ -4377,6 +4438,7 @@ def test_find_rows_with_invalid_numeric_field_akzeptiert_einheiten(tmp_path):
     fuellen.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "einheiten.csv"
     csv_path.write_text(
         "ID,Gewicht_g,Wert_CHF_roh\n"
@@ -4385,13 +4447,13 @@ def test_find_rows_with_invalid_numeric_field_akzeptiert_einheiten(tmp_path):
         "OBJ_0003,ca. 42.5,1'500.00\n",  # Schweizer Tausender
         encoding="utf-8",
     )
-    assert find_rows_with_invalid_numeric_field(
-        csv_path, "Gewicht_g") == []
-    assert find_rows_with_invalid_numeric_field(
-        csv_path, "Wert_CHF_roh") == []
+    assert find_rows_with_invalid_numeric_field(csv_path, "Gewicht_g") == []
+    assert find_rows_with_invalid_numeric_field(csv_path, "Wert_CHF_roh") == []
 
 
-def test_find_rows_with_invalid_numeric_field_ignoriert_leer_und_no_data_marker(tmp_path):
+def test_find_rows_with_invalid_numeric_field_ignoriert_leer_und_no_data_marker(
+    tmp_path,
+):
     """Leere Werte und "keine Angabe"-Marker zaehlen NICHT als invalid.
 
     Spiegelt die Marker-Ignoranz von find_rows_with_invalid_funddatum: die
@@ -4401,6 +4463,7 @@ def test_find_rows_with_invalid_numeric_field_ignoriert_leer_und_no_data_marker(
     verloren gegangen, und der Report darf keine Rauschmeldung erzeugen.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "marker_num.csv"
     csv_path.write_text(
         "ID,Gewicht_g\n"
@@ -4425,6 +4488,7 @@ def test_find_rows_with_invalid_numeric_field_ohne_spalte_ist_leer(tmp_path):
     faelschlich "0 Zeilen" statt "gar nicht anwendbar" signalisieren.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "kein_gewicht.csv"
     csv_path.write_text(
         "ID,Mineral_Primaer\nOBJ_0001,Quarz\nOBJ_0002,Calcit\n",
@@ -4440,13 +4504,15 @@ def test_find_rows_with_invalid_numeric_field_akzeptiert_obj_id_spalte(tmp_path)
     das Alias gilt fuer alle Silent-Drop-Detektoren einheitlich.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "objid_num.csv"
     csv_path.write_text(
         "obj_id,Wert_CHF_roh\nOBJ_0001,42.5\nOBJ_0002,teuer\n",
         encoding="utf-8",
     )
-    assert find_rows_with_invalid_numeric_field(
-        csv_path, "Wert_CHF_roh") == [(2, "teuer")]
+    assert find_rows_with_invalid_numeric_field(csv_path, "Wert_CHF_roh") == [
+        (2, "teuer")
+    ]
 
 
 def test_find_rows_with_invalid_numeric_field_raises_bei_fehlender_id_spalte(tmp_path):
@@ -4458,14 +4524,16 @@ def test_find_rows_with_invalid_numeric_field_raises_bei_fehlender_id_spalte(tmp
     """
     import pytest
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "fremd_num.csv"
-    csv_path.write_text(
-        "Name,Mineralart,Fundort\nFoo,Quarz,Davos\n", encoding="utf-8")
+    csv_path.write_text("Name,Mineralart,Fundort\nFoo,Quarz,Davos\n", encoding="utf-8")
     with pytest.raises(ValueError, match="ID-Spalte"):
         find_rows_with_invalid_numeric_field(csv_path, "Gewicht_g")
 
 
-def test_find_rows_with_invalid_numeric_field_raises_bei_nicht_numerischem_feld(tmp_path):
+def test_find_rows_with_invalid_numeric_field_raises_bei_nicht_numerischem_feld(
+    tmp_path,
+):
     """Nicht-numerische Felder werfen ValueError.
 
     ``Fundort`` (str), ``Notizen`` (text), ``Kategorie`` (enum), ``Funddatum``
@@ -4479,10 +4547,16 @@ def test_find_rows_with_invalid_numeric_field_raises_bei_nicht_numerischem_feld(
     """
     import pytest
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "irrelevant.csv"
     csv_path.write_text("ID,Fundort\nOBJ_0001,Davos\n", encoding="utf-8")
-    for col in ("Fundort", "Funddatum", "Mineral_Primaer", "Kategorie",
-                "Foto_Uebersicht"):
+    for col in (
+        "Fundort",
+        "Funddatum",
+        "Mineral_Primaer",
+        "Kategorie",
+        "Foto_Uebersicht",
+    ):
         with pytest.raises(ValueError, match="Kein numerisches Standard-Feld"):
             find_rows_with_invalid_numeric_field(csv_path, col)
     # Erfundenes Feld wird ebenfalls abgewiesen (kein Regress zu einem
@@ -4502,22 +4576,21 @@ def test_find_rows_with_invalid_numeric_field_scale_und_int_felder(tmp_path):
     Scale-/Int-Coverage still abschneiden.
     """
     from stonebook.migration.csv_loaders import find_rows_with_invalid_numeric_field
+
     csv_path = tmp_path / "scale_int.csv"
     csv_path.write_text(
         "ID,Confidence_Prozent,Seltenheit_global_1_10\n"
         "OBJ_0001,85,7\n"
         "OBJ_0002,hoch,mittel\n"
-        "OBJ_0003,42,-\n"   # "-" ist no-data-marker, nicht invalid
+        "OBJ_0003,42,-\n"  # "-" ist no-data-marker, nicht invalid
         "OBJ_0004,keine Angabe verfuegbar,unbekannt\n",  # nur Text ohne Zahl
         encoding="utf-8",
     )
-    assert find_rows_with_invalid_numeric_field(
-        csv_path, "Confidence_Prozent") == [
+    assert find_rows_with_invalid_numeric_field(csv_path, "Confidence_Prozent") == [
         (2, "hoch"),
         (4, "keine Angabe verfuegbar"),
     ]
-    assert find_rows_with_invalid_numeric_field(
-        csv_path, "Seltenheit_global_1_10") == [
+    assert find_rows_with_invalid_numeric_field(csv_path, "Seltenheit_global_1_10") == [
         (2, "mittel"),
     ]
 
@@ -4535,14 +4608,15 @@ def test_find_rows_with_invalid_numeric_fields_bulk_standard(tmp_path):
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "bulk.csv"
     csv_path.write_text(
         "ID,Gewicht_g,Wert_CHF_roh,Mineral_Primaer\n"
         "OBJ_0001,42.5,500,Quarz\n"
-        "OBJ_0002,sehr schwer,teuer,Calcit\n"     # zwei Silent-Drops in Zeile 2
-        "OBJ_0003,150,ca. 750,Amethyst\n"          # Zeile 3 sauber
-        "OBJ_0004,,unbekannt,Turmalin\n"           # leer/Marker - kein Report
-        "OBJ_0005,mittel,,Diopsid\n",              # nur Gewicht kaputt
+        "OBJ_0002,sehr schwer,teuer,Calcit\n"  # zwei Silent-Drops in Zeile 2
+        "OBJ_0003,150,ca. 750,Amethyst\n"  # Zeile 3 sauber
+        "OBJ_0004,,unbekannt,Turmalin\n"  # leer/Marker - kein Report
+        "OBJ_0005,mittel,,Diopsid\n",  # nur Gewicht kaputt
         encoding="utf-8",
     )
     assert find_rows_with_invalid_numeric_fields(csv_path) == [
@@ -4562,6 +4636,7 @@ def test_find_rows_with_invalid_numeric_fields_ohne_numerische_spalten(tmp_path)
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "kein_num.csv"
     csv_path.write_text(
         "ID,Mineral_Primaer,Fundort\nOBJ_0001,Quarz,Davos\n",
@@ -4581,6 +4656,7 @@ def test_find_rows_with_invalid_numeric_fields_ignoriert_no_data_marker(tmp_path
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "marker_bulk.csv"
     csv_path.write_text(
         "ID,Gewicht_g,Wert_CHF_roh,Confidence_Prozent\n"
@@ -4604,6 +4680,7 @@ def test_find_rows_with_invalid_numeric_fields_scale_und_int_felder(tmp_path):
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "types.csv"
     csv_path.write_text(
         "ID,Confidence_Prozent,Seltenheit_global_1_10,Gewicht_g\n"
@@ -4627,6 +4704,7 @@ def test_find_rows_with_invalid_numeric_fields_akzeptiert_obj_id_spalte(tmp_path
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "objid_bulk.csv"
     csv_path.write_text(
         "obj_id,Wert_CHF_roh\nOBJ_0001,42.5\nOBJ_0002,teuer\n",
@@ -4649,9 +4727,9 @@ def test_find_rows_with_invalid_numeric_fields_raises_bei_fehlender_id_spalte(tm
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "fremd_bulk.csv"
-    csv_path.write_text(
-        "Name,Mineralart,Fundort\nFoo,Quarz,Davos\n", encoding="utf-8")
+    csv_path.write_text("Name,Mineralart,Fundort\nFoo,Quarz,Davos\n", encoding="utf-8")
     with pytest.raises(ValueError, match="ID-Spalte"):
         find_rows_with_invalid_numeric_fields(csv_path)
 
@@ -4667,6 +4745,7 @@ def test_find_rows_with_invalid_numeric_fields_leere_csv(tmp_path):
     from stonebook.migration.csv_loaders import (
         find_rows_with_invalid_numeric_fields,
     )
+
     csv_path = tmp_path / "leer_bulk.csv"
     csv_path.write_text("Name,Mineralart\n", encoding="utf-8")
     assert find_rows_with_invalid_numeric_fields(csv_path) == []
@@ -4675,12 +4754,14 @@ def test_find_rows_with_invalid_numeric_fields_leere_csv(tmp_path):
 def test_load_standard_raises_bei_fehlender_id_spalte(tmp_path):
     """CSV ohne ID/obj_id-Spalte ist kein gueltiger Standard-Import - klarer Fehler."""
     import pytest
+
     csv_path = tmp_path / "fremd.csv"
     csv_path.write_text(
         "Name,Mineralart,Fundort\nFoo,Quarz,Davos\n",
         encoding="utf-8",
     )
     from stonebook.migration.csv_loaders import load_standard
+
     with pytest.raises(ValueError, match="ID-Spalte"):
         load_standard(csv_path)
 
@@ -4690,12 +4771,14 @@ def test_load_standard_leere_csv_ohne_id_spalte_ist_ok(tmp_path):
     csv_path = tmp_path / "leer.csv"
     csv_path.write_text("Name,Mineralart\n", encoding="utf-8")
     from stonebook.migration.csv_loaders import load_standard
+
     assert load_standard(csv_path) == {}
 
 
 def test_load_obj043():
     data = csv_loaders.load_obj043(
-        CSV_DIR / "Stonebock__StoneBoock_Objekt_043_FULL__StoneBoock_Objekt_043.csv")
+        CSV_DIR / "Stonebock__StoneBoock_Objekt_043_FULL__StoneBoock_Objekt_043.csv"
+    )
     o43 = data["OBJ_0043"]
     assert o43["Gewicht_g"] == 41.0
     assert "Quarz" in o43["Mineral_Primaer"]
@@ -4717,13 +4800,17 @@ def test_load_v1_cp1252_fallback(tmp_path):
     p = tmp_path / "v1_cp1252.csv"
     # Volle v1-Spaltenliste mit Härte/Dichte/Wert-Spalten; nur die kritischen
     # Umlaute (Härte, Rötlich) testen den Encoding-Fallback.
-    header = ("ID,Name,Beschreibung,Mineralart,Fundort,UV-Reaktion,Härte,Dichte,"
-              "Transparenz,Farbe,Wert_CHF_roh,Wert_CHF_poliert,Wert_CHF_Schmuck,"
-              "Wert_USD_Talisman,Marktwert,Wissenschaftlicher_Wert,"
-              "Seltenheit_global,Seltenheit_Fundort,Nachfrage,Inhaltsstoffe,"
-              "Beste_Verwendung\n")
-    row = ("OBJ_0001,Jaspis,Rötlicher Stein,Jaspis,Schweiz,keine,6.5-7,2.65,"
-           "opak,rot,100,200,300,50,150,80,7,5,6,SiO2,Sammlung\n")
+    header = (
+        "ID,Name,Beschreibung,Mineralart,Fundort,UV-Reaktion,Härte,Dichte,"
+        "Transparenz,Farbe,Wert_CHF_roh,Wert_CHF_poliert,Wert_CHF_Schmuck,"
+        "Wert_USD_Talisman,Marktwert,Wissenschaftlicher_Wert,"
+        "Seltenheit_global,Seltenheit_Fundort,Nachfrage,Inhaltsstoffe,"
+        "Beste_Verwendung\n"
+    )
+    row = (
+        "OBJ_0001,Jaspis,Rötlicher Stein,Jaspis,Schweiz,keine,6.5-7,2.65,"
+        "opak,rot,100,200,300,50,150,80,7,5,6,SiO2,Sammlung\n"
+    )
     p.write_bytes((header + row).encode("cp1252"))
     data = csv_loaders.load_v1(p)
     assert "OBJ_0001" in data
@@ -4802,7 +4889,9 @@ def test_parse_range_annaeherungs_praefix_mit_uncertainty():
     assert csv_loaders.parse_range("about 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("approx 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("approx. 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("approximately 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("approximately 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("around 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("roughly 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("estimated 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
@@ -4815,12 +4904,22 @@ def test_parse_range_annaeherungs_praefix_mit_uncertainty():
     assert csv_loaders.parse_range("ungefaehr 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("geschätzt 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("geschaetzt 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("schätzungsweise 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("schaetzungsweise 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("schätzungsweise 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("schaetzungsweise 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
     # Wahrscheinlichkeits-/Vermutungs-Marker.
-    assert csv_loaders.parse_range("wahrscheinlich 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("möglicherweise 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("moeglicherweise 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("wahrscheinlich 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("möglicherweise 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("moeglicherweise 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("evtl. 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("eventuell 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("perhaps 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
@@ -4853,7 +4952,9 @@ def test_parse_range_annaeherungs_praefix_mit_uncertainty():
     assert csv_loaders.parse_range("approx 100(2)") == pytest.approx((98.0, 102.0))
     assert csv_loaders.parse_range("~5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("≈2.65(5)") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("estimated 12.345(67)") == pytest.approx((12.278, 12.412))
+    assert csv_loaders.parse_range("estimated 12.345(67)") == pytest.approx(
+        (12.278, 12.412)
+    )
     # Negatives Zentrum mit Praefix (Kryo-/Isotopen-Werte in Publikationen
     # oft mit Approximations-Marker).
     assert csv_loaders.parse_range("ca. -1.5 ± 0.3") == pytest.approx((-1.8, -1.2))
@@ -4861,13 +4962,19 @@ def test_parse_range_annaeherungs_praefix_mit_uncertainty():
     assert csv_loaders.parse_range("circa -2.65(5)") == pytest.approx((-2.70, -2.60))
     # Praefix + Uncertainty + Trailing-Einheit - die Einheit bleibt symmetrisch
     # zur reinen Uncertainty-Notation erhalten.
-    assert csv_loaders.parse_range("ca. 2.65 ± 0.05 g/cm³") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("ca. 2.65 ± 0.05 g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
     assert csv_loaders.parse_range("~5.5 ± 0.3 mm") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("about 100 ± 2 HV") == pytest.approx((98.0, 102.0))
-    assert csv_loaders.parse_range("estimated -1.5 ± 0.3 °C") == pytest.approx((-1.8, -1.2))
+    assert csv_loaders.parse_range("estimated -1.5 ± 0.3 °C") == pytest.approx(
+        (-1.8, -1.2)
+    )
     assert csv_loaders.parse_range("ca. 5.5(3) Mohs") == pytest.approx((5.2, 5.8))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation ((Literatur), [Ref]).
-    assert csv_loaders.parse_range("ca. 5.5 ± 0.3 (Literatur)") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("ca. 5.5 ± 0.3 (Literatur)") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("~2.65(5) [Ref 42]") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Satzzeichen (Excel-CSV-Zeilen-Ende-
     # Punkt/Komma aus Editor-Autocomplete).
@@ -4963,7 +5070,9 @@ def test_parse_range_annaeherungs_praefix_unicode_cong_simeq():
     assert csv_loaders.parse_range("≅100 ± 2 HV") == pytest.approx((98.0, 102.0))
     assert csv_loaders.parse_range("≃-1.5 ± 0.3 °C") == pytest.approx((-1.8, -1.2))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation ((Literatur), [Ref]).
-    assert csv_loaders.parse_range("≅5.5 ± 0.3 (Literatur)") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("≅5.5 ± 0.3 (Literatur)") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("≃2.65(5) [Ref 42]") == pytest.approx((2.60, 2.70))
     # Kombination mit Waehrungs-Praefix via Rekursion (spiegelt die identische
     # Verkettungs-Semantik der uebrigen Symbolic-/Wort-Praefixe).
@@ -5030,7 +5139,9 @@ def test_parse_range_annaeherungs_praefix_unicode_sim():
     assert csv_loaders.parse_range("∼5.5 ± 0.3 mm") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("∼100 ± 2 HV") == pytest.approx((98.0, 102.0))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation.
-    assert csv_loaders.parse_range("∼5.5 ± 0.3 (Literatur)") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("∼5.5 ± 0.3 (Literatur)") == pytest.approx(
+        (5.2, 5.8)
+    )
     assert csv_loaders.parse_range("∼2.65(5) [Ref 42]") == pytest.approx((2.60, 2.70))
     # Kombination mit Waehrungs-Praefix via Rekursion.
     assert csv_loaders.parse_range("∼ CHF 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -5118,7 +5229,9 @@ def test_parse_range_annaeherungs_praefix_fr_it():
     # auf die Fallback-Extraktion durchfaellt).
     assert csv_loaders.parse_range("vers ca. 5.5") == (5.5, 5.5)
     assert csv_loaders.parse_range("ca. vers 5.5") == (5.5, 5.5)
-    assert csv_loaders.parse_range("environ approx 2.65 ± 0.05") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("environ approx 2.65 ± 0.05") == pytest.approx(
+        (2.60, 2.70)
+    )
     # Kein False-Positive fuer aehnlich beginnende Woerter - der Praefix muss
     # durch ``\s+`` vom Rest getrennt sein (spiegelt den identischen
     # Kollisions-Schutz aus :data:`stonebook.migration.validators._APPROX_PREFIX`
@@ -5172,18 +5285,28 @@ def test_parse_range_annaeherungs_praefix_hearsay():
     # DE-Hearsay-Praefix + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("angeblich 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("angeblich 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("angeblich 2.65 ± 0.05") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("angeblich 500 ± 50") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("angeblich 2.65 ± 0.05") == pytest.approx(
+        (2.60, 2.70)
+    )
     # EN-Hearsay-Praefix + ±-Langform-Uncertainty.
     assert csv_loaders.parse_range("allegedly 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("supposedly 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("reportedly 2.65 ± 0.05") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("purportedly 100 ± 2") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("reportedly 2.65 ± 0.05") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("purportedly 100 ± 2") == pytest.approx(
+        (98.0, 102.0)
+    )
     # EN-Vermutungs-Marker ``presumably`` (bereits in
     # stonebook.migration.validators._APPROX_PREFIX gepflegt, jetzt symmetrisch
     # auf die Wert-Achse).
     assert csv_loaders.parse_range("presumably 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("presumably 500 ± 50") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("presumably 500 ± 50") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet (Excel-Autocorrect uppercase Anfang, gemischtes
     # Kanon, Caps-Lock aus Katalog-Import).
     assert csv_loaders.parse_range("Angeblich 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
@@ -5198,37 +5321,69 @@ def test_parse_range_annaeherungs_praefix_hearsay():
     assert csv_loaders.parse_range("allegedly 2.65(5)") == pytest.approx((2.60, 2.70))
     assert csv_loaders.parse_range("reportedly 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("purportedly 100(2)") == pytest.approx((98.0, 102.0))
-    assert csv_loaders.parse_range("supposedly 12.345(67)") == pytest.approx((12.278, 12.412))
+    assert csv_loaders.parse_range("supposedly 12.345(67)") == pytest.approx(
+        (12.278, 12.412)
+    )
     assert csv_loaders.parse_range("presumably 100(2)") == pytest.approx((98.0, 102.0))
     # Hearsay-Praefix + ASCII-Ersatzformen der Uncertainty-Struktur.
     assert csv_loaders.parse_range("angeblich 5.5 +/- 0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("allegedly 5.5+/-0.3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("supposedly 5.5+-0.3") == pytest.approx((5.2, 5.8))
     # Hearsay-Praefix + Uncertainty + Trailing-Einheit.
-    assert csv_loaders.parse_range("angeblich 500 ± 50 CHF") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("allegedly 500 ± 50 EUR") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("reportedly 2.65 ± 0.05 g/cm³") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("supposedly 5.5 ± 0.3 mm") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("purportedly 5.5(3) Mohs") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("angeblich 500 ± 50 CHF") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("allegedly 500 ± 50 EUR") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("reportedly 2.65 ± 0.05 g/cm³") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("supposedly 5.5 ± 0.3 mm") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("purportedly 5.5(3) Mohs") == pytest.approx(
+        (5.2, 5.8)
+    )
     # Hearsay-Praefix + DE-Komma-Dezimal-Locale.
-    assert csv_loaders.parse_range("angeblich 2,65 ± 0,05") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("angeblich 2,65 ± 0,05") == pytest.approx(
+        (2.60, 2.70)
+    )
     assert csv_loaders.parse_range("allegedly 5,5 ± 0,3") == pytest.approx((5.2, 5.8))
     # Verkettung mit Leading-Waehrungs-Marker (die Rekursion loest die Praefixe
     # sequentiell auf - Hearsay-Marker + Waehrungs-Marker + Uncertainty).
-    assert csv_loaders.parse_range("angeblich CHF 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("allegedly USD 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("reportedly EUR 500 ± 50") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("angeblich CHF 500 ± 50") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("allegedly USD 500 ± 50") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("reportedly EUR 500 ± 50") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Verkettung mit Trailing-Approx-Suffix (die beidseitige Marker-Kombination
     # loest via Leading-Strip gefolgt vom Trailing-Strip in einer Rekursion auf).
-    assert csv_loaders.parse_range("angeblich 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("allegedly 5.5 ± 0.3, ca.") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("angeblich 500 ± 50, ca.") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("allegedly 5.5 ± 0.3, ca.") == pytest.approx(
+        (5.2, 5.8)
+    )
     # Verkettung mit anderem Approx-Praefix (Rekursion loest beide sequentiell auf).
-    assert csv_loaders.parse_range("angeblich ca. 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("allegedly circa 5.5 ± 0.3") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("angeblich ca. 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("allegedly circa 5.5 ± 0.3") == pytest.approx(
+        (5.2, 5.8)
+    )
     # Negatives Zentrum mit Hearsay-Praefix (Kryo-/Isotopen-Werte in
     # zweitrangigen Provenienz-Notizen).
-    assert csv_loaders.parse_range("angeblich -1.5 ± 0.3") == pytest.approx((-1.8, -1.2))
-    assert csv_loaders.parse_range("reportedly -2.65(5)") == pytest.approx((-2.70, -2.60))
+    assert csv_loaders.parse_range("angeblich -1.5 ± 0.3") == pytest.approx(
+        (-1.8, -1.2)
+    )
+    assert csv_loaders.parse_range("reportedly -2.65(5)") == pytest.approx(
+        (-2.70, -2.60)
+    )
     # Hearsay-Praefix + Range-Notation (die Range-Grenzen laufen in die
     # Fallback-Zahl-Extraktion nach dem Praefix-Strip).
     assert csv_loaders.parse_range("angeblich 5.5-7.5") == (5.5, 7.5)
@@ -5299,9 +5454,15 @@ def test_parse_range_trailing_annaeherungs_suffix():
     assert csv_loaders.parse_range("100 ± 2, ungefaehr") == pytest.approx((98.0, 102.0))
     # Uncertainty + Einheit + Komma-Trenner + Trailing-Marker: haeufigste
     # Sammler-Notation aus mineralogischen Etiketten mit Nachtrag-Marker.
-    assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³, ca.") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("2.65(5) g/cm³, circa") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("5.5 ± 0.3 Mohs, geschaetzt") == pytest.approx((5.2, 5.8))
+    assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³, ca.") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("2.65(5) g/cm³, circa") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("5.5 ± 0.3 Mohs, geschaetzt") == pytest.approx(
+        (5.2, 5.8)
+    )
     # Case-Insensitivitaet (spiegelt _APPROX_VALUE_PREFIX-Konvention).
     assert csv_loaders.parse_range("5.5 CA.") == (5.5, 5.5)
     assert csv_loaders.parse_range("5.5 Circa") == (5.5, 5.5)
@@ -5371,11 +5532,19 @@ def test_parse_range_trailing_annaeherungs_suffix_presumably():
     assert csv_loaders.parse_range("5.5 ± 0.3, presumably") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5(3), presumably") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("2.65(5), presumably") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("100 ± 2, presumably") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("100 ± 2, presumably") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Uncertainty + Einheit + Komma-Trenner + Trailing ``presumably``.
-    assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³, presumably") == pytest.approx((2.60, 2.70))
-    assert csv_loaders.parse_range("5.5 ± 0.3 Mohs, presumably") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("500 ± 50 CHF, presumably") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("2.65 ± 0.05 g/cm³, presumably") == pytest.approx(
+        (2.60, 2.70)
+    )
+    assert csv_loaders.parse_range("5.5 ± 0.3 Mohs, presumably") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("500 ± 50 CHF, presumably") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Reine Wert-Zelle + Trailing ``presumably`` (verlustfrei via Fallback).
     assert csv_loaders.parse_range("500 presumably") == (500.0, 500.0)
     assert csv_loaders.parse_range("500 presumably.") == (500.0, 500.0)
@@ -5384,9 +5553,15 @@ def test_parse_range_trailing_annaeherungs_suffix_presumably():
     assert csv_loaders.parse_range("5.5 ± 0.3, PRESUMABLY") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("5.5 ± 0.3, Presumably") == pytest.approx((5.2, 5.8))
     # Leading + Trailing ``presumably`` in einer Rekursion.
-    assert csv_loaders.parse_range("ca. 5.5 ± 0.3, presumably") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("presumably 5.5 ± 0.3, presumably") == pytest.approx((5.2, 5.8))
-    assert csv_loaders.parse_range("etwa 2.65(5), presumably") == pytest.approx((2.60, 2.70))
+    assert csv_loaders.parse_range("ca. 5.5 ± 0.3, presumably") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("presumably 5.5 ± 0.3, presumably") == pytest.approx(
+        (5.2, 5.8)
+    )
+    assert csv_loaders.parse_range("etwa 2.65(5), presumably") == pytest.approx(
+        (2.60, 2.70)
+    )
     # DE-Komma-Dezimal-Locale + Trailing ``presumably``.
     assert csv_loaders.parse_range("5,5 ± 0,3, presumably") == pytest.approx((5.2, 5.8))
     # Range + Trailing ``presumably`` (die Range-Grenzen bleiben nach dem Strip).
@@ -5422,10 +5597,10 @@ def test_read_ids_from_file_basisformen(tmp_path):
     p.write_text(
         "# Erste Charge - Kommentar am Zeilenanfang wird uebersprungen\n"
         "OBJ_0001\n"
-        "\n"                                # Leerzeile
-        "  OBJ-43   # inline-Kommentar\n"   # inline-Kommentar wird gestrippt
+        "\n"  # Leerzeile
+        "  OBJ-43   # inline-Kommentar\n"  # inline-Kommentar wird gestrippt
         "Objekt 3\n"
-        "   \n"                             # nur Whitespace = leer
+        "   \n"  # nur Whitespace = leer
         "  # eingerueckter Kommentar\n"
         "3\n",
         encoding="utf-8",
@@ -5814,9 +5989,9 @@ def test_parse_range_range_starter_wort_dual_use():
     assert csv_loaders.parse_range("ab 5-7") == (5.0, 7.0)
     assert csv_loaders.parse_range("from 5 - 7") == (5.0, 7.0)
     assert csv_loaders.parse_range("ab 5 - 7") == (5.0, 7.0)
-    assert csv_loaders.parse_range("from 5–7") == (5.0, 7.0)   # en-dash
-    assert csv_loaders.parse_range("ab 5—7") == (5.0, 7.0)     # em-dash
-    assert csv_loaders.parse_range("from 5−7") == (5.0, 7.0)   # U+2212 minus
+    assert csv_loaders.parse_range("from 5–7") == (5.0, 7.0)  # en-dash
+    assert csv_loaders.parse_range("ab 5—7") == (5.0, 7.0)  # em-dash
+    assert csv_loaders.parse_range("from 5−7") == (5.0, 7.0)  # U+2212 minus
     # Range-Starter mit Einheit auf beiden Grenzen (Standard-Katalog-
     # Notation).
     assert csv_loaders.parse_range("from 5 mm to 7 mm") == (5.0, 7.0)
@@ -6071,7 +6246,9 @@ def test_parse_range_leading_currency_prefix_mit_uncertainty():
     # -> Waehrungs-Strip -> "500 ± 50, ca." -> Trailing-Suffix-Strip ->
     # "500 ± 50" -> Uncertainty-Match.
     assert csv_loaders.parse_range("CHF 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("$500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("$500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     assert csv_loaders.parse_range("€2.65(5), circa") == pytest.approx((2.60, 2.70))
     # Case-Insensitivitaet: Excel-Autocorrect "Chf"/"Usd" und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
@@ -6088,7 +6265,9 @@ def test_parse_range_leading_currency_prefix_mit_uncertainty():
     assert csv_loaders.parse_range("CHF 5.5 ± 0.3 Mohs") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("$100 ± 2 HV") == pytest.approx((98.0, 102.0))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation.
-    assert csv_loaders.parse_range("CHF 500 ± 50 (Schaetzung)") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("CHF 500 ± 50 (Schaetzung)") == pytest.approx(
+        (450.0, 550.0)
+    )
     assert csv_loaders.parse_range("€2.65(5) [Ref 42]") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Satzzeichen (Excel-CSV-Zeilen-Ende-
     # Punkt/Komma aus Editor-Autocomplete).
@@ -6207,7 +6386,9 @@ def test_parse_range_leading_currency_prefix_mad_ron_regional_waehrungen():
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker
     # (via _APPROX_VALUE_SUFFIX-Strip in der Rekursion).
     assert csv_loaders.parse_range("MAD 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("RON 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("RON 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect ``Mad``/``Ron`` und
     # lowercase-Notation ``mad``/``ron`` aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("mad 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6219,11 +6400,17 @@ def test_parse_range_leading_currency_prefix_mad_ron_regional_waehrungen():
     assert csv_loaders.parse_range("MAD 5,5 ± 0,3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("RON 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit.
-    assert csv_loaders.parse_range("MAD 500 ± 50 pro Stueck") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("MAD 500 ± 50 pro Stueck") == pytest.approx(
+        (450.0, 550.0)
+    )
     assert csv_loaders.parse_range("RON 100 ± 2 per kg") == pytest.approx((98.0, 102.0))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation.
-    assert csv_loaders.parse_range("MAD 500 ± 50 (Mibladen)") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("RON 100(2) [Cavnic]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("MAD 500 ± 50 (Mibladen)") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("RON 100(2) [Cavnic]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Kollisionsschutz: Fremdwoerter, die zufaellig mit ``MAD``/``RON``
     # beginnen (``Madagascar`` als Mineral-Herkunftsland, ``Madame``/
     # ``madly`` als EN/FR-Fremdwoerter, ``Ronald``/``Ronde``/``Rondell``
@@ -6308,7 +6495,9 @@ def test_parse_range_leading_currency_prefix_uah_ukrainische_hryvnia():
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker
     # (via _APPROX_VALUE_SUFFIX-Strip in der Rekursion).
     assert csv_loaders.parse_range("UAH 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("UAH 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("UAH 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect ``Uah`` und lowercase-
     # Notation ``uah`` aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("uah 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6319,11 +6508,17 @@ def test_parse_range_leading_currency_prefix_uah_ukrainische_hryvnia():
     assert csv_loaders.parse_range("UAH 5,5 ± 0,3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("UAH 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit.
-    assert csv_loaders.parse_range("UAH 500 ± 50 pro Stueck") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("UAH 500 ± 50 pro Stueck") == pytest.approx(
+        (450.0, 550.0)
+    )
     assert csv_loaders.parse_range("UAH 100 ± 2 per kg") == pytest.approx((98.0, 102.0))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation (Fundort).
-    assert csv_loaders.parse_range("UAH 5000 ± 500 (Volodarsk-Volynskyi)") == pytest.approx((4500.0, 5500.0))
-    assert csv_loaders.parse_range("UAH 100(2) [Kryvyi Rih]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range(
+        "UAH 5000 ± 500 (Volodarsk-Volynskyi)"
+    ) == pytest.approx((4500.0, 5500.0))
+    assert csv_loaders.parse_range("UAH 100(2) [Kryvyi Rih]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Regress-Anker: Waehrungs-Praefix vor reiner Zahl (ohne Uncertainty)
     # bleibt rueckwaerts-kompatibel - der Praefix wird gestrippt und die
     # reine Zahl-Extraktion laeuft weiter mit identischem Ergebnis.
@@ -6400,7 +6595,9 @@ def test_parse_range_leading_currency_prefix_pkr_pakistanische_rupie():
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker
     # (via _APPROX_VALUE_SUFFIX-Strip in der Rekursion).
     assert csv_loaders.parse_range("PKR 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("PKR 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("PKR 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect ``Pkr`` und lowercase-
     # Notation ``pkr`` aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("pkr 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6411,11 +6608,17 @@ def test_parse_range_leading_currency_prefix_pkr_pakistanische_rupie():
     assert csv_loaders.parse_range("PKR 5,5 ± 0,3") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("PKR 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit.
-    assert csv_loaders.parse_range("PKR 500 ± 50 pro Stueck") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("PKR 500 ± 50 pro Stueck") == pytest.approx(
+        (450.0, 550.0)
+    )
     assert csv_loaders.parse_range("PKR 100 ± 2 per kg") == pytest.approx((98.0, 102.0))
     # Praefix + Uncertainty + Trailing-Klammer-Annotation (Fundort).
-    assert csv_loaders.parse_range("PKR 5000 ± 500 (Skardu, Baltistan)") == pytest.approx((4500.0, 5500.0))
-    assert csv_loaders.parse_range("PKR 100(2) [Shengus]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range(
+        "PKR 5000 ± 500 (Skardu, Baltistan)"
+    ) == pytest.approx((4500.0, 5500.0))
+    assert csv_loaders.parse_range("PKR 100(2) [Shengus]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Regress-Anker: Waehrungs-Praefix vor reiner Zahl (ohne Uncertainty)
     # bleibt rueckwaerts-kompatibel - der Praefix wird gestrippt und die
     # reine Zahl-Extraktion laeuft weiter mit identischem Ergebnis.
@@ -6539,7 +6742,9 @@ def test_parse_range_leading_currency_prefix_tzs_tansanischer_schilling():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("TZS 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("TZS 1200000 ± 50000") == pytest.approx((1150000.0, 1250000.0))
+    assert csv_loaders.parse_range("TZS 1200000 ± 50000") == pytest.approx(
+        (1150000.0, 1250000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("TZS 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("TZS 100(2)") == pytest.approx((98.0, 102.0))
@@ -6551,7 +6756,9 @@ def test_parse_range_leading_currency_prefix_tzs_tansanischer_schilling():
     assert csv_loaders.parse_range("circa TZS 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("TZS 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("TZS 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("TZS 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect ``Tzs`` und lowercase-
     # Notation ``tzs`` aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("tzs 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6563,9 +6770,15 @@ def test_parse_range_leading_currency_prefix_tzs_tansanischer_schilling():
     assert csv_loaders.parse_range("TZS 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("TZS 500 ± 50 pro Karat") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("TZS 1200000 ± 50000 (Merelani Block D)") == pytest.approx((1150000.0, 1250000.0))
-    assert csv_loaders.parse_range("TZS 100(2) [Longido]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("TZS 500 ± 50 pro Karat") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range(
+        "TZS 1200000 ± 50000 (Merelani Block D)"
+    ) == pytest.approx((1150000.0, 1250000.0))
+    assert csv_loaders.parse_range("TZS 100(2) [Longido]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit TZS-Praefix.
     assert csv_loaders.parse_range("TZS > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens TZS 500") == (500.0, None)
@@ -6633,7 +6846,9 @@ def test_parse_range_leading_currency_prefix_pen_peruvian_sol():
     assert csv_loaders.parse_range("circa PEN 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("PEN 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("PEN 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("PEN 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("pen 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6645,9 +6860,15 @@ def test_parse_range_leading_currency_prefix_pen_peruvian_sol():
     assert csv_loaders.parse_range("PEN 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("PEN 500 ± 50 pro Stueck") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("PEN 1500 ± 100 (Cerro de Pasco)") == pytest.approx((1400.0, 1600.0))
-    assert csv_loaders.parse_range("PEN 100(2) [Huanzala]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("PEN 500 ± 50 pro Stueck") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("PEN 1500 ± 100 (Cerro de Pasco)") == pytest.approx(
+        (1400.0, 1600.0)
+    )
+    assert csv_loaders.parse_range("PEN 100(2) [Huanzala]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit PEN-Praefix.
     assert csv_loaders.parse_range("PEN > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens PEN 500") == (500.0, None)
@@ -6718,7 +6939,9 @@ def test_parse_range_leading_currency_prefix_cop_colombian_peso():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("COP 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("COP 5000000 ± 500000") == pytest.approx((4500000.0, 5500000.0))
+    assert csv_loaders.parse_range("COP 5000000 ± 500000") == pytest.approx(
+        (4500000.0, 5500000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("COP 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("COP 100(2)") == pytest.approx((98.0, 102.0))
@@ -6730,7 +6953,9 @@ def test_parse_range_leading_currency_prefix_cop_colombian_peso():
     assert csv_loaders.parse_range("circa COP 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("COP 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("COP 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("COP 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("cop 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6741,9 +6966,15 @@ def test_parse_range_leading_currency_prefix_cop_colombian_peso():
     assert csv_loaders.parse_range("COP 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("COP 500 ± 50 pro Karat") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("COP 4500000 ± 500000 (Muzo)") == pytest.approx((4000000.0, 5000000.0))
-    assert csv_loaders.parse_range("COP 100(2) [Chivor]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("COP 500 ± 50 pro Karat") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("COP 4500000 ± 500000 (Muzo)") == pytest.approx(
+        (4000000.0, 5000000.0)
+    )
+    assert csv_loaders.parse_range("COP 100(2) [Chivor]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit COP-Praefix.
     assert csv_loaders.parse_range("COP > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens COP 500") == (500.0, None)
@@ -6821,7 +7052,9 @@ def test_parse_range_leading_currency_prefix_mmk_myanmar_kyat():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("MMK 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("MMK 2000000 ± 200000") == pytest.approx((1800000.0, 2200000.0))
+    assert csv_loaders.parse_range("MMK 2000000 ± 200000") == pytest.approx(
+        (1800000.0, 2200000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("MMK 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("MMK 100(2)") == pytest.approx((98.0, 102.0))
@@ -6833,7 +7066,9 @@ def test_parse_range_leading_currency_prefix_mmk_myanmar_kyat():
     assert csv_loaders.parse_range("circa MMK 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("MMK 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("MMK 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("MMK 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("mmk 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6844,9 +7079,15 @@ def test_parse_range_leading_currency_prefix_mmk_myanmar_kyat():
     assert csv_loaders.parse_range("MMK 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("MMK 500 ± 50 pro Karat") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("MMK 2100000 ± 200000 (Mogok)") == pytest.approx((1900000.0, 2300000.0))
-    assert csv_loaders.parse_range("MMK 100(2) [Hpakant]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("MMK 500 ± 50 pro Karat") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("MMK 2100000 ± 200000 (Mogok)") == pytest.approx(
+        (1900000.0, 2300000.0)
+    )
+    assert csv_loaders.parse_range("MMK 100(2) [Hpakant]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit MMK-Praefix.
     assert csv_loaders.parse_range("MMK > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens MMK 500") == (500.0, None)
@@ -6923,7 +7164,9 @@ def test_parse_range_leading_currency_prefix_clp_chilenischer_peso():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("CLP 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("CLP 1000000 ± 100000") == pytest.approx((900000.0, 1100000.0))
+    assert csv_loaders.parse_range("CLP 1000000 ± 100000") == pytest.approx(
+        (900000.0, 1100000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("CLP 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("CLP 100(2)") == pytest.approx((98.0, 102.0))
@@ -6935,7 +7178,9 @@ def test_parse_range_leading_currency_prefix_clp_chilenischer_peso():
     assert csv_loaders.parse_range("circa CLP 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("CLP 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("CLP 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("CLP 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("clp 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -6946,9 +7191,15 @@ def test_parse_range_leading_currency_prefix_clp_chilenischer_peso():
     assert csv_loaders.parse_range("CLP 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("CLP 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("CLP 950000 ± 100000 (Chuquicamata)") == pytest.approx((850000.0, 1050000.0))
-    assert csv_loaders.parse_range("CLP 100(2) [El Teniente]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("CLP 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range(
+        "CLP 950000 ± 100000 (Chuquicamata)"
+    ) == pytest.approx((850000.0, 1050000.0))
+    assert csv_loaders.parse_range("CLP 100(2) [El Teniente]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit CLP-Praefix.
     assert csv_loaders.parse_range("CLP > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens CLP 500") == (500.0, None)
@@ -7032,7 +7283,9 @@ def test_parse_range_leading_currency_prefix_isk_islaendische_krone():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("ISK 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ISK 140000 ± 14000") == pytest.approx((126000.0, 154000.0))
+    assert csv_loaders.parse_range("ISK 140000 ± 14000") == pytest.approx(
+        (126000.0, 154000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("ISK 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("ISK 100(2)") == pytest.approx((98.0, 102.0))
@@ -7044,7 +7297,9 @@ def test_parse_range_leading_currency_prefix_isk_islaendische_krone():
     assert csv_loaders.parse_range("circa ISK 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("ISK 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ISK 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("ISK 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("isk 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7055,9 +7310,15 @@ def test_parse_range_leading_currency_prefix_isk_islaendische_krone():
     assert csv_loaders.parse_range("ISK 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("ISK 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ISK 140000 ± 14000 (Teigarhorn)") == pytest.approx((126000.0, 154000.0))
-    assert csv_loaders.parse_range("ISK 100(2) [Berufjord]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("ISK 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("ISK 140000 ± 14000 (Teigarhorn)") == pytest.approx(
+        (126000.0, 154000.0)
+    )
+    assert csv_loaders.parse_range("ISK 100(2) [Berufjord]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit ISK-Praefix.
     assert csv_loaders.parse_range("ISK > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens ISK 500") == (500.0, None)
@@ -7147,7 +7408,9 @@ def test_parse_range_leading_currency_prefix_lkr_srilanka_rupee():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("LKR 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("LKR 300000 ± 30000") == pytest.approx((270000.0, 330000.0))
+    assert csv_loaders.parse_range("LKR 300000 ± 30000") == pytest.approx(
+        (270000.0, 330000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("LKR 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("LKR 100(2)") == pytest.approx((98.0, 102.0))
@@ -7159,7 +7422,9 @@ def test_parse_range_leading_currency_prefix_lkr_srilanka_rupee():
     assert csv_loaders.parse_range("circa LKR 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("LKR 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("LKR 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("LKR 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("lkr 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7170,9 +7435,15 @@ def test_parse_range_leading_currency_prefix_lkr_srilanka_rupee():
     assert csv_loaders.parse_range("LKR 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("LKR 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("LKR 300000 ± 30000 (Ratnapura)") == pytest.approx((270000.0, 330000.0))
-    assert csv_loaders.parse_range("LKR 100(2) [Elahera]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("LKR 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("LKR 300000 ± 30000 (Ratnapura)") == pytest.approx(
+        (270000.0, 330000.0)
+    )
+    assert csv_loaders.parse_range("LKR 100(2) [Elahera]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit LKR-Praefix.
     assert csv_loaders.parse_range("LKR > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens LKR 500") == (500.0, None)
@@ -7259,7 +7530,9 @@ def test_parse_range_leading_currency_prefix_bob_bolivianischer_boliviano():
     assert csv_loaders.parse_range("circa BOB 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("BOB 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("BOB 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("BOB 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("bob 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7270,9 +7543,15 @@ def test_parse_range_leading_currency_prefix_bob_bolivianischer_boliviano():
     assert csv_loaders.parse_range("BOB 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("BOB 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("BOB 3500 ± 350 (Potosi)") == pytest.approx((3150.0, 3850.0))
-    assert csv_loaders.parse_range("BOB 100(2) [Llallagua]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("BOB 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("BOB 3500 ± 350 (Potosi)") == pytest.approx(
+        (3150.0, 3850.0)
+    )
+    assert csv_loaders.parse_range("BOB 100(2) [Llallagua]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit BOB-Praefix.
     assert csv_loaders.parse_range("BOB > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens BOB 500") == (500.0, None)
@@ -7356,7 +7635,9 @@ def test_parse_range_leading_currency_prefix_idr_indonesische_rupiah():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("IDR 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("IDR 15000000 ± 1500000") == pytest.approx((13500000.0, 16500000.0))
+    assert csv_loaders.parse_range("IDR 15000000 ± 1500000") == pytest.approx(
+        (13500000.0, 16500000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("IDR 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("IDR 100(2)") == pytest.approx((98.0, 102.0))
@@ -7368,7 +7649,9 @@ def test_parse_range_leading_currency_prefix_idr_indonesische_rupiah():
     assert csv_loaders.parse_range("circa IDR 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("IDR 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("IDR 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("IDR 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("idr 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7379,9 +7662,15 @@ def test_parse_range_leading_currency_prefix_idr_indonesische_rupiah():
     assert csv_loaders.parse_range("IDR 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("IDR 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("IDR 15000000 ± 1500000 (Kawah Ijen)") == pytest.approx((13500000.0, 16500000.0))
-    assert csv_loaders.parse_range("IDR 100(2) [Grasberg]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("IDR 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range(
+        "IDR 15000000 ± 1500000 (Kawah Ijen)"
+    ) == pytest.approx((13500000.0, 16500000.0))
+    assert csv_loaders.parse_range("IDR 100(2) [Grasberg]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit IDR-Praefix.
     assert csv_loaders.parse_range("IDR > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens IDR 500") == (500.0, None)
@@ -7454,7 +7743,9 @@ def test_parse_range_leading_currency_prefix_kes_kenianischer_schilling():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("KES 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("KES 50000 ± 5000") == pytest.approx((45000.0, 55000.0))
+    assert csv_loaders.parse_range("KES 50000 ± 5000") == pytest.approx(
+        (45000.0, 55000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("KES 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("KES 100(2)") == pytest.approx((98.0, 102.0))
@@ -7466,7 +7757,9 @@ def test_parse_range_leading_currency_prefix_kes_kenianischer_schilling():
     assert csv_loaders.parse_range("circa KES 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("KES 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("KES 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("KES 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("kes 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7477,9 +7770,15 @@ def test_parse_range_leading_currency_prefix_kes_kenianischer_schilling():
     assert csv_loaders.parse_range("KES 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("KES 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("KES 50000 ± 5000 (Taita Hills)") == pytest.approx((45000.0, 55000.0))
-    assert csv_loaders.parse_range("KES 100(2) [John Saul Mine]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("KES 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("KES 50000 ± 5000 (Taita Hills)") == pytest.approx(
+        (45000.0, 55000.0)
+    )
+    assert csv_loaders.parse_range("KES 100(2) [John Saul Mine]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit KES-Praefix.
     assert csv_loaders.parse_range("KES > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens KES 500") == (500.0, None)
@@ -7569,7 +7868,9 @@ def test_parse_range_leading_currency_prefix_mga_malagassischer_ariary():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("MGA 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("MGA 5000000 ± 500000") == pytest.approx((4500000.0, 5500000.0))
+    assert csv_loaders.parse_range("MGA 5000000 ± 500000") == pytest.approx(
+        (4500000.0, 5500000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("MGA 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("MGA 100(2)") == pytest.approx((98.0, 102.0))
@@ -7581,7 +7882,9 @@ def test_parse_range_leading_currency_prefix_mga_malagassischer_ariary():
     assert csv_loaders.parse_range("circa MGA 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("MGA 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("MGA 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("MGA 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("mga 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7592,9 +7895,15 @@ def test_parse_range_leading_currency_prefix_mga_malagassischer_ariary():
     assert csv_loaders.parse_range("MGA 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("MGA 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("MGA 5000000 ± 500000 (Antsirabe)") == pytest.approx((4500000.0, 5500000.0))
-    assert csv_loaders.parse_range("MGA 100(2) [Ilakaka]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("MGA 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("MGA 5000000 ± 500000 (Antsirabe)") == pytest.approx(
+        (4500000.0, 5500000.0)
+    )
+    assert csv_loaders.parse_range("MGA 100(2) [Ilakaka]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit MGA-Praefix.
     assert csv_loaders.parse_range("MGA > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens MGA 500") == (500.0, None)
@@ -7653,7 +7962,9 @@ def test_parse_range_leading_currency_prefix_nad_namibia_dollar():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("NAD 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("NAD 12500 ± 1250") == pytest.approx((11250.0, 13750.0))
+    assert csv_loaders.parse_range("NAD 12500 ± 1250") == pytest.approx(
+        (11250.0, 13750.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("NAD 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("NAD 100(2)") == pytest.approx((98.0, 102.0))
@@ -7665,7 +7976,9 @@ def test_parse_range_leading_currency_prefix_nad_namibia_dollar():
     assert csv_loaders.parse_range("circa NAD 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("NAD 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("NAD 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("NAD 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("nad 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7676,9 +7989,15 @@ def test_parse_range_leading_currency_prefix_nad_namibia_dollar():
     assert csv_loaders.parse_range("NAD 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("NAD 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("NAD 12500 ± 1250 (Tsumeb)") == pytest.approx((11250.0, 13750.0))
-    assert csv_loaders.parse_range("NAD 100(2) [Erongo]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("NAD 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("NAD 12500 ± 1250 (Tsumeb)") == pytest.approx(
+        (11250.0, 13750.0)
+    )
+    assert csv_loaders.parse_range("NAD 100(2) [Erongo]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit NAD-Praefix.
     assert csv_loaders.parse_range("NAD > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens NAD 500") == (500.0, None)
@@ -7739,7 +8058,9 @@ def test_parse_range_leading_currency_prefix_etb_ethiopian_birr():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("ETB 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ETB 25000 ± 2500") == pytest.approx((22500.0, 27500.0))
+    assert csv_loaders.parse_range("ETB 25000 ± 2500") == pytest.approx(
+        (22500.0, 27500.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("ETB 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("ETB 100(2)") == pytest.approx((98.0, 102.0))
@@ -7751,7 +8072,9 @@ def test_parse_range_leading_currency_prefix_etb_ethiopian_birr():
     assert csv_loaders.parse_range("circa ETB 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("ETB 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ETB 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("ETB 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("etb 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7762,9 +8085,15 @@ def test_parse_range_leading_currency_prefix_etb_ethiopian_birr():
     assert csv_loaders.parse_range("ETB 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("ETB 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ETB 25000 ± 2500 (Welo)") == pytest.approx((22500.0, 27500.0))
-    assert csv_loaders.parse_range("ETB 100(2) [Mezezo]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("ETB 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("ETB 25000 ± 2500 (Welo)") == pytest.approx(
+        (22500.0, 27500.0)
+    )
+    assert csv_loaders.parse_range("ETB 100(2) [Mezezo]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit ETB-Praefix.
     assert csv_loaders.parse_range("ETB > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens ETB 500") == (500.0, None)
@@ -7809,7 +8138,9 @@ def test_parse_range_leading_currency_prefix_ars_argentinischer_peso():
     """
     # ISO-4217-Code + ±-Langform-Uncertainty.
     assert csv_loaders.parse_range("ARS 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ARS 50000 ± 5000") == pytest.approx((45000.0, 55000.0))
+    assert csv_loaders.parse_range("ARS 50000 ± 5000") == pytest.approx(
+        (45000.0, 55000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("ARS 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("ARS 100(2)") == pytest.approx((98.0, 102.0))
@@ -7821,7 +8152,9 @@ def test_parse_range_leading_currency_prefix_ars_argentinischer_peso():
     assert csv_loaders.parse_range("circa ARS 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("ARS 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ARS 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("ARS 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase.
     assert csv_loaders.parse_range("ars 500 ± 50") == pytest.approx((450.0, 550.0))
     assert csv_loaders.parse_range("Ars 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7831,9 +8164,15 @@ def test_parse_range_leading_currency_prefix_ars_argentinischer_peso():
     assert csv_loaders.parse_range("ARS 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("ARS 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("ARS 50000 ± 5000 (Capillitas)") == pytest.approx((45000.0, 55000.0))
-    assert csv_loaders.parse_range("ARS 100(2) [Catamarca]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("ARS 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("ARS 50000 ± 5000 (Capillitas)") == pytest.approx(
+        (45000.0, 55000.0)
+    )
+    assert csv_loaders.parse_range("ARS 100(2) [Catamarca]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit ARS-Praefix.
     assert csv_loaders.parse_range("ARS > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens ARS 500") == (500.0, None)
@@ -7883,7 +8222,9 @@ def test_parse_range_leading_currency_prefix_egp_egyptian_pound():
     """
     # ISO-4217-Code + ±-Langform-Uncertainty.
     assert csv_loaders.parse_range("EGP 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("EGP 15000 ± 1500") == pytest.approx((13500.0, 16500.0))
+    assert csv_loaders.parse_range("EGP 15000 ± 1500") == pytest.approx(
+        (13500.0, 16500.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("EGP 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("EGP 100(2)") == pytest.approx((98.0, 102.0))
@@ -7895,7 +8236,9 @@ def test_parse_range_leading_currency_prefix_egp_egyptian_pound():
     assert csv_loaders.parse_range("circa EGP 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("EGP 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("EGP 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("EGP 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase.
     assert csv_loaders.parse_range("egp 500 ± 50") == pytest.approx((450.0, 550.0))
     assert csv_loaders.parse_range("Egp 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7905,8 +8248,12 @@ def test_parse_range_leading_currency_prefix_egp_egyptian_pound():
     assert csv_loaders.parse_range("EGP 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("EGP 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("EGP 15000 ± 1500 (Wadi Sikait)") == pytest.approx((13500.0, 16500.0))
+    assert csv_loaders.parse_range("EGP 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("EGP 15000 ± 1500 (Wadi Sikait)") == pytest.approx(
+        (13500.0, 16500.0)
+    )
     assert csv_loaders.parse_range("EGP 100(2) [Sinai]") == pytest.approx((98.0, 102.0))
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit EGP-Praefix.
     assert csv_loaders.parse_range("EGP > 500") == (500.0, None)
@@ -7948,7 +8295,9 @@ def test_parse_range_leading_currency_prefix_dop_dominikanischer_peso():
     """
     # ISO-4217-Code + ±-Langform-Uncertainty.
     assert csv_loaders.parse_range("DOP 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("DOP 15000 ± 1500") == pytest.approx((13500.0, 16500.0))
+    assert csv_loaders.parse_range("DOP 15000 ± 1500") == pytest.approx(
+        (13500.0, 16500.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("DOP 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("DOP 100(2)") == pytest.approx((98.0, 102.0))
@@ -7960,7 +8309,9 @@ def test_parse_range_leading_currency_prefix_dop_dominikanischer_peso():
     assert csv_loaders.parse_range("circa DOP 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("DOP 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("DOP 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("DOP 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase.
     assert csv_loaders.parse_range("dop 500 ± 50") == pytest.approx((450.0, 550.0))
     assert csv_loaders.parse_range("Dop 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -7970,9 +8321,15 @@ def test_parse_range_leading_currency_prefix_dop_dominikanischer_peso():
     assert csv_loaders.parse_range("DOP 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("DOP 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("DOP 15000 ± 1500 (Los Chupaderos)") == pytest.approx((13500.0, 16500.0))
-    assert csv_loaders.parse_range("DOP 100(2) [Barahona]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("DOP 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range(
+        "DOP 15000 ± 1500 (Los Chupaderos)"
+    ) == pytest.approx((13500.0, 16500.0))
+    assert csv_loaders.parse_range("DOP 100(2) [Barahona]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit DOP-Praefix.
     assert csv_loaders.parse_range("DOP > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens DOP 500") == (500.0, None)
@@ -8056,7 +8413,9 @@ def test_parse_range_leading_currency_prefix_ngn_nigerianischer_naira():
     # ISO-4217-Code + ±-Langform-Uncertainty. Der Praefix wird gestrippt,
     # die publizierte Toleranz laeuft in den _PLUS_MINUS_UNCERTAINTY-Zweig.
     assert csv_loaders.parse_range("NGN 500 ± 50") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("NGN 150000 ± 15000") == pytest.approx((135000.0, 165000.0))
+    assert csv_loaders.parse_range("NGN 150000 ± 15000") == pytest.approx(
+        (135000.0, 165000.0)
+    )
     # IUCr-Kompakt-Uncertainty ``N(M)`` mit Leading-Waehrungs-Marker.
     assert csv_loaders.parse_range("NGN 5.5(3)") == pytest.approx((5.2, 5.8))
     assert csv_loaders.parse_range("NGN 100(2)") == pytest.approx((98.0, 102.0))
@@ -8068,7 +8427,9 @@ def test_parse_range_leading_currency_prefix_ngn_nigerianischer_naira():
     assert csv_loaders.parse_range("circa NGN 5.5(3)") == pytest.approx((5.2, 5.8))
     # Kombination Leading-Waehrung + Uncertainty + Trailing-Approx-Marker.
     assert csv_loaders.parse_range("NGN 500 ± 50, ca.") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("NGN 500 ± 50 geschaetzt") == pytest.approx((450.0, 550.0))
+    assert csv_loaders.parse_range("NGN 500 ± 50 geschaetzt") == pytest.approx(
+        (450.0, 550.0)
+    )
     # Case-Insensitivitaet: Excel-Autocorrect-Capitalize und lowercase-
     # Notation aus Konsolen-Tools ohne Caps-Lock.
     assert csv_loaders.parse_range("ngn 500 ± 50") == pytest.approx((450.0, 550.0))
@@ -8079,9 +8440,15 @@ def test_parse_range_leading_currency_prefix_ngn_nigerianischer_naira():
     assert csv_loaders.parse_range("NGN 2,65(5)") == pytest.approx((2.60, 2.70))
     # Praefix + Uncertainty + Trailing-Einheit / Trailing-Klammer-
     # Annotation (Fundort).
-    assert csv_loaders.parse_range("NGN 500 ± 50 pro Stufe") == pytest.approx((450.0, 550.0))
-    assert csv_loaders.parse_range("NGN 150000 ± 15000 (Ogbomosho)") == pytest.approx((135000.0, 165000.0))
-    assert csv_loaders.parse_range("NGN 100(2) [Jos Plateau]") == pytest.approx((98.0, 102.0))
+    assert csv_loaders.parse_range("NGN 500 ± 50 pro Stufe") == pytest.approx(
+        (450.0, 550.0)
+    )
+    assert csv_loaders.parse_range("NGN 150000 ± 15000 (Ogbomosho)") == pytest.approx(
+        (135000.0, 165000.0)
+    )
+    assert csv_loaders.parse_range("NGN 100(2) [Jos Plateau]") == pytest.approx(
+        (98.0, 102.0)
+    )
     # Vergleichs-Marker und mindestens/hoechstens-Formen mit NGN-Praefix.
     assert csv_loaders.parse_range("NGN > 500") == (500.0, None)
     assert csv_loaders.parse_range("mindestens NGN 500") == (500.0, None)
@@ -8123,10 +8490,7 @@ def test_read_ids_from_file_leerdatei_und_nur_kommentare_liefern_leere_liste(tmp
 
     p_comments = tmp_path / "nur_kommentare.txt"
     p_comments.write_text(
-        "# Kopfzeile\n"
-        "\n"
-        "   # eingerueckter Kommentar\n"
-        "   \n",
+        "# Kopfzeile\n\n   # eingerueckter Kommentar\n   \n",
         encoding="utf-8",
     )
     assert read_ids_from_file(p_comments) == []

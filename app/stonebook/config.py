@@ -1,4 +1,5 @@
 """Pfade, Repo-Root-Erkennung und App-Einstellungen."""
+
 import sys
 from pathlib import Path
 
@@ -75,6 +76,7 @@ def resources_dir() -> Path:
 def get_api_key() -> str:
     try:
         import keyring
+
         return keyring.get_password(KEYRING_SERVICE, KEYRING_USER) or ""
     except Exception:
         return ""
@@ -82,6 +84,7 @@ def get_api_key() -> str:
 
 def set_api_key(key: str) -> None:
     import keyring
+
     if key:
         keyring.set_password(KEYRING_SERVICE, KEYRING_USER, key)
     else:
@@ -108,6 +111,7 @@ def set_max_images(n: int) -> None:
 
 
 # --- KI-Backend ---------------------------------------------------------
+
 
 def get_backend() -> str:
     return str(settings().value("ai_backend", BACKEND_ANTHROPIC))
@@ -136,6 +140,7 @@ def set_local_model(model: str) -> None:
 def get_local_api_key() -> str:
     try:
         import keyring
+
         return keyring.get_password(KEYRING_SERVICE, KEYRING_USER_LOCAL) or ""
     except Exception:
         return ""
@@ -143,6 +148,7 @@ def get_local_api_key() -> str:
 
 def set_local_api_key(key: str) -> None:
     import keyring
+
     if key:
         keyring.set_password(KEYRING_SERVICE, KEYRING_USER_LOCAL, key)
     else:
@@ -170,12 +176,16 @@ def ai_is_configured() -> bool:
 def build_provider():
     """Erzeugt den konfigurierten Provider (oder wirft bei fehlender Konfiguration)."""
     from stonebook.ai.providers import AnthropicProvider, OpenAICompatProvider
+
     timeout = get_timeout()
     if get_backend() == BACKEND_LOCAL:
         if not get_local_base_url() or not get_local_model():
-            raise RuntimeError("Lokales Backend nicht konfiguriert (Base-URL/Modell fehlt).")
-        return OpenAICompatProvider(get_local_base_url(), get_local_model(),
-                                    get_local_api_key(), timeout)
+            raise RuntimeError(
+                "Lokales Backend nicht konfiguriert (Base-URL/Modell fehlt)."
+            )
+        return OpenAICompatProvider(
+            get_local_base_url(), get_local_model(), get_local_api_key(), timeout
+        )
     if not get_api_key():
         raise RuntimeError("Kein Anthropic-API-Key hinterlegt.")
     return AnthropicProvider(get_api_key(), get_model(), timeout)

@@ -1,5 +1,4 @@
 import pytest
-
 from stonebook.migration.validators import parse_coordinates, parse_iso_date
 
 
@@ -392,7 +391,9 @@ def test_parse_iso_date_englische_month_first_tages_range():
     # Schreibung)
     assert parse_iso_date("FEB 3 - FEB 8, 2024") == "2024-02-03"
     assert parse_iso_date("feb 3 - feb 8, 2024") == "2024-02-03"
-    assert parse_iso_date("Feb 3 - MAR 5, 2024") == "2024-02-03"  # cross with mixed case
+    assert (
+        parse_iso_date("Feb 3 - MAR 5, 2024") == "2024-02-03"
+    )  # cross with mixed case
     # Kombination mit Annaeherungspraefix (via Rekursion)
     assert parse_iso_date("ca. Feb 3 - Feb 8, 2024") == "2024-02-03"
     assert parse_iso_date("circa March 3 - April 5, 2024") == "2024-03-03"
@@ -632,7 +633,9 @@ def test_parse_iso_date_englische_of_konstruktion():
     assert parse_iso_date("(the 15th of June 2020)") == "2020-06-15"
     # Grenzfaelle: ungueltige Tage/Monate/Jahre -> None
     assert parse_iso_date("the 32nd of June 2020") is None  # Tag > 31
-    assert parse_iso_date("the 30th of February 2020") is None  # 30. Feb existiert nicht
+    assert (
+        parse_iso_date("the 30th of February 2020") is None
+    )  # 30. Feb existiert nicht
     assert parse_iso_date("the 31st of April 2020") is None  # 31. April existiert nicht
     assert parse_iso_date("the 4th of Foo 2019") is None  # Unbekannter Monat
     assert parse_iso_date("the 4th of July 1700") is None  # Jahr vor 1800
@@ -643,7 +646,9 @@ def test_parse_iso_date_englische_of_konstruktion():
     assert parse_iso_date("13. Juni 2024") == "2024-06-13"
     # Disjunktheit: Ohne "of" faellt der Match durch auf _DAY_MONTH_YEAR /
     # _ENGLISH_MONTH_DAY_YEAR (die "of" nicht kennen)
-    assert parse_iso_date("15th June 2020") == "2020-06-15"  # ohne of -> _DAY_MONTH_YEAR
+    assert (
+        parse_iso_date("15th June 2020") == "2020-06-15"
+    )  # ohne of -> _DAY_MONTH_YEAR
 
 
 def test_parse_iso_date_typografische_dash_zwischen_ziffern():
@@ -989,8 +994,8 @@ def test_parse_iso_date_compact_iso():
     """ISO 8601 compact YYYYMMDD (kommt in Dateinamen/Log-Stempeln vor)."""
     assert parse_iso_date("20240613") == "2024-06-13"
     assert parse_iso_date("19990101") == "1999-01-01"
-    assert parse_iso_date("20240230") is None    # Februar 30 → ungueltig
-    assert parse_iso_date("17000101") is None    # vor 1800 → ausserhalb
+    assert parse_iso_date("20240230") is None  # Februar 30 → ungueltig
+    assert parse_iso_date("17000101") is None  # vor 1800 → ausserhalb
 
 
 def test_parse_iso_date_iso_datetime():
@@ -1387,9 +1392,9 @@ def test_parse_iso_date_exif_date_ohne_zeit():
     assert parse_iso_date("1999:12:31") == "1999-12-31"
     assert parse_iso_date("2020:01:01") == "2020-01-01"
     # Ungueltige Werte bleiben None
-    assert parse_iso_date("2024:13:01") is None    # Monat 13
-    assert parse_iso_date("2024:02:30") is None    # Februar 30
-    assert parse_iso_date("1700:01:01") is None    # vor 1800
+    assert parse_iso_date("2024:13:01") is None  # Monat 13
+    assert parse_iso_date("2024:02:30") is None  # Februar 30
+    assert parse_iso_date("1700:01:01") is None  # vor 1800
     # Mit trailing Satzzeichen / Klammern / Annaeherungspraefix
     assert parse_iso_date("2024:06:13.") == "2024-06-13"
     assert parse_iso_date("(2024:06:13)") == "2024-06-13"
@@ -2465,8 +2470,12 @@ def test_parse_iso_date_fixed_date_feiertage():
     assert parse_iso_date("circa Silvester 2020") == "2020-12-31"
     assert parse_iso_date("~ Halloween 2019") == "2019-10-31"
     # Temporale Praeposition + Feiertag
-    assert parse_iso_date("an Weihnachten 2023") is None  # "an" nicht in _TEMPORAL_PREFIX
-    assert parse_iso_date("zu Weihnachten 2023") is None  # "zu" nicht in _TEMPORAL_PREFIX
+    assert (
+        parse_iso_date("an Weihnachten 2023") is None
+    )  # "an" nicht in _TEMPORAL_PREFIX
+    assert (
+        parse_iso_date("zu Weihnachten 2023") is None
+    )  # "zu" nicht in _TEMPORAL_PREFIX
     # Klammern-/Anfuehrungszeichen-Strip vor der Feiertag-Aufloesung
     assert parse_iso_date("(Weihnachten 2023)") == "2023-12-25"
     assert parse_iso_date('"Silvester 2020"') == "2020-12-31"
@@ -3038,7 +3047,9 @@ def test_parse_iso_date_relative_monat_jahresposition():
     assert parse_iso_date("Ende Februar 2024") == "2024-02-29"  # Schaltjahr
     assert parse_iso_date("Ende Februar 2023") == "2023-02-28"  # kein Schaltjahr
     assert parse_iso_date("Ende Februar 2000") == "2000-02-29"  # Schaltjahr (durch 400)
-    assert parse_iso_date("Ende Februar 1900") == "1900-02-28"  # kein Schaltjahr (durch 100, nicht 400)
+    assert (
+        parse_iso_date("Ende Februar 1900") == "1900-02-28"
+    )  # kein Schaltjahr (durch 100, nicht 400)
     # Alle DE-Positionen fuer weitere Monate
     assert parse_iso_date("Anfang Januar 2024") == "2024-01-01"
     assert parse_iso_date("Mitte März 2020") == "2020-03-15"
@@ -3349,7 +3360,7 @@ def test_parse_iso_date_jahrhundert_ungueltig():
     assert parse_iso_date("31. Jahrhundert") is None
     assert parse_iso_date("40. Jahrhundert") is None
     # Ohne Wort-Suffix bleibt es eine reine Zahl (die durch _YEAR_ONLY laeuft)
-    assert parse_iso_date("19") is None       # 19 < 1800
+    assert parse_iso_date("19") is None  # 19 < 1800
     # Wort ohne Zahl
     assert parse_iso_date("Jahrhundert") is None
     assert parse_iso_date("century") is None
@@ -3906,8 +3917,8 @@ def test_parse_iso_date_mehrjahres_spanne_ungueltig():
     # Bestehende YYYY-MM-/MM-YYYY-/Decade-Formen bleiben unveraendert (kein Regress)
     assert parse_iso_date("1950-12") == "1950-12-01"  # YYYY-MM (Monat 1-12)
     assert parse_iso_date("06-2024") == "2024-06-01"  # MM-YYYY
-    assert parse_iso_date("1980er") == "1980-01-01"   # Dekade
-    assert parse_iso_date("1950") == "1950-01-01"     # Einzeljahr
+    assert parse_iso_date("1980er") == "1980-01-01"  # Dekade
+    assert parse_iso_date("1950") == "1950-01-01"  # Einzeljahr
 
 
 def test_parse_iso_date_mehrjahres_spanne_wortform():
@@ -4129,9 +4140,9 @@ def test_parse_iso_date_dekaden_spanne():
     assert parse_iso_date("1980s-1990s") == "1980-01-01"
     # Symbolische Separator-Varianten spiegeln _YEAR_RANGE-Klasse
     assert parse_iso_date("1980er - 1990er") == "1980-01-01"
-    assert parse_iso_date("1980er–1990er") == "1980-01-01"   # En-Dash
-    assert parse_iso_date("1980er—1990er") == "1980-01-01"   # Em-Dash
-    assert parse_iso_date("1980er−1990er") == "1980-01-01"   # U+2212 Minus
+    assert parse_iso_date("1980er–1990er") == "1980-01-01"  # En-Dash
+    assert parse_iso_date("1980er—1990er") == "1980-01-01"  # Em-Dash
+    assert parse_iso_date("1980er−1990er") == "1980-01-01"  # U+2212 Minus
     assert parse_iso_date("1980er/1990er") == "1980-01-01"
     assert parse_iso_date("1980er / 1990er") == "1980-01-01"
     # Wort-Separator (DE bis / EN to/till/until) spiegelt _YEAR_RANGE_WORD
@@ -4187,11 +4198,11 @@ def test_parse_iso_date_dekaden_spanne_ungueltig():
     # Unbekanntes Schluesselwort
     assert parse_iso_date("1980er oder 1990er") is None
     # Bestehende Formen bleiben unveraendert (kein Regress)
-    assert parse_iso_date("1980er") == "1980-01-01"        # Dekade
+    assert parse_iso_date("1980er") == "1980-01-01"  # Dekade
     assert parse_iso_date("1980er-Jahre") == "1980-01-01"  # Kompositum
-    assert parse_iso_date("1950-1960") == "1950-01-01"     # Jahres-Spanne
-    assert parse_iso_date("1950 bis 1960") == "1950-01-01" # Jahres-Wort-Spanne
-    assert parse_iso_date("1980") == "1980-01-01"          # Einzeljahr
+    assert parse_iso_date("1950-1960") == "1950-01-01"  # Jahres-Spanne
+    assert parse_iso_date("1950 bis 1960") == "1950-01-01"  # Jahres-Wort-Spanne
+    assert parse_iso_date("1980") == "1980-01-01"  # Einzeljahr
 
 
 def test_parse_iso_date_quartale():
@@ -4226,10 +4237,10 @@ def test_parse_iso_date_quartale():
 
 
 def test_parse_iso_date_quartale_ungueltig():
-    assert parse_iso_date("Q5 2024") is None      # nur Q1-Q4
+    assert parse_iso_date("Q5 2024") is None  # nur Q1-Q4
     assert parse_iso_date("Q0 2024") is None
-    assert parse_iso_date("Q1 1700") is None      # Jahr ausserhalb 1800-2999
-    assert parse_iso_date("Q1") is None           # Jahr fehlt
+    assert parse_iso_date("Q1 1700") is None  # Jahr ausserhalb 1800-2999
+    assert parse_iso_date("Q1") is None  # Jahr fehlt
     assert parse_iso_date("Quartal 2024") is None  # Quartalzahl fehlt
 
 
@@ -4355,8 +4366,8 @@ def test_parse_iso_date_halbjahr_ungueltig():
     assert parse_iso_date("H3 2024") is None
     assert parse_iso_date("H1 1700") is None
     assert parse_iso_date("H1 3000") is None
-    assert parse_iso_date("H1") is None              # Jahr fehlt
-    assert parse_iso_date("Halbjahr 2024") is None    # H-Zahl fehlt
+    assert parse_iso_date("H1") is None  # Jahr fehlt
+    assert parse_iso_date("Halbjahr 2024") is None  # H-Zahl fehlt
     assert parse_iso_date("2024-H3") is None
     assert parse_iso_date("3000-H1") is None
     # Bestehende Q-/Seasons-/YYYY-MM-Patterns unveraendert (kein Regress)
@@ -4431,9 +4442,9 @@ def test_parse_iso_date_quartal_halbjahr_englische_ordinal_suffixe():
 
 
 def test_parse_iso_date_jahreszeiten_ungueltig():
-    assert parse_iso_date("Sommer 1700") is None    # ausserhalb 1800-2999
+    assert parse_iso_date("Sommer 1700") is None  # ausserhalb 1800-2999
     assert parse_iso_date("Foosaison 2020") is None  # kein bekannter Saison-Name
-    assert parse_iso_date("Spring") is None          # Jahreszeit ohne Jahr
+    assert parse_iso_date("Spring") is None  # Jahreszeit ohne Jahr
 
 
 def test_parse_iso_date_saison_spanne():
@@ -4667,8 +4678,8 @@ def test_parse_iso_date_numerisches_monat_jahr_whitespace_underscore_separator()
     assert parse_iso_date("06_24") is None
     # Kollisionsschutz: mehrere Trennzeichen in Folge matchen nicht als
     # MM/YYYY (der Regex-Slot ist ein Einzel-Zeichen, keine Range)
-    assert parse_iso_date("06  2024") is None      # doppeltes Leerzeichen
-    assert parse_iso_date("06__2024") is None      # doppelter Underscore
+    assert parse_iso_date("06  2024") is None  # doppeltes Leerzeichen
+    assert parse_iso_date("06__2024") is None  # doppelter Underscore
     # Regress-Anker: bereits vorhandene Separatoren bleiben unveraendert
     assert parse_iso_date("06/2024") == "2024-06-01"
     assert parse_iso_date("06.2024") == "2024-06-01"
@@ -4731,8 +4742,8 @@ def test_parse_iso_date_year_month_whitespace_underscore_separator():
     assert parse_iso_date("3000 06") is None
     # Kollisionsschutz: mehrere Trennzeichen in Folge matchen nicht als
     # YYYY-MM (der Regex-Slot ist ein Einzel-Zeichen, keine Range)
-    assert parse_iso_date("2024  06") is None      # doppeltes Leerzeichen
-    assert parse_iso_date("2024__06") is None      # doppelter Underscore
+    assert parse_iso_date("2024  06") is None  # doppeltes Leerzeichen
+    assert parse_iso_date("2024__06") is None  # doppelter Underscore
     # Kollisionsschutz: mehr als 2 Ziffern im Monat-Slot fallen auf None
     assert parse_iso_date("2024 060") is None
     assert parse_iso_date("2024_006") is None
@@ -5078,11 +5089,11 @@ def test_parse_iso_date_temporale_praeposition_es_pt():
     assert parse_iso_date("in 2024") == "2024-01-01"
     assert parse_iso_date("in June 2024") == "2024-06-01"
     assert parse_iso_date("am 13.06.2024") == "2024-06-13"
-    assert parse_iso_date("en 1985") == "1985-01-01"       # FR (bleibt)
-    assert parse_iso_date("nel 1985") == "1985-01-01"      # IT (bleibt)
+    assert parse_iso_date("en 1985") == "1985-01-01"  # FR (bleibt)
+    assert parse_iso_date("nel 1985") == "1985-01-01"  # IT (bleibt)
     assert parse_iso_date("nella primavera 2020") == "2020-03-01"
-    assert parse_iso_date("anno 1985") == "1985-01-01"     # IT (bleibt)
-    assert parse_iso_date("anni 1980") == "1980-01-01"     # IT (bleibt)
+    assert parse_iso_date("anno 1985") == "1985-01-01"  # IT (bleibt)
+    assert parse_iso_date("anni 1980") == "1980-01-01"  # IT (bleibt)
     # Anno-Domini-Schutz bleibt greifen (kein Regress durch die Klasse-
     # Erweiterung; der (?!\\s+domini)-Lookahead schuetzt weiter die IT-anno-
     # Alternante, waehrend die neue a[ñn]os?-Klasse keinen Domini-Kontext hat).
@@ -5471,7 +5482,9 @@ def test_parse_iso_date_zweistelliges_jahr_monatsname_ungueltig():
     assert parse_iso_date("01-Foo-24") is None
     assert parse_iso_date("13. Junix 24") is None
     # Reine Zahl statt Monatsname (faellt auf andere Patterns durch, nicht hier)
-    assert parse_iso_date("13-13-24") is None  # 13 als Monat via _DAY_MONTH_2Y ist auch invalid
+    assert (
+        parse_iso_date("13-13-24") is None
+    )  # 13 als Monat via _DAY_MONTH_2Y ist auch invalid
     # Englische MMM-DD-YY-Reihenfolge bewusst NICHT im Scope (out-of-scope-Anker)
     assert parse_iso_date("Jun 13 24") is None
     assert parse_iso_date("Jun-13-24") is None
@@ -7165,9 +7178,9 @@ def test_parse_iso_date_invalid():
     assert parse_iso_date("unbekannt") is None
     assert parse_iso_date("32.13.2024") is None  # ungueltiger Tag
     assert parse_iso_date("2024-13-01") is None  # ungueltiger Monat
-    assert parse_iso_date("1700") is None        # vor 1800
+    assert parse_iso_date("1700") is None  # vor 1800
     assert parse_iso_date("foo") is None
-    assert parse_iso_date("32. Juni 2024") is None    # ungueltiger Tag
+    assert parse_iso_date("32. Juni 2024") is None  # ungueltiger Tag
     assert parse_iso_date("13. Foomonat 2024") is None  # unbekannter Monat
 
 
@@ -7232,6 +7245,7 @@ def test_date_no_data_markers_import_und_konsistenz():
     Marker fuer alle Consumer sichtbar sind, nicht nur fuer parse_iso_date.
     """
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     # Bereits vorhandene Marker
     assert "k.a." in DATE_NO_DATA_MARKERS
     assert "unbekannt" in DATE_NO_DATA_MARKERS
@@ -7247,7 +7261,8 @@ def test_date_no_data_markers_import_und_konsistenz():
     for marker in DATE_NO_DATA_MARKERS:
         assert marker == marker.lower(), (
             f"Marker {marker!r} ist nicht lowercase - parse_iso_date wuerde "
-            "ihn beim .lower()-Vergleich niemals matchen.")
+            "ihn beim .lower()-Vergleich niemals matchen."
+        )
 
 
 def test_parse_iso_date_fr_it_no_data_marker():
@@ -7277,7 +7292,7 @@ def test_parse_iso_date_fr_it_no_data_marker():
     assert parse_iso_date("inconnu") is None
     assert parse_iso_date("Inconnu") is None
     assert parse_iso_date("INCONNU") is None
-    assert parse_iso_date("inconnue") is None      # feminin
+    assert parse_iso_date("inconnue") is None  # feminin
     assert parse_iso_date("sans date") is None
     assert parse_iso_date("Sans Date") is None
     assert parse_iso_date("date inconnue") is None
@@ -7285,9 +7300,9 @@ def test_parse_iso_date_fr_it_no_data_marker():
     # IT-Formen
     assert parse_iso_date("sconosciuto") is None
     assert parse_iso_date("Sconosciuto") is None
-    assert parse_iso_date("sconosciuta") is None   # feminin
+    assert parse_iso_date("sconosciuta") is None  # feminin
     assert parse_iso_date("ignoto") is None
-    assert parse_iso_date("ignota") is None        # feminin
+    assert parse_iso_date("ignota") is None  # feminin
     assert parse_iso_date("senza data") is None
     assert parse_iso_date("Senza Data") is None
     # Bibliografie-/Katalog-Formen
@@ -7305,9 +7320,23 @@ def test_parse_iso_date_fr_it_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("inconnu", "inconnue", "sans date", "date inconnue",
-                   "pas de date", "sconosciuto", "sconosciuta", "ignoto",
-                   "ignota", "senza data", "n.d.", "n. d.", "s.d.", "s. d."):
+
+    for marker in (
+        "inconnu",
+        "inconnue",
+        "sans date",
+        "date inconnue",
+        "pas de date",
+        "sconosciuto",
+        "sconosciuta",
+        "ignoto",
+        "ignota",
+        "senza data",
+        "n.d.",
+        "n. d.",
+        "s.d.",
+        "s. d.",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Regress-Anker: gueltige Datums-Formen bleiben unveraendert
     assert parse_iso_date("2024-06-13") == "2024-06-13"
@@ -7342,7 +7371,7 @@ def test_parse_iso_date_es_pt_no_data_marker():
     assert parse_iso_date("desconocido") is None
     assert parse_iso_date("Desconocido") is None
     assert parse_iso_date("DESCONOCIDO") is None
-    assert parse_iso_date("desconocida") is None       # feminin
+    assert parse_iso_date("desconocida") is None  # feminin
     assert parse_iso_date("sin fecha") is None
     assert parse_iso_date("Sin Fecha") is None
     assert parse_iso_date("fecha desconocida") is None
@@ -7351,7 +7380,7 @@ def test_parse_iso_date_es_pt_no_data_marker():
     assert parse_iso_date("desconhecido") is None
     assert parse_iso_date("Desconhecido") is None
     assert parse_iso_date("DESCONHECIDO") is None
-    assert parse_iso_date("desconhecida") is None      # feminin
+    assert parse_iso_date("desconhecida") is None  # feminin
     assert parse_iso_date("sem data") is None
     assert parse_iso_date("Sem Data") is None
     assert parse_iso_date("data desconhecida") is None
@@ -7362,14 +7391,29 @@ def test_parse_iso_date_es_pt_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("desconocido", "desconocida", "sin fecha",
-                   "fecha desconocida", "desconhecido", "desconhecida",
-                   "sem data", "data desconhecida"):
+
+    for marker in (
+        "desconocido",
+        "desconocida",
+        "sin fecha",
+        "fecha desconocida",
+        "desconhecido",
+        "desconhecida",
+        "sem data",
+        "data desconhecida",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("desconocido", "desconocida", "sin fecha",
-                   "fecha desconocida", "desconhecido", "desconhecida",
-                   "sem data", "data desconhecida"):
+    for marker in (
+        "desconocido",
+        "desconocida",
+        "sin fecha",
+        "fecha desconocida",
+        "desconhecido",
+        "desconhecida",
+        "sem data",
+        "data desconhecida",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bereits vorhandene DE/EN/FR/IT/Bibliografie-Marker
     # bleiben in der Menge (keine Kollision durch die neuen Marker).
@@ -7436,12 +7480,11 @@ def test_parse_iso_date_de_datum_spezifische_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("undatiert", "nicht datiert", "ohne datum",
-                   "datum unbekannt"):
+
+    for marker in ("undatiert", "nicht datiert", "ohne datum", "datum unbekannt"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("undatiert", "nicht datiert", "ohne datum",
-                   "datum unbekannt"):
+    for marker in ("undatiert", "nicht datiert", "ohne datum", "datum unbekannt"):
         assert marker == marker.lower()
     # Regress-Anker: bereits vorhandene DE-Marker bleiben in der Menge
     # (keine Kollision durch die neuen Marker).
@@ -7498,6 +7541,7 @@ def test_parse_iso_date_de_bibliografie_ohne_datum_marker():
     # Menge-Konsistenz: die neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     assert "o.d." in DATE_NO_DATA_MARKERS
     assert "o. d." in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -7561,6 +7605,7 @@ def test_parse_iso_date_de_bibliografie_ohne_jahr_marker():
     # Menge-Konsistenz: die neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     assert "o.j." in DATE_NO_DATA_MARKERS
     assert "o. j." in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -7634,6 +7679,7 @@ def test_parse_iso_date_latein_bibliografie_sine_anno_marker():
     # Menge-Konsistenz: die neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     assert "s.a." in DATE_NO_DATA_MARKERS
     assert "s. a." in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -7709,6 +7755,7 @@ def test_parse_iso_date_it_invertierte_datum_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in ("data sconosciuta", "data ignota"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -7792,6 +7839,7 @@ def test_parse_iso_date_nl_be_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in ("onbekend", "geen datum", "zonder datum", "datum onbekend"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -7913,6 +7961,7 @@ def test_parse_iso_date_pl_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in ("nieznany", "nieznana", "brak daty", "bez daty", "data nieznana"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -8055,14 +8104,23 @@ def test_parse_iso_date_cz_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in (
-        "neznamy", "neznama", "nezname", "bez data", "neuvedeno",
+        "neznamy",
+        "neznama",
+        "nezname",
+        "bez data",
+        "neuvedeno",
         "datum nezname",
     ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
     for marker in (
-        "neznamy", "neznama", "nezname", "bez data", "neuvedeno",
+        "neznamy",
+        "neznama",
+        "nezname",
+        "bez data",
+        "neuvedeno",
         "datum nezname",
     ):
         assert marker == marker.lower()
@@ -8204,13 +8262,22 @@ def test_parse_iso_date_sl_no_data_marker():
     # Menge-Konsistenz: alle neuen Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in (
-        "neznan", "neznana", "brez datuma", "datum neznan", "ni datuma",
+        "neznan",
+        "neznana",
+        "brez datuma",
+        "datum neznan",
+        "ni datuma",
     ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
     for marker in (
-        "neznan", "neznana", "brez datuma", "datum neznan", "ni datuma",
+        "neznan",
+        "neznana",
+        "brez datuma",
+        "datum neznan",
+        "ni datuma",
     ):
         assert marker == marker.lower()
     # Regress-Anker: bereits vorhandene DE/EN/FR/IT/ES/PT/NL/PL/CZ-/Bibliografie-
@@ -8341,6 +8408,7 @@ def test_parse_iso_date_sk_no_data_marker():
     # Menge-Konsistenz: alle neuen SK-distinkten Marker sind sichtbar fuer
     # Consumer wie csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in ("bez datumu", "datum neznamy", "neuvedeny"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -8462,12 +8530,25 @@ def test_parse_iso_date_hu_no_data_marker():
     # Menge-Konsistenz: alle neuen HU-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("ismeretlen", "datum ismeretlen", "keltezetlen",
-                   "datum nelkul", "nincs datum", "nincs adat"):
+
+    for marker in (
+        "ismeretlen",
+        "datum ismeretlen",
+        "keltezetlen",
+        "datum nelkul",
+        "nincs datum",
+        "nincs adat",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("ismeretlen", "datum ismeretlen", "keltezetlen",
-                   "datum nelkul", "nincs datum", "nincs adat"):
+    for marker in (
+        "ismeretlen",
+        "datum ismeretlen",
+        "keltezetlen",
+        "datum nelkul",
+        "nincs datum",
+        "nincs adat",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die
     # HU-Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -8498,8 +8579,8 @@ def test_parse_iso_date_hu_no_data_marker():
     # exakten Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt
     # normal auf None als invalid).
     assert parse_iso_date("ismeretlen datum") is None  # invertierte Wortfolge
-    assert parse_iso_date("nincs") is None             # bare, ohne Objekt
-    assert parse_iso_date("adat") is None              # bare Substantiv
+    assert parse_iso_date("nincs") is None  # bare, ohne Objekt
+    assert parse_iso_date("adat") is None  # bare Substantiv
 
 
 def test_parse_iso_date_ro_no_data_marker():
@@ -8549,12 +8630,25 @@ def test_parse_iso_date_ro_no_data_marker():
     # Menge-Konsistenz: alle neuen RO-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("necunoscut", "necunoscuta", "data necunoscuta",
-                   "nedatat", "nedatata", "fara data"):
+
+    for marker in (
+        "necunoscut",
+        "necunoscuta",
+        "data necunoscuta",
+        "nedatat",
+        "nedatata",
+        "fara data",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("necunoscut", "necunoscuta", "data necunoscuta",
-                   "nedatat", "nedatata", "fara data"):
+    for marker in (
+        "necunoscut",
+        "necunoscuta",
+        "data necunoscuta",
+        "nedatat",
+        "nedatata",
+        "fara data",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die RO-
     # Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -8575,7 +8669,7 @@ def test_parse_iso_date_ro_no_data_marker():
     # Regress-Anker: RO-nahe Marker anderer Sprachen bleiben distinkt und
     # kollidieren nicht mit den neuen RO-Formen (Substantiv ``data`` teilt
     # sich mit IT/PT, aber die vollstaendigen String-Formen sind disjunkt).
-    assert "data sconosciuta" in DATE_NO_DATA_MARKERS   # IT (nicht data necunoscuta)
+    assert "data sconosciuta" in DATE_NO_DATA_MARKERS  # IT (nicht data necunoscuta)
     assert "data desconhecida" in DATE_NO_DATA_MARKERS  # PT (nicht data necunoscuta)
     # Regress-Anker: gueltige Datums-Formen bleiben unveraendert (die neuen
     # RO-Marker triggern nicht auf ISO-Datums-Strings oder DE-Datums-Formen).
@@ -8589,8 +8683,8 @@ def test_parse_iso_date_ro_no_data_marker():
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
     assert parse_iso_date("necunoscuta data") is None  # invertierte Wortfolge
-    assert parse_iso_date("fara") is None              # bare Praeposition
-    assert parse_iso_date("data") is None              # bare Substantiv
+    assert parse_iso_date("fara") is None  # bare Praeposition
+    assert parse_iso_date("data") is None  # bare Substantiv
 
 
 def test_parse_iso_date_da_no_data_marker():
@@ -8638,6 +8732,7 @@ def test_parse_iso_date_da_no_data_marker():
     # Menge-Konsistenz: alle neuen DA-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
+
     for marker in ("ukendt", "ingen dato", "uden dato", "dato ukendt"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
@@ -8664,11 +8759,11 @@ def test_parse_iso_date_da_no_data_marker():
     # kollidieren nicht mit den neuen DA-Formen (Substantiv ``data``/``dato``
     # teilt lateinische Basis mit IT/PT/RO, aber die vollstaendigen String-
     # Formen sind disjunkt).
-    assert "data sconosciuta" in DATE_NO_DATA_MARKERS   # IT (nicht dato ukendt)
+    assert "data sconosciuta" in DATE_NO_DATA_MARKERS  # IT (nicht dato ukendt)
     assert "data desconhecida" in DATE_NO_DATA_MARKERS  # PT (nicht dato ukendt)
-    assert "data necunoscuta" in DATE_NO_DATA_MARKERS   # RO (nicht dato ukendt)
-    assert "senza data" in DATE_NO_DATA_MARKERS         # IT (nicht uden dato)
-    assert "sem data" in DATE_NO_DATA_MARKERS           # PT (nicht uden dato)
+    assert "data necunoscuta" in DATE_NO_DATA_MARKERS  # RO (nicht dato ukendt)
+    assert "senza data" in DATE_NO_DATA_MARKERS  # IT (nicht uden dato)
+    assert "sem data" in DATE_NO_DATA_MARKERS  # PT (nicht uden dato)
     # Regress-Anker: gueltige Datums-Formen bleiben unveraendert (die neuen
     # DA-Marker triggern nicht auf ISO-Datums-Strings oder DE-Datums-Formen).
     assert parse_iso_date("2024-06-13") == "2024-06-13"
@@ -8680,10 +8775,10 @@ def test_parse_iso_date_da_no_data_marker():
     # Regress-Anker: DA-aehnliche Fehl-Formen matchen nicht (nur die exakten
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
-    assert parse_iso_date("ukendt dato") is None       # invertierte Wortfolge
-    assert parse_iso_date("uden") is None              # bare Praeposition
-    assert parse_iso_date("dato") is None              # bare Substantiv
-    assert parse_iso_date("ingen") is None             # bare Determinante
+    assert parse_iso_date("ukendt dato") is None  # invertierte Wortfolge
+    assert parse_iso_date("uden") is None  # bare Praeposition
+    assert parse_iso_date("dato") is None  # bare Substantiv
+    assert parse_iso_date("ingen") is None  # bare Determinante
 
 
 def test_parse_iso_date_no_no_data_marker():
@@ -8738,20 +8833,35 @@ def test_parse_iso_date_no_no_data_marker():
     assert parse_iso_date("  dato ukjent  ") is None
     # Menge-Konsistenz
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("ukjent", "ukjend", "uten dato", "utan dato",
-                   "dato ukjent", "dato ukjend"):
+
+    for marker in (
+        "ukjent",
+        "ukjend",
+        "uten dato",
+        "utan dato",
+        "dato ukjent",
+        "dato ukjend",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
-    for marker in ("ukjent", "ukjend", "uten dato", "utan dato",
-                   "dato ukjent", "dato ukjend"):
+    for marker in (
+        "ukjent",
+        "ukjend",
+        "uten dato",
+        "utan dato",
+        "dato ukjent",
+        "dato ukjend",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert
     assert "k.a." in DATE_NO_DATA_MARKERS
     assert "unbekannt" in DATE_NO_DATA_MARKERS
     assert "unknown" in DATE_NO_DATA_MARKERS
     assert "onbekend" in DATE_NO_DATA_MARKERS
-    assert "ukendt" in DATE_NO_DATA_MARKERS       # DA (nachbar-Sprache)
-    assert "uden dato" in DATE_NO_DATA_MARKERS    # DA (unterschieden von NO uten/utan)
-    assert "dato ukendt" in DATE_NO_DATA_MARKERS  # DA (unterschieden von NO ukjent/ukjend)
+    assert "ukendt" in DATE_NO_DATA_MARKERS  # DA (nachbar-Sprache)
+    assert "uden dato" in DATE_NO_DATA_MARKERS  # DA (unterschieden von NO uten/utan)
+    assert (
+        "dato ukendt" in DATE_NO_DATA_MARKERS
+    )  # DA (unterschieden von NO ukjent/ukjend)
     assert "necunoscut" in DATE_NO_DATA_MARKERS
     assert "nieznany" in DATE_NO_DATA_MARKERS
     assert "neznamy" in DATE_NO_DATA_MARKERS
@@ -8769,10 +8879,10 @@ def test_parse_iso_date_no_no_data_marker():
     assert parse_iso_date("32.13.2024") is None
     # Regress-Anker: NO-aehnliche Fehl-Formen matchen nicht (nur exakte
     # Marker-Formen sind No-Data-Marker)
-    assert parse_iso_date("ukjent dato") is None   # invertierte Wortfolge (Bokmaal)
-    assert parse_iso_date("ukjend dato") is None   # invertierte Wortfolge (Nynorsk)
-    assert parse_iso_date("uten") is None          # bare Praeposition (Bokmaal)
-    assert parse_iso_date("utan") is None          # bare Praeposition (Nynorsk)
+    assert parse_iso_date("ukjent dato") is None  # invertierte Wortfolge (Bokmaal)
+    assert parse_iso_date("ukjend dato") is None  # invertierte Wortfolge (Nynorsk)
+    assert parse_iso_date("uten") is None  # bare Praeposition (Bokmaal)
+    assert parse_iso_date("utan") is None  # bare Praeposition (Nynorsk)
 
 
 def test_parse_iso_date_sv_no_data_marker():
@@ -8830,12 +8940,25 @@ def test_parse_iso_date_sv_no_data_marker():
     # Menge-Konsistenz: alle neuen SV-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("okand", "okant", "inget datum", "utan datum",
-                   "datum okant", "odaterat"):
+
+    for marker in (
+        "okand",
+        "okant",
+        "inget datum",
+        "utan datum",
+        "datum okant",
+        "odaterat",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("okand", "okant", "inget datum", "utan datum",
-                   "datum okant", "odaterat"):
+    for marker in (
+        "okand",
+        "okant",
+        "inget datum",
+        "utan datum",
+        "datum okant",
+        "odaterat",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die SV-
     # Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -8859,21 +8982,21 @@ def test_parse_iso_date_sv_no_data_marker():
     assert "ohne datum" in DATE_NO_DATA_MARKERS
     # Regress-Anker: DA/NO-Formen bleiben distinkt zu SV (SV o-Praefix vs
     # DA/NO u-Praefix, SV datum vs DA/NO dato)
-    assert "uden dato" in DATE_NO_DATA_MARKERS     # DA (nicht utan datum)
-    assert "uten dato" in DATE_NO_DATA_MARKERS     # NO Bokmaal (nicht utan datum)
-    assert "utan dato" in DATE_NO_DATA_MARKERS     # NO Nynorsk (nicht utan datum)
-    assert "ingen dato" in DATE_NO_DATA_MARKERS    # DA/NO (nicht inget datum)
-    assert "dato ukendt" in DATE_NO_DATA_MARKERS   # DA (nicht datum okant)
-    assert "dato ukjent" in DATE_NO_DATA_MARKERS   # NO Bokmaal
-    assert "dato ukjend" in DATE_NO_DATA_MARKERS   # NO Nynorsk
+    assert "uden dato" in DATE_NO_DATA_MARKERS  # DA (nicht utan datum)
+    assert "uten dato" in DATE_NO_DATA_MARKERS  # NO Bokmaal (nicht utan datum)
+    assert "utan dato" in DATE_NO_DATA_MARKERS  # NO Nynorsk (nicht utan datum)
+    assert "ingen dato" in DATE_NO_DATA_MARKERS  # DA/NO (nicht inget datum)
+    assert "dato ukendt" in DATE_NO_DATA_MARKERS  # DA (nicht datum okant)
+    assert "dato ukjent" in DATE_NO_DATA_MARKERS  # NO Bokmaal
+    assert "dato ukjend" in DATE_NO_DATA_MARKERS  # NO Nynorsk
     # Regress-Anker: SV-Formen sind lexikalisch disjunkt zu DA/NO (Praefix-
     # und Substantiv-Achse trennen die Sprachen trotz Familien-Verwandschaft)
     assert "okand" != "ukendt"
     assert "okand" != "ukjent"
     assert "okand" != "ukjend"
-    assert "utan datum" != "utan dato"    # SV-datum vs NO-Nynorsk-dato
-    assert "utan datum" != "uden dato"    # SV-datum vs DA-dato
-    assert "utan datum" != "uten dato"    # SV-datum vs NO-Bokmaal-dato
+    assert "utan datum" != "utan dato"  # SV-datum vs NO-Nynorsk-dato
+    assert "utan datum" != "uden dato"  # SV-datum vs DA-dato
+    assert "utan datum" != "uten dato"  # SV-datum vs NO-Bokmaal-dato
     assert "inget datum" != "ingen dato"  # SV-inget/datum vs DA/NO-ingen/dato
     assert "datum okant" != "dato ukendt"
     assert "datum okant" != "dato ukjent"
@@ -8889,12 +9012,14 @@ def test_parse_iso_date_sv_no_data_marker():
     # Regress-Anker: SV-aehnliche Fehl-Formen matchen nicht (nur exakte
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
-    assert parse_iso_date("okand datum") is None    # invertierte Wortfolge (utrum)
-    assert parse_iso_date("okant datum") is None    # invertierte Wortfolge (neutr.)
-    assert parse_iso_date("utan") is None           # bare Praeposition
-    assert parse_iso_date("datum") is None          # bare Substantiv (aber invalid)
-    assert parse_iso_date("inget") is None          # bare Determinante
-    assert parse_iso_date("odaterad") is None       # utrum-Form (faellt als invalid, nicht als Marker)
+    assert parse_iso_date("okand datum") is None  # invertierte Wortfolge (utrum)
+    assert parse_iso_date("okant datum") is None  # invertierte Wortfolge (neutr.)
+    assert parse_iso_date("utan") is None  # bare Praeposition
+    assert parse_iso_date("datum") is None  # bare Substantiv (aber invalid)
+    assert parse_iso_date("inget") is None  # bare Determinante
+    assert (
+        parse_iso_date("odaterad") is None
+    )  # utrum-Form (faellt als invalid, nicht als Marker)
     # Explizit: die utrum-Form ``odaterad`` ist bewusst NICHT in der Marker-
     # Menge (nur neutr. ``odaterat`` fuer SV neutr. ``datum``); die utrum-
     # Form faellt regulaer als "invalid" statt als "no data marker" durch.
@@ -8962,12 +9087,21 @@ def test_parse_iso_date_fi_no_data_marker():
     # Menge-Konsistenz: alle neuen FI-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("tuntematon", "ei paivamaaraa", "ilman paivamaaraa",
-                   "paivamaara tuntematon"):
+
+    for marker in (
+        "tuntematon",
+        "ei paivamaaraa",
+        "ilman paivamaaraa",
+        "paivamaara tuntematon",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("tuntematon", "ei paivamaaraa", "ilman paivamaaraa",
-                   "paivamaara tuntematon"):
+    for marker in (
+        "tuntematon",
+        "ei paivamaaraa",
+        "ilman paivamaaraa",
+        "paivamaara tuntematon",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die FI-
     # Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -8995,9 +9129,11 @@ def test_parse_iso_date_fi_no_data_marker():
     # Regress-Anker: HU-Formen (ugro-finnisch, gleiche Familie wie FI, aber
     # eigene Wortstaemme) bleiben distinkt zu FI - keine Kollision durch
     # Familien-Verwandschaft.
-    assert "ismeretlen" in DATE_NO_DATA_MARKERS       # HU (nicht tuntematon)
-    assert "datum nelkul" in DATE_NO_DATA_MARKERS     # HU (nicht ilman paivamaaraa)
-    assert "datum ismeretlen" in DATE_NO_DATA_MARKERS # HU (nicht paivamaara tuntematon)
+    assert "ismeretlen" in DATE_NO_DATA_MARKERS  # HU (nicht tuntematon)
+    assert "datum nelkul" in DATE_NO_DATA_MARKERS  # HU (nicht ilman paivamaaraa)
+    assert (
+        "datum ismeretlen" in DATE_NO_DATA_MARKERS
+    )  # HU (nicht paivamaara tuntematon)
     # Regress-Anker: FI-Formen sind lexikalisch disjunkt zu HU (ugro-finnische
     # Familien-Verwandschaft trennt die Sprachen trotz gemeinsamer Wurzel)
     assert "tuntematon" != "ismeretlen"
@@ -9007,11 +9143,11 @@ def test_parse_iso_date_fi_no_data_marker():
     # Regress-Anker: FI-Formen sind lexikalisch disjunkt zu allen Germanisch-
     # /Romanisch-/Slawisch-Reihen (uralische Wurzel ``tunt-``/``paiva``/
     # ``maara`` vs. Indo-Europaeische Wurzeln)
-    assert "tuntematon" != "unknown"          # vs EN germanisch
-    assert "tuntematon" != "unbekannt"        # vs DE germanisch
-    assert "tuntematon" != "okand"            # vs SV germanisch
-    assert "tuntematon" != "inconnu"          # vs FR romanisch
-    assert "tuntematon" != "nieznany"         # vs PL slawisch
+    assert "tuntematon" != "unknown"  # vs EN germanisch
+    assert "tuntematon" != "unbekannt"  # vs DE germanisch
+    assert "tuntematon" != "okand"  # vs SV germanisch
+    assert "tuntematon" != "inconnu"  # vs FR romanisch
+    assert "tuntematon" != "nieznany"  # vs PL slawisch
     # Regress-Anker: gueltige Datums-Formen bleiben unveraendert (die neuen
     # FI-Marker triggern nicht auf ISO-Datums-Strings oder DE-Datums-Formen).
     assert parse_iso_date("2024-06-13") == "2024-06-13"
@@ -9023,11 +9159,13 @@ def test_parse_iso_date_fi_no_data_marker():
     # Regress-Anker: FI-aehnliche Fehl-Formen matchen nicht (nur exakte
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
-    assert parse_iso_date("tuntematon paivamaara") is None  # invertierte Wortfolge (Adj vor Subst statt danach)
-    assert parse_iso_date("paivamaara") is None             # bare Substantiv
-    assert parse_iso_date("ei") is None                     # bare Verneinungs-Partikel
-    assert parse_iso_date("ilman") is None                  # bare Praeposition
-    assert parse_iso_date("ei tuntematon") is None          # Verneinung + Adjektiv (unsinnig)
+    assert (
+        parse_iso_date("tuntematon paivamaara") is None
+    )  # invertierte Wortfolge (Adj vor Subst statt danach)
+    assert parse_iso_date("paivamaara") is None  # bare Substantiv
+    assert parse_iso_date("ei") is None  # bare Verneinungs-Partikel
+    assert parse_iso_date("ilman") is None  # bare Praeposition
+    assert parse_iso_date("ei tuntematon") is None  # Verneinung + Adjektiv (unsinnig)
     # Regress-Anker: Nominativ-Form ``paivamaara`` (ohne Partitiv-Endung
     # -aa) ist bewusst NICHT in der Marker-Menge, nur die grammatisch
     # korrekte Verneinungs-/Praeposition-Partitiv-Form ``paivamaaraa`` -
@@ -9087,12 +9225,21 @@ def test_parse_iso_date_et_no_data_marker():
     # Menge-Konsistenz: alle neuen ET-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("teadmata", "ilma kuupaevata", "kuupaev teadmata",
-                   "andmed puuduvad"):
+
+    for marker in (
+        "teadmata",
+        "ilma kuupaevata",
+        "kuupaev teadmata",
+        "andmed puuduvad",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("teadmata", "ilma kuupaevata", "kuupaev teadmata",
-                   "andmed puuduvad"):
+    for marker in (
+        "teadmata",
+        "ilma kuupaevata",
+        "kuupaev teadmata",
+        "andmed puuduvad",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die ET-
     # Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -9117,8 +9264,8 @@ def test_parse_iso_date_et_no_data_marker():
     # Regress-Anker: FI-Formen (ostseefinnisch, nah verwandt mit ET, aber
     # eigene Wortstaemme) bleiben distinkt zu ET - keine Kollision durch
     # Familien-Verwandschaft.
-    assert "tuntematon" in DATE_NO_DATA_MARKERS       # FI (nicht teadmata)
-    assert "ilman paivamaaraa" in DATE_NO_DATA_MARKERS # FI (nicht ilma kuupaevata)
+    assert "tuntematon" in DATE_NO_DATA_MARKERS  # FI (nicht teadmata)
+    assert "ilman paivamaaraa" in DATE_NO_DATA_MARKERS  # FI (nicht ilma kuupaevata)
     # ET/FI sind lexikalisch disjunkt trotz gemeinsamer ostseefinnischer Wurzel
     assert "teadmata" != "tuntematon"
     assert "ilma kuupaevata" != "ilman paivamaaraa"
@@ -9126,12 +9273,12 @@ def test_parse_iso_date_et_no_data_marker():
     # Regress-Anker: ET-Formen sind lexikalisch disjunkt zu allen Germanisch-
     # /Romanisch-/Slawisch-Reihen (uralische Wurzel vs. Indo-Europaeische
     # Wurzeln)
-    assert "teadmata" != "unknown"           # vs EN germanisch
-    assert "teadmata" != "unbekannt"         # vs DE germanisch
-    assert "teadmata" != "okand"             # vs SV germanisch
-    assert "teadmata" != "inconnu"           # vs FR romanisch
-    assert "teadmata" != "nieznany"          # vs PL slawisch
-    assert "teadmata" != "ismeretlen"        # vs HU ugrisch (andere Untergruppe)
+    assert "teadmata" != "unknown"  # vs EN germanisch
+    assert "teadmata" != "unbekannt"  # vs DE germanisch
+    assert "teadmata" != "okand"  # vs SV germanisch
+    assert "teadmata" != "inconnu"  # vs FR romanisch
+    assert "teadmata" != "nieznany"  # vs PL slawisch
+    assert "teadmata" != "ismeretlen"  # vs HU ugrisch (andere Untergruppe)
     # Regress-Anker: gueltige Datums-Formen bleiben unveraendert (die neuen
     # ET-Marker triggern nicht auf ISO-Datums-Strings oder DE-Datums-Formen).
     assert parse_iso_date("2024-06-13") == "2024-06-13"
@@ -9143,10 +9290,12 @@ def test_parse_iso_date_et_no_data_marker():
     # Regress-Anker: ET-aehnliche Fehl-Formen matchen nicht (nur exakte
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
-    assert parse_iso_date("teadmata kuupaev") is None  # invertierte Wortfolge (Adverbial vor Subst)
-    assert parse_iso_date("kuupaev") is None           # bare Substantiv
-    assert parse_iso_date("ilma") is None              # bare Praeposition
-    assert parse_iso_date("andmed") is None            # bare Substantiv
+    assert (
+        parse_iso_date("teadmata kuupaev") is None
+    )  # invertierte Wortfolge (Adverbial vor Subst)
+    assert parse_iso_date("kuupaev") is None  # bare Substantiv
+    assert parse_iso_date("ilma") is None  # bare Praeposition
+    assert parse_iso_date("andmed") is None  # bare Substantiv
     # Nominativ-Form ``kuupaev`` (ohne Abessiv-Endung ``-ata``) ist bewusst
     # NICHT in der Marker-Menge, nur die grammatisch korrekte Praeposition-
     # Abessiv-Form ``kuupaevata``.
@@ -9210,12 +9359,11 @@ def test_parse_iso_date_lv_no_data_marker():
     # Menge-Konsistenz: alle neuen LV-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("nezinams", "nezinama", "bez datuma", "datums nezinams",
-                   "nav datu"):
+
+    for marker in ("nezinams", "nezinama", "bez datuma", "datums nezinams", "nav datu"):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("nezinams", "nezinama", "bez datuma", "datums nezinams",
-                   "nav datu"):
+    for marker in ("nezinams", "nezinama", "bez datuma", "datums nezinams", "nav datu"):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die LV-
     # Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -9240,7 +9388,7 @@ def test_parse_iso_date_lv_no_data_marker():
     assert "ohne datum" in DATE_NO_DATA_MARKERS
     # Regress-Anker: ET-Formen (baltisch benachbart, aber Uralisch statt Indo-
     # Europaeisch) bleiben distinkt zu LV - null Wurzel-Gemeinsamkeit.
-    assert "teadmata" in DATE_NO_DATA_MARKERS         # ET (nicht nezinams)
+    assert "teadmata" in DATE_NO_DATA_MARKERS  # ET (nicht nezinams)
     assert "ilma kuupaevata" in DATE_NO_DATA_MARKERS  # ET (nicht bez datuma)
     # ET/LV sind lexikalisch komplett disjunkt (unterschiedliche Sprachfamilien)
     assert "nezinams" != "teadmata"
@@ -9250,17 +9398,17 @@ def test_parse_iso_date_lv_no_data_marker():
     # Regress-Anker: LV ``bez datuma`` teilt zwar den ``bez``-Praefix mit
     # CZ ``bez data`` und PL ``bez daty`` (gemeinsame IE-Praeposition), aber
     # die vollstaendigen Formen sind lexikalisch disjunkt (Genitiv-Endungen).
-    assert "bez datuma" != "bez data"     # vs CZ
-    assert "bez datuma" != "bez daty"     # vs PL
-    assert "bez data" in DATE_NO_DATA_MARKERS   # CZ bleibt unveraendert
-    assert "bez daty" in DATE_NO_DATA_MARKERS   # PL bleibt unveraendert
+    assert "bez datuma" != "bez data"  # vs CZ
+    assert "bez datuma" != "bez daty"  # vs PL
+    assert "bez data" in DATE_NO_DATA_MARKERS  # CZ bleibt unveraendert
+    assert "bez daty" in DATE_NO_DATA_MARKERS  # PL bleibt unveraendert
     # Regress-Anker: LV ``nezinams`` teilt zwar den ``nezn-``/``nezin-``-
     # Wortstamm mit CZ ``neznamy``/PL ``nieznany`` (gemeinsame slawisch-
     # baltische IE-Wurzel), ist aber grammatisch eigenstaendig.
-    assert "nezinams" != "neznamy"        # vs CZ
-    assert "nezinams" != "nieznany"       # vs PL
-    assert "nezinama" != "neznama"        # vs SK-fem (existiert nicht so, aber Test)
-    assert "nezinama" != "nieznana"       # vs PL-fem
+    assert "nezinams" != "neznamy"  # vs CZ
+    assert "nezinams" != "nieznany"  # vs PL
+    assert "nezinama" != "neznama"  # vs SK-fem (existiert nicht so, aber Test)
+    assert "nezinama" != "nieznana"  # vs PL-fem
     # Regress-Anker: gueltige Datums-Formen bleiben unveraendert (die neuen
     # LV-Marker triggern nicht auf ISO-Datums-Strings oder DE-Datums-Formen).
     assert parse_iso_date("2024-06-13") == "2024-06-13"
@@ -9272,11 +9420,11 @@ def test_parse_iso_date_lv_no_data_marker():
     # Regress-Anker: LV-aehnliche Fehl-Formen matchen nicht (nur exakte
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
-    assert parse_iso_date("datums") is None            # bare Substantiv
-    assert parse_iso_date("nezinams datums") is None   # invertierte Wortfolge
-    assert parse_iso_date("bez") is None               # bare Praeposition
-    assert parse_iso_date("nav") is None               # bare negierte Existenz-Form
-    assert parse_iso_date("datu") is None              # bare Genitiv Plural
+    assert parse_iso_date("datums") is None  # bare Substantiv
+    assert parse_iso_date("nezinams datums") is None  # invertierte Wortfolge
+    assert parse_iso_date("bez") is None  # bare Praeposition
+    assert parse_iso_date("nav") is None  # bare negierte Existenz-Form
+    assert parse_iso_date("datu") is None  # bare Genitiv Plural
     # Bare Grundformen sind bewusst NICHT in der Marker-Menge, nur die
     # kompletten grammatisch korrekten Phrasen.
     assert "datums" not in DATE_NO_DATA_MARKERS
@@ -9350,12 +9498,23 @@ def test_parse_iso_date_lt_no_data_marker():
     # Menge-Konsistenz: alle neuen LT-Marker sind sichtbar fuer Consumer wie
     # csv_loaders.find_rows_with_invalid_funddatum.
     from stonebook.migration.validators import DATE_NO_DATA_MARKERS
-    for marker in ("nezinomas", "nezinoma", "be datos", "data nezinoma",
-                   "nera duomenu"):
+
+    for marker in (
+        "nezinomas",
+        "nezinoma",
+        "be datos",
+        "data nezinoma",
+        "nera duomenu",
+    ):
         assert marker in DATE_NO_DATA_MARKERS
     # Alle neuen Marker sind lowercase (Marker-Check erfolgt via .lower())
-    for marker in ("nezinomas", "nezinoma", "be datos", "data nezinoma",
-                   "nera duomenu"):
+    for marker in (
+        "nezinomas",
+        "nezinoma",
+        "be datos",
+        "data nezinoma",
+        "nera duomenu",
+    ):
         assert marker == marker.lower()
     # Regress-Anker: bestehende Sprach-Achsen bleiben unveraendert (die LT-
     # Ergaenzung darf keine vorhandenen Sprach-Reihen verdraengen).
@@ -9383,11 +9542,11 @@ def test_parse_iso_date_lt_no_data_marker():
     # Untergruppe, gemeinsame Wurzel ``zin-``) bleiben distinkt zu LT - die
     # 4-Buchstaben-Divergenz omas/oma vs ams/ama macht die Marker-Formen
     # eindeutig unterscheidbar.
-    assert "nezinams" in DATE_NO_DATA_MARKERS         # LV (nicht nezinomas)
-    assert "nezinama" in DATE_NO_DATA_MARKERS         # LV (nicht nezinoma)
-    assert "bez datuma" in DATE_NO_DATA_MARKERS       # LV (nicht be datos)
+    assert "nezinams" in DATE_NO_DATA_MARKERS  # LV (nicht nezinomas)
+    assert "nezinama" in DATE_NO_DATA_MARKERS  # LV (nicht nezinoma)
+    assert "bez datuma" in DATE_NO_DATA_MARKERS  # LV (nicht be datos)
     assert "datums nezinams" in DATE_NO_DATA_MARKERS  # LV (nicht data nezinoma)
-    assert "nav datu" in DATE_NO_DATA_MARKERS         # LV (nicht nera duomenu)
+    assert "nav datu" in DATE_NO_DATA_MARKERS  # LV (nicht nera duomenu)
     # LT/LV-Paare sind lexikalisch disjunkt trotz gemeinsamer IE-Wurzel
     assert "nezinomas" != "nezinams"
     assert "nezinoma" != "nezinama"
@@ -9396,7 +9555,7 @@ def test_parse_iso_date_lt_no_data_marker():
     assert "nera duomenu" != "nav datu"
     # ET-Formen (ostseefinnisch/uralisch, geographisch benachbart) bleiben
     # distinkt zu LT - null Wurzel-Gemeinsamkeit trotz Nachbarschaft.
-    assert "teadmata" in DATE_NO_DATA_MARKERS         # ET (nicht nezinomas)
+    assert "teadmata" in DATE_NO_DATA_MARKERS  # ET (nicht nezinomas)
     assert "ilma kuupaevata" in DATE_NO_DATA_MARKERS  # ET (nicht be datos)
     assert "nezinomas" != "teadmata"
     assert "be datos" != "ilma kuupaevata"
@@ -9411,11 +9570,11 @@ def test_parse_iso_date_lt_no_data_marker():
     # Regress-Anker: LT-aehnliche Fehl-Formen matchen nicht (nur exakte
     # Marker-Formen sind No-Data-Marker, aehnliche Prosa faellt normal auf
     # None als invalid).
-    assert parse_iso_date("data") is None              # bare Substantiv (fem.)
-    assert parse_iso_date("nezinoma data") is None     # invertierte Wortfolge
-    assert parse_iso_date("be") is None                # bare Praeposition
-    assert parse_iso_date("nera") is None              # bare negierte Existenz-Form
-    assert parse_iso_date("duomenu") is None           # bare Genitiv Plural
+    assert parse_iso_date("data") is None  # bare Substantiv (fem.)
+    assert parse_iso_date("nezinoma data") is None  # invertierte Wortfolge
+    assert parse_iso_date("be") is None  # bare Praeposition
+    assert parse_iso_date("nera") is None  # bare negierte Existenz-Form
+    assert parse_iso_date("duomenu") is None  # bare Genitiv Plural
     # Bare Grundformen sind bewusst NICHT in der Marker-Menge, nur die
     # kompletten grammatisch korrekten Phrasen (parallel zur LV/CZ-Konvention
     # der bare-``datums``/``datum``-Ausschluss).
@@ -9445,7 +9604,7 @@ def test_parse_coordinates_prefix():
 
 
 def test_parse_coordinates_dms():
-    lat, lon = parse_coordinates('46°30\'15"N 7°30\'0"E')
+    lat, lon = parse_coordinates("46°30'15\"N 7°30'0\"E")
     assert round(lat, 4) == 46.5042
     assert round(lon, 4) == 7.5
     lat, lon = parse_coordinates("46°30' S 7°30' W")
@@ -9476,7 +9635,7 @@ def test_parse_coordinates_dms_typografische_quotes():
     # Gemischt: Curly-Minuten + ASCII-Sekunden (haeufig, wenn nur die
     # Einfach-Quote autoformatiert wurde und der Sammler die Sekunden
     # mit Umschalt-2 nachtippte)
-    lat, lon = parse_coordinates("46°30’15\" N, 7°30’0\" E")
+    lat, lon = parse_coordinates('46°30’15" N, 7°30’0" E')
     assert round(lat, 4) == 46.5042
     assert round(lon, 4) == 7.5
     # Zwei aufeinander folgende Curly-Prime-Zeichen als Sekunden-Ersatz
@@ -9489,7 +9648,7 @@ def test_parse_coordinates_dms_typografische_quotes():
     assert round(lat, 4) == -46.5
     assert round(lon, 4) == -7.5
     # Bestehende ASCII- und U+2032/U+2033-Formen bleiben (kein Regress)
-    lat, lon = parse_coordinates('46°30\'15" N, 7°30\'0" E')
+    lat, lon = parse_coordinates("46°30'15\" N, 7°30'0\" E")
     assert round(lat, 4) == 46.5042
     assert round(lon, 4) == 7.5
     lat, lon = parse_coordinates("46°30′15″ N, 7°30′0″ E")
@@ -9538,8 +9697,8 @@ def test_parse_coordinates_iso6709_compact_decimal():
     # Whitespace um den ganzen Ausdruck ist toleriert
     assert parse_coordinates("  +46.5+7.5/  ") == (46.5, 7.5)
     # Out-of-Range bleibt None (Validierung greift wie sonst)
-    assert parse_coordinates("+95.0+7.5") is None       # Lat ausserhalb [-90, 90]
-    assert parse_coordinates("+46.5+185.0") is None     # Lon ausserhalb [-180, 180]
+    assert parse_coordinates("+95.0+7.5") is None  # Lat ausserhalb [-90, 90]
+    assert parse_coordinates("+46.5+185.0") is None  # Lon ausserhalb [-180, 180]
     # Regression: bestehende Decimal-Pair-Form mit Plus-Vorzeichen UND Separator
     # bleibt unveraendert (faellt durch das _DECIMAL_PAIR-Pattern, nicht durch
     # das neue ISO-6709-Pattern, weil dort der Separator zwischen den Zahlen
@@ -9656,9 +9815,9 @@ def test_parse_coordinates_iso6709_compact_ambiguity():
     # 7-digit Lat / 8-digit Lon (jenseits DMS) -> None
     assert parse_coordinates("+4630150+00745000") is None
     # Regression: normale Formen alle drei greifen
-    assert parse_coordinates("+46+7") == (46.0, 7.0)         # Compact-Decimal
+    assert parse_coordinates("+46+7") == (46.0, 7.0)  # Compact-Decimal
     assert parse_coordinates("+4630+00745") == (46.5, 7.75)  # Compact-DM
-    lat, lon = parse_coordinates("+463015+0074500")           # Compact-DMS
+    lat, lon = parse_coordinates("+463015+0074500")  # Compact-DMS
     assert lat == pytest.approx(46.504166667, abs=1e-6)
 
 
@@ -9679,7 +9838,7 @@ def test_parse_coordinates_nmea_0183_sentence():
     von Dezimal-Grad-Notation aus.
     """
     expected_lat = 46.0 + 30.5 / 60  # 46.508333...
-    expected_lon = 7.0 + 45.3 / 60   # 7.755
+    expected_lon = 7.0 + 45.3 / 60  # 7.755
 
     # NMEA-Standard mit Komma-Trenner
     lat, lon = parse_coordinates("4630.500,N,00745.300,E")
@@ -9750,7 +9909,7 @@ def test_parse_coordinates_nmea_0183_sentence():
     assert abs(lat - expected_lat) < 1e-6
     # DMS Suffix-Form bleibt (Grad-Symbol vorhanden)
     lat, lon = parse_coordinates("46°30'15\" N, 7°45'30\" E")
-    assert abs(lat - (46.5 + 15/3600)) < 1e-6
+    assert abs(lat - (46.5 + 15 / 3600)) < 1e-6
 
 
 def test_parse_coordinates_typografisches_minus():
@@ -9792,11 +9951,11 @@ def test_parse_coordinates_masculine_ordinal_als_grad_symbol():
     assert parse_coordinates("46.5º S, 7.5º W") == (-46.5, -7.5)
     # Vollstaendige DMS-Notation (Grad, Minuten, Sekunden)
     lat, lon = parse_coordinates("46º30'15\"N 7º30'0\"E")
-    assert abs(lat - (46 + 30/60 + 15/3600)) < 1e-9
+    assert abs(lat - (46 + 30 / 60 + 15 / 3600)) < 1e-9
     assert abs(lon - 7.5) < 1e-9
     # DMS mit Whitespace zwischen den Komponenten
     lat, lon = parse_coordinates("46º 30' 15\" N, 7º 30' 0\" E")
-    assert abs(lat - (46 + 30/60 + 15/3600)) < 1e-9
+    assert abs(lat - (46 + 30 / 60 + 15 / 3600)) < 1e-9
     assert abs(lon - 7.5) < 1e-9
     # Prefix-Form (Richtung vor dem Wert)
     assert parse_coordinates("N46.5º E7.5º") == (46.5, 7.5)
@@ -9805,8 +9964,8 @@ def test_parse_coordinates_masculine_ordinal_als_grad_symbol():
     )
     # Degree-Decimal-Minute-Form (DDM: Grad + Dezimal-Minuten)
     lat, lon = parse_coordinates("46º30.5'N 7º45.5'E")
-    assert abs(lat - (46 + 30.5/60)) < 1e-9
-    assert abs(lon - (7 + 45.5/60)) < 1e-9
+    assert abs(lat - (46 + 30.5 / 60)) < 1e-9
+    assert abs(lon - (7 + 45.5 / 60)) < 1e-9
     # ASCII-Hyphen-Vorzeichen + Ordinal-Grad-Marker (ohne Kardinalrichtung)
     assert parse_coordinates("-46.5º -7.5º") == (-46.5, -7.5)
     # U+2212-Minus + Ordinal-Grad-Marker (beide Fixes greifen unabhaengig)
@@ -11110,18 +11269,18 @@ def test_parse_coordinates_colon_dms():
     Himmelsrichtung verhindert Kollision mit Zeit-Notation (``14:30:00``).
     """
     # Standard mit Whitespace zwischen Sekunden und Richtung
-    assert parse_coordinates("46:30:15 N, 7:30:0 E") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("46:30:15 N, 7:30:0 E") == (46.5 + 15 / 3600, 7.5)
     # Ohne Whitespace zwischen Sekunden und Richtung
-    assert parse_coordinates("46:30:15N, 7:30:0E") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("46:30:15N, 7:30:0E") == (46.5 + 15 / 3600, 7.5)
     # Dezimal-Sekunden (Komma oder Punkt)
     lat, lon = parse_coordinates("46:30:15.5 N, 7:30:0 E")
-    assert abs(lat - (46.5 + 15.5/3600)) < 1e-9
+    assert abs(lat - (46.5 + 15.5 / 3600)) < 1e-9
     assert lon == 7.5
     lat, lon = parse_coordinates("46:30:15,5 N, 7:30:0 E")
-    assert abs(lat - (46.5 + 15.5/3600)) < 1e-9
+    assert abs(lat - (46.5 + 15.5 / 3600)) < 1e-9
     # Suedhalbkugel / Westhalbkugel
     lat, lon = parse_coordinates("46:30:15 S, 7:30:0 W")
-    assert abs(lat - -(46.5 + 15/3600)) < 1e-9
+    assert abs(lat - -(46.5 + 15 / 3600)) < 1e-9
     assert lon == -7.5
     # O = Ost (deutsche Notation)
     assert parse_coordinates("46:30:0 N, 7:30:0 O") == (46.5, 7.5)
@@ -11146,7 +11305,8 @@ def test_parse_coordinates_colon_dms():
     assert parse_coordinates("46:30:0 N, 200:00:00 E") is None
     # Bestehende DMS-Form mit ° / ' / " bleibt unveraendert (kein Regress)
     assert parse_coordinates("46° 30' 15\" N, 7° 30' 0\" E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Bestehende dezimale Form bleibt unveraendert (kein Regress)
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
@@ -11178,11 +11338,11 @@ def test_parse_coordinates_colon_dm_ohne_sekunden():
     assert parse_coordinates("46:30 N / 7:45 E") == (46.5, 7.75)
     # Dezimal-Minuten (Punkt oder Komma)
     lat, lon = parse_coordinates("46:30.5 N, 7:45.5 E")
-    assert abs(lat - (46 + 30.5/60)) < 1e-9
-    assert abs(lon - (7 + 45.5/60)) < 1e-9
+    assert abs(lat - (46 + 30.5 / 60)) < 1e-9
+    assert abs(lon - (7 + 45.5 / 60)) < 1e-9
     lat, lon = parse_coordinates("46:30,5 N, 7:45,5 E")
-    assert abs(lat - (46 + 30.5/60)) < 1e-9
-    assert abs(lon - (7 + 45.5/60)) < 1e-9
+    assert abs(lat - (46 + 30.5 / 60)) < 1e-9
+    assert abs(lon - (7 + 45.5 / 60)) < 1e-9
     # Suedhalbkugel / Westhalbkugel
     assert parse_coordinates("46:30 S, 7:45 W") == (-46.5, -7.75)
     # O = Ost (deutsche Notation)
@@ -11198,13 +11358,15 @@ def test_parse_coordinates_colon_dm_ohne_sekunden():
     # weiterhin: die Himmelsrichtung ist obligatorisch)
     assert parse_coordinates("14:30") is None
     # Regression-Anker: DMS mit Sekunden (drei Zahlen) bleibt unveraendert
-    assert parse_coordinates("46:30:15 N, 7:30:0 E") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("46:30:15 N, 7:30:0 E") == (46.5 + 15 / 3600, 7.5)
     assert parse_coordinates("46:30:15.5 N, 7:30:0 E") == (
-        46.5 + 15.5/3600, 7.5,
+        46.5 + 15.5 / 3600,
+        7.5,
     )
     # Regression-Anker: DMS mit ° / ' / " bleibt unveraendert
     assert parse_coordinates("46° 30' 15\" N, 7° 30' 0\" E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Regression-Anker: dezimale Form bleibt unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
@@ -11220,20 +11382,23 @@ def test_parse_coordinates_dms_letter_markers():
     Sammler den Display-Text 1:1 abgeschrieben hat.
     """
     # Kompakt-Form ohne Whitespace (klassischer GPS-Display-Text)
-    assert parse_coordinates("46d30m15sN 7d30m0sE") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("46d30m15sN 7d30m0sE") == (46.5 + 15 / 3600, 7.5)
     # Mit Whitespace zwischen den Komponenten
     assert parse_coordinates("46d 30m 15s N, 7d 30m 0s E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Vollform deg/min/sec
     assert parse_coordinates("46deg30min15secN 7deg30min0secE") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     assert parse_coordinates("46deg 30min 15sec N, 7deg 30min 0sec E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Uppercase-Marker
-    assert parse_coordinates("46D30M15SN 7D30M0SE") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("46D30M15SN 7D30M0SE") == (46.5 + 15 / 3600, 7.5)
     # Reine Grad-Form (kein M/S)
     assert parse_coordinates("46d N, 7d E") == (46.0, 7.0)
     # Dezimale Grad
@@ -11242,38 +11407,44 @@ def test_parse_coordinates_dms_letter_markers():
     assert parse_coordinates("46d 30m N, 7d 30m E") == (46.5, 7.5)
     # Dezimale Minuten
     lat, lon = parse_coordinates("46d 30.5m N, 7d 30.5m E")
-    assert abs(lat - (46 + 30.5/60)) < 1e-9
-    assert abs(lon - (7 + 30.5/60)) < 1e-9
+    assert abs(lat - (46 + 30.5 / 60)) < 1e-9
+    assert abs(lon - (7 + 30.5 / 60)) < 1e-9
     # DE-Komma-Dezimal in Grad
     assert parse_coordinates("46,5d N 7,5d E") == (46.5, 7.5)
     # DE-Komma-Dezimal in Sekunden
     lat, lon = parse_coordinates("46d 30m 15,5s N, 7d 30m 0s E")
-    assert abs(lat - (46.5 + 15.5/3600)) < 1e-9
+    assert abs(lat - (46.5 + 15.5 / 3600)) < 1e-9
     # Suedhalbkugel / Westhalbkugel (S auch als Sekunden-Marker moeglich,
     # aber die trailing-Direction-Grammatik greift trotzdem sauber)
     lat, lon = parse_coordinates("46d 30m 15s S, 7d 30m 0s W")
-    assert abs(lat - -(46.5 + 15/3600)) < 1e-9
+    assert abs(lat - -(46.5 + 15 / 3600)) < 1e-9
     assert lon == -7.5
     # Deutsche O = Ost
     assert parse_coordinates("46d 30m 0s N, 7d 30m 0s O") == (46.5, 7.5)
     # Punkt nach Marker ("46d.30m.15s.N" aus Notationen mit Punkt-Trenner)
     assert parse_coordinates("46d.30m.15s.N 7d.30m.0s.E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Verschiedene Pair-Separatoren
     assert parse_coordinates("46d 30m 15s N; 7d 30m 0s E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     assert parse_coordinates("46d 30m 15s N / 7d 30m 0s E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Mit umschliessenden Klammern
     assert parse_coordinates("(46d 30m 15s N, 7d 30m 0s E)") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Mit Coord-Labels
-    assert parse_coordinates(
-        "Lat: 46d 30m 15s N, Lon: 7d 30m 0s E") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("Lat: 46d 30m 15s N, Lon: 7d 30m 0s E") == (
+        46.5 + 15 / 3600,
+        7.5,
+    )
     # Nur ein Koordinaten-Hit -> None (halbe Koordinate ist nichts wert)
     assert parse_coordinates("46d 30m 15s N") is None
     # Out-of-Range bleibt None
@@ -11281,10 +11452,11 @@ def test_parse_coordinates_dms_letter_markers():
     assert parse_coordinates("46d N, 200d E") is None
     # Bestehende DMS-Form mit ° / ' / " bleibt unveraendert (kein Regress)
     assert parse_coordinates("46° 30' 15\" N, 7° 30' 0\" E") == (
-        46.5 + 15/3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Bestehende Colon-DMS bleibt unveraendert (kein Regress)
-    assert parse_coordinates("46:30:15 N, 7:30:0 E") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("46:30:15 N, 7:30:0 E") == (46.5 + 15 / 3600, 7.5)
     # Bestehende dezimale Form bleibt unveraendert (kein Regress)
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
 
@@ -11293,9 +11465,9 @@ def test_parse_coordinates_invalid():
     assert parse_coordinates("") is None
     assert parse_coordinates(None) is None
     assert parse_coordinates("foo") is None
-    assert parse_coordinates("95.0, 7.5") is None     # lat out of range
-    assert parse_coordinates("46.5, 200.0") is None   # lon out of range
-    assert parse_coordinates("46.5") is None          # nur eine Zahl
+    assert parse_coordinates("95.0, 7.5") is None  # lat out of range
+    assert parse_coordinates("46.5, 200.0") is None  # lon out of range
+    assert parse_coordinates("46.5") is None  # nur eine Zahl
 
 
 def test_parse_coordinates_url_encoded_komma():
@@ -11309,11 +11481,9 @@ def test_parse_coordinates_url_encoded_komma():
     (``%`` gehoert nicht dazu) und liefert None.
     """
     # Standard Google Maps mit URL-encoded Komma
-    assert parse_coordinates(
-        "https://www.google.com/maps?q=46.5%2C7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps?q=46.5%2C7.5") == (46.5, 7.5)
     # Kleinbuchstabe-Varianten (tolerante Encoder-Praxis)
-    assert parse_coordinates(
-        "https://www.google.com/maps?q=46.5%2c7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps?q=46.5%2c7.5") == (46.5, 7.5)
     # Reines Zahlenpaar mit %2C ohne URL-Kontext
     assert parse_coordinates("46.5%2C7.5") == (46.5, 7.5)
     # Mit Vorzeichen (Suedhalbkugel)
@@ -11441,7 +11611,8 @@ def test_parse_coordinates_non_breaking_whitespace():
     # DMS-Notation mit NBSP zwischen Grad/Minute/Sekunde und Direction
     # (typografisch gepflegte Wiki-Etiketten)
     assert parse_coordinates("46°30'15\"N\u00a07°30'0\"E") == pytest.approx(
-        (46.5041666667, 7.5), rel=1e-6)
+        (46.5041666667, 7.5), rel=1e-6
+    )
     # Out-of-range bleibt None (Validierung greift unabhaengig)
     assert parse_coordinates("46.5\u00a0200.0") is None
     assert parse_coordinates("100.0\u00a07.5") is None
@@ -11463,14 +11634,15 @@ def test_parse_coordinates_url_query_params():
     Klasse fielen alle Share-URL-Formen stille auf None.
     """
     # OSM Share-Link ("mark lat/lon" fuer Marker-Position)
-    assert parse_coordinates(
-        "https://www.openstreetmap.org/?mlat=46.5&mlon=7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.openstreetmap.org/?mlat=46.5&mlon=7.5") == (
+        46.5,
+        7.5,
+    )
     # Reine Query-Params ohne URL-Kontext
     assert parse_coordinates("?mlat=46.5&mlon=7.5") == (46.5, 7.5)
     # Generische lat/lon-Parameter
     assert parse_coordinates("?lat=46.5&lon=7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://example.com/geo?lat=46.5&lon=7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://example.com/geo?lat=46.5&lon=7.5") == (46.5, 7.5)
     # Verbose latitude/longitude
     assert parse_coordinates("?latitude=46.5&longitude=7.5") == (46.5, 7.5)
     # Case-insensitive
@@ -11478,15 +11650,13 @@ def test_parse_coordinates_url_query_params():
     # Mit Vorzeichen (Suedhalbkugel)
     assert parse_coordinates("?lat=-46.5&lon=-7.5") == (-46.5, -7.5)
     # Mit trailing Fragment (OSM hat oft ein #map=... Suffix nach den Query-Params)
-    assert parse_coordinates(
-        "?mlat=46.5&mlon=7.5#map=15/46.5/7.5") == (46.5, 7.5)
+    assert parse_coordinates("?mlat=46.5&mlon=7.5#map=15/46.5/7.5") == (46.5, 7.5)
     # Out-of-range bleibt None (Validierung greift wie sonst)
     assert parse_coordinates("?lat=100&lon=50") is None
     # Fehlender zweiter Parameter -> None (keine halben Koordinaten)
     assert parse_coordinates("?lat=46.5") is None
     # Regression: bestehende URL-Formen weiterhin gueltig
-    assert parse_coordinates(
-        "https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
 
 
@@ -11512,13 +11682,14 @@ def test_parse_coordinates_labeled_reversed_order():
     # OSM-Share-URLs mit reversed mlon/mlat (die Frontend-Spec ist tolerant gegen
     # Reihenfolge; verschiedene Client-Bibliotheken generieren die eine oder
     # die andere Reihenfolge)
-    assert parse_coordinates(
-        "https://www.openstreetmap.org/?mlon=7.5&mlat=46.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.openstreetmap.org/?mlon=7.5&mlat=46.5") == (
+        46.5,
+        7.5,
+    )
     assert parse_coordinates("?mlon=7.5&mlat=46.5") == (46.5, 7.5)
     # Generische lat/lon-Params reversed
     assert parse_coordinates("?lon=7.5&lat=46.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://example.com/geo?lon=7.5&lat=46.5") == (46.5, 7.5)
+    assert parse_coordinates("https://example.com/geo?lon=7.5&lat=46.5") == (46.5, 7.5)
     # Web-Mapping-API-lng-zuerst (Google Maps JS API, Leaflet, Mapbox GL) reversed
     assert parse_coordinates("?lng=7.5&lat=46.5") == (46.5, 7.5)
     assert parse_coordinates("lng=7.5&lat=46.5") == (46.5, 7.5)
@@ -11559,8 +11730,7 @@ def test_parse_coordinates_labeled_reversed_order():
     assert parse_coordinates("Lon: 7.5° E, Lat: 46.5° N") == (46.5, 7.5)
     assert parse_coordinates("Lon: 7.5° W, Lat: 46.5° S") == (-46.5, -7.5)
     # Reversed mit trailing OSM-Fragment (haeufige Kombination in Share-URLs)
-    assert parse_coordinates(
-        "?mlon=7.5&mlat=46.5#map=15/46.5/7.5") == (46.5, 7.5)
+    assert parse_coordinates("?mlon=7.5&mlat=46.5#map=15/46.5/7.5") == (46.5, 7.5)
     # Out-of-range greift auch in der Label-Route (definitiver Reject, kein
     # Fall-Through auf _DECIMAL_PAIR - die publizierte Label-Zuordnung ist
     # eindeutig, und ein Fallback auf die label-lose Route wuerde die
@@ -11578,15 +11748,18 @@ def test_parse_coordinates_labeled_reversed_order():
     assert parse_coordinates("?lat=46.5&lng=7.5") == (46.5, 7.5)
     # Regression: DMS-Werte mit Labels fallen NICHT in die Plain-Decimal-Route
     # (End-Anker ``(?=$|[\s,;&?#/])`` verhindert DMS-Fortsetzung)
-    assert parse_coordinates(
-        "Lat: 46d 30m 15s N, Lon: 7d 30m 0s E") == (46.5 + 15/3600, 7.5)
-    assert parse_coordinates(
-        "Lat: 46°30'15\"N, Lon: 7°30'0\"E") == (46.5 + 15/3600, 7.5)
+    assert parse_coordinates("Lat: 46d 30m 15s N, Lon: 7d 30m 0s E") == (
+        46.5 + 15 / 3600,
+        7.5,
+    )
+    assert parse_coordinates("Lat: 46°30'15\"N, Lon: 7°30'0\"E") == (
+        46.5 + 15 / 3600,
+        7.5,
+    )
     # Regression: Formen ohne Label bleiben unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
     assert parse_coordinates("N46.5 E7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
 
 
 def test_parse_coordinates_ampersand_separator():
@@ -11667,7 +11840,8 @@ def test_parse_coordinates_prefix_dms():
     assert parse_coordinates("N 46° 30' 15\" E 200° 30' 0\"") is None
     # Regress: bestehende Suffix-DMS-Form bleibt unveraendert
     assert parse_coordinates("46° 30' 15\" N, 7° 30' 0\" E") == (
-        46.5 + 15 / 3600, 7.5,
+        46.5 + 15 / 3600,
+        7.5,
     )
     # Regress: Prefix-Decimal ohne ° weiter via _PREFIX_PAIR
     assert parse_coordinates("N46.5 E7.5") == (46.5, 7.5)
@@ -11698,7 +11872,7 @@ def test_parse_coordinates_prefix_ddm_ohne_prime_marker():
     Anzahl-Vermerk ueberwiegt den Erkennungs-Gewinn).
     """
     expected_lat = 46.0 + 30.5 / 60  # 46.508333...
-    expected_lon = 7.0 + 45.3 / 60   # 7.755
+    expected_lon = 7.0 + 45.3 / 60  # 7.755
     # Basisform ohne Whitespace zwischen Grad und Minuten
     lat, lon = parse_coordinates("N 46°30.5 E 7°45.3")
     assert abs(lat - expected_lat) < 1e-9
@@ -11774,7 +11948,8 @@ def test_parse_coordinates_prefix_ddm_ohne_prime_marker():
     assert parse_coordinates("N46.5 E7.5") == (46.5, 7.5)
     # Suffix-DMS-Form (Direction NACH Zahl) weiter via _DMS
     assert parse_coordinates("46°30'15\" N, 7°45'30\" E") == (
-        46.5 + 15 / 3600, 7.0 + 45 / 60 + 30 / 3600,
+        46.5 + 15 / 3600,
+        7.0 + 45 / 60 + 30 / 3600,
     )
 
 
@@ -11793,13 +11968,16 @@ def test_parse_coordinates_osm_hash_map_fragment():
     silenter Koordinaten-Datenverlust bei der Migration.
     """
     # Vollstaendige OSM-URL mit Hash-Fragment
-    assert parse_coordinates(
-        "https://www.openstreetmap.org/#map=15/46.5/7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.openstreetmap.org/#map=15/46.5/7.5") == (
+        46.5,
+        7.5,
+    )
     # Nur Fragment ohne URL-Kontext (Sammler kopiert nur den Hash-Teil)
     assert parse_coordinates("#map=15/46.5/7.5") == (46.5, 7.5)
     # Zusaetzliche Layer-Parameter nach den Koordinaten
     assert parse_coordinates(
-        "https://www.openstreetmap.org/#map=15/46.5/7.5&layers=N") == (46.5, 7.5)
+        "https://www.openstreetmap.org/#map=15/46.5/7.5&layers=N"
+    ) == (46.5, 7.5)
     # Fraktionaler Zoom (neuere OSM-Versionen erlauben Nicht-Ganzzahl-Zoom)
     assert parse_coordinates("#map=15.5/46.5/7.5") == (46.5, 7.5)
     # Case-Insensitivitaet (OSM-Frontends akzeptieren Uppercase-Variante)
@@ -11812,13 +11990,13 @@ def test_parse_coordinates_osm_hash_map_fragment():
     assert parse_coordinates("#map=15/46,5/7,5") == (46.5, 7.5)
     # OSM-Derivat mit gleichem Fragment-Format
     assert parse_coordinates(
-        "https://openstreetmap.de/karte.html?zoom=15#map=15/46.5/7.5") == (
-        46.5, 7.5)
-    assert parse_coordinates(
-        "https://opentopomap.org/#map=15/46.5/7.5") == (46.5, 7.5)
+        "https://openstreetmap.de/karte.html?zoom=15#map=15/46.5/7.5"
+    ) == (46.5, 7.5)
+    assert parse_coordinates("https://opentopomap.org/#map=15/46.5/7.5") == (46.5, 7.5)
     # Fragment eingebettet in Freitext (Sammler-Notizen wie "siehe X")
     assert parse_coordinates(
-        "siehe https://www.openstreetmap.org/#map=15/46.5/7.5") == (46.5, 7.5)
+        "siehe https://www.openstreetmap.org/#map=15/46.5/7.5"
+    ) == (46.5, 7.5)
     # Out-of-range Lat/Lon -> None (Validierung greift, kein Fallback auf
     # _DECIMAL_PAIR das sonst die Zoom-Lat-Reihenfolge zurueckdrehen wuerde)
     assert parse_coordinates("#map=15/91.0/181.0") is None
@@ -11827,14 +12005,14 @@ def test_parse_coordinates_osm_hash_map_fragment():
     # Kombination mit bereits vorhandenen mlat/mlon-Params (Regression:
     # der bestehende Test test_parse_coordinates_url_query_params deckt
     # das Kombinationsverhalten mit denselben Koordinaten ab)
-    assert parse_coordinates(
-        "?mlat=46.5&mlon=7.5#map=15/46.5/7.5") == (46.5, 7.5)
+    assert parse_coordinates("?mlat=46.5&mlon=7.5#map=15/46.5/7.5") == (46.5, 7.5)
     # Regress: Formen ohne #map-Fragment bleiben unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://www.openstreetmap.org/?mlat=46.5&mlon=7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
+    assert parse_coordinates("https://www.openstreetmap.org/?mlat=46.5&mlon=7.5") == (
+        46.5,
+        7.5,
+    )
 
 
 def test_parse_coordinates_bing_maps_tilde_separator():
@@ -11853,14 +12031,14 @@ def test_parse_coordinates_bing_maps_tilde_separator():
     ``^...$`` verankert und toleriert kein URL-Praefix.
     """
     # Standard Bing-Share-URL mit cp-Query-Parameter
-    assert parse_coordinates(
-        "https://www.bing.com/maps?cp=46.5~7.5&lvl=15") == (46.5, 7.5)
+    assert parse_coordinates("https://www.bing.com/maps?cp=46.5~7.5&lvl=15") == (
+        46.5,
+        7.5,
+    )
     # Ohne trailing Query-Parameter
-    assert parse_coordinates(
-        "https://www.bing.com/maps?cp=46.5~7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.bing.com/maps?cp=46.5~7.5") == (46.5, 7.5)
     # Ohne www-Subdomain (Bing akzeptiert beide Formen)
-    assert parse_coordinates(
-        "https://bing.com/maps?cp=46.5~7.5&lvl=15") == (46.5, 7.5)
+    assert parse_coordinates("https://bing.com/maps?cp=46.5~7.5&lvl=15") == (46.5, 7.5)
     # Reines cp-Query-Fragment ohne URL-Kontext
     assert parse_coordinates("cp=46.5~7.5") == (46.5, 7.5)
     # Reines Zahlen-Paar mit Tilde-Separator (Bing-cp-Form ohne Label)
@@ -11868,17 +12046,23 @@ def test_parse_coordinates_bing_maps_tilde_separator():
     # Mit Whitespace um die Tilde (tolerante Copy-Paste-Form)
     assert parse_coordinates("46.5 ~ 7.5") == (46.5, 7.5)
     # Mit Vorzeichen (Suedhalbkugel/Westhalbkugel)
-    assert parse_coordinates(
-        "https://bing.com/maps?cp=-46.5~-7.5&lvl=15") == (-46.5, -7.5)
+    assert parse_coordinates("https://bing.com/maps?cp=-46.5~-7.5&lvl=15") == (
+        -46.5,
+        -7.5,
+    )
     assert parse_coordinates("-46.5~-7.5") == (-46.5, -7.5)
     # Negatives Vorzeichen nur auf einer Achse (Nord/West-Kombination)
     assert parse_coordinates("46.5~-7.5") == (46.5, -7.5)
     # DE-Komma-Dezimal in Lat/Lon (Bing-DE-Locale-Frontends schreiben so)
-    assert parse_coordinates(
-        "https://www.bing.com/maps?cp=46,5~7,5&lvl=15") == (46.5, 7.5)
+    assert parse_coordinates("https://www.bing.com/maps?cp=46,5~7,5&lvl=15") == (
+        46.5,
+        7.5,
+    )
     # Mit vorherigen Query-Parametern (rp/where davor ist Bing-typisch)
-    assert parse_coordinates(
-        "https://www.bing.com/maps?rp=~&cp=46.5~7.5&lvl=15") == (46.5, 7.5)
+    assert parse_coordinates("https://www.bing.com/maps?rp=~&cp=46.5~7.5&lvl=15") == (
+        46.5,
+        7.5,
+    )
     # Out-of-Range Lat -> None (Validierung greift wie sonst)
     assert parse_coordinates("cp=100~50") is None
     # Out-of-Range Lon -> None
@@ -11892,8 +12076,7 @@ def test_parse_coordinates_bing_maps_tilde_separator():
     assert parse_coordinates("46.5\t7.5") == (46.5, 7.5)
     assert parse_coordinates("46.5&7.5") == (46.5, 7.5)
     # Regression: Google-Maps-@-URL bleibt Komma-getrennt
-    assert parse_coordinates(
-        "https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
     # Regression: einzelne Zahl ohne Trenner (auch mit ~) bleibt None
     assert parse_coordinates("46.5") is None
     assert parse_coordinates("~46.5") is None
@@ -11937,8 +12120,7 @@ def test_parse_coordinates_wkt_point():
     assert parse_coordinates("POINT(-7.5 -46.5)") == (-46.5, -7.5)
     # EWKT-Prefix mit SRID (PostGIS-Erweiterung)
     assert parse_coordinates("SRID=4326;POINT(7.5 46.5)") == (46.5, 7.5)
-    assert parse_coordinates(
-        "SRID=4326 ; POINT (7.5 46.5)") == (46.5, 7.5)
+    assert parse_coordinates("SRID=4326 ; POINT (7.5 46.5)") == (46.5, 7.5)
     # DE-Komma-Dezimal (Sammler-typisch bei Excel-Export mit DE-Locale)
     assert parse_coordinates("POINT(7,5 46,5)") == (46.5, 7.5)
     # Scientific-Notation in den Koordinaten
@@ -12305,57 +12487,79 @@ def test_parse_coordinates_geojson_point():
     lieferten silente Achsen-Vertauschung ((7.5, 46.5) statt (46.5, 7.5)).
     """
     # Basisform (voller GeoJSON-Point mit Type und Coordinates)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [7.5, 46.5]}') == (46.5, 7.5)
+    assert parse_coordinates('{"type": "Point", "coordinates": [7.5, 46.5]}') == (
+        46.5,
+        7.5,
+    )
     # Coordinates VOR Type (JSON-Member-Reihenfolge ist per spec unerheblich)
-    assert parse_coordinates(
-        '{"coordinates": [7.5, 46.5], "type": "Point"}') == (46.5, 7.5)
+    assert parse_coordinates('{"coordinates": [7.5, 46.5], "type": "Point"}') == (
+        46.5,
+        7.5,
+    )
     # Kompakte Form ohne Whitespace um den Doppelpunkt / im Array
-    assert parse_coordinates(
-        '{"type":"Point","coordinates":[7.5,46.5]}') == (46.5, 7.5)
+    assert parse_coordinates('{"type":"Point","coordinates":[7.5,46.5]}') == (46.5, 7.5)
     # Formatiert mit Zeilenumbruechen (pretty-print aus geojson.io)
     assert parse_coordinates(
-        '{\n  "type": "Point",\n  "coordinates": [7.5, 46.5]\n}') == (46.5, 7.5)
+        '{\n  "type": "Point",\n  "coordinates": [7.5, 46.5]\n}'
+    ) == (46.5, 7.5)
     # Case-Insensitivitaet auf Type=Point (nicht-kanonische Casing aus JS-Codegen)
-    assert parse_coordinates(
-        '{"type": "point", "coordinates": [7.5, 46.5]}') == (46.5, 7.5)
-    assert parse_coordinates(
-        '{"type": "POINT", "coordinates": [7.5, 46.5]}') == (46.5, 7.5)
+    assert parse_coordinates('{"type": "point", "coordinates": [7.5, 46.5]}') == (
+        46.5,
+        7.5,
+    )
+    assert parse_coordinates('{"type": "POINT", "coordinates": [7.5, 46.5]}') == (
+        46.5,
+        7.5,
+    )
     # Single-Quotes statt Double-Quotes (Python-Repr-Form)
-    assert parse_coordinates(
-        "{'type': 'Point', 'coordinates': [7.5, 46.5]}") == (46.5, 7.5)
+    assert parse_coordinates("{'type': 'Point', 'coordinates': [7.5, 46.5]}") == (
+        46.5,
+        7.5,
+    )
     # Elevation als drittes Element (RFC 7946 §3.1.1 SHOULD-Klausel)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [7.5, 46.5, 800]}') == (46.5, 7.5)
+    assert parse_coordinates('{"type": "Point", "coordinates": [7.5, 46.5, 800]}') == (
+        46.5,
+        7.5,
+    )
     # Vorzeichen auf Lon / Lat
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [-7.5, 46.5]}') == (46.5, -7.5)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [7.5, -46.5]}') == (-46.5, 7.5)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [-7.5, -46.5]}') == (-46.5, -7.5)
+    assert parse_coordinates('{"type": "Point", "coordinates": [-7.5, 46.5]}') == (
+        46.5,
+        -7.5,
+    )
+    assert parse_coordinates('{"type": "Point", "coordinates": [7.5, -46.5]}') == (
+        -46.5,
+        7.5,
+    )
+    assert parse_coordinates('{"type": "Point", "coordinates": [-7.5, -46.5]}') == (
+        -46.5,
+        -7.5,
+    )
     # Wissenschaftliche Notation (JSON-Spec erlaubt E±N)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [7.5e0, 4.65e1]}') == (46.5, 7.5)
+    assert parse_coordinates('{"type": "Point", "coordinates": [7.5e0, 4.65e1]}') == (
+        46.5,
+        7.5,
+    )
     # Feature-Wrapper (der Type-Marker der Geometry gewinnt, weil er direkt
     # neben dem Coordinates-Feld steht - Sammler kopiert ganze Feature-JSON
     # aus geojson.io oder Overpass-Turbo)
     assert parse_coordinates(
         '{"type": "Feature", "geometry": {"type": "Point", '
-        '"coordinates": [7.5, 46.5]}, "properties": {}}') == (46.5, 7.5)
+        '"coordinates": [7.5, 46.5]}, "properties": {}}'
+    ) == (46.5, 7.5)
     # Grenzfaelle: Aequator/Null-Meridian, Pol-Nord-Ost-Ecke
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [0, 0]}') == (0.0, 0.0)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [180, 90]}') == (90.0, 180.0)
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [-180, -90]}') == (-90.0, -180.0)
+    assert parse_coordinates('{"type": "Point", "coordinates": [0, 0]}') == (0.0, 0.0)
+    assert parse_coordinates('{"type": "Point", "coordinates": [180, 90]}') == (
+        90.0,
+        180.0,
+    )
+    assert parse_coordinates('{"type": "Point", "coordinates": [-180, -90]}') == (
+        -90.0,
+        -180.0,
+    )
     # Out-of-Range Lon -> None
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [200, 46.5]}') is None
+    assert parse_coordinates('{"type": "Point", "coordinates": [200, 46.5]}') is None
     # Out-of-Range Lat -> None
-    assert parse_coordinates(
-        '{"type": "Point", "coordinates": [7.5, 91.0]}') is None
+    assert parse_coordinates('{"type": "Point", "coordinates": [7.5, 91.0]}') is None
     # Fehlender Type-Marker -> Fallback auf _DECIMAL_PAIR (silente Vertauschung,
     # weil kein GeoJSON-Achsen-Signal vorliegt - dokumentiert). Sammler soll
     # den vollen GeoJSON-Snippet mit Type-Feld kopieren, nicht nur den Array.
@@ -12372,8 +12576,10 @@ def test_parse_coordinates_geojson_point():
         '{"type": "LineString", "coordinates": [[7.5, 46.5], [8.0, 47.0]]}'
     ) != (46.5, 7.5)
     # Fuehrende/Trailing Whitespace um den ganzen JSON-Blob
-    assert parse_coordinates(
-        '  {"type": "Point", "coordinates": [7.5, 46.5]}  ') == (46.5, 7.5)
+    assert parse_coordinates('  {"type": "Point", "coordinates": [7.5, 46.5]}  ') == (
+        46.5,
+        7.5,
+    )
     # Regression: alle bestehenden Formen bleiben unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
     assert parse_coordinates("46.5° N, 7.5° E") == (46.5, 7.5)
@@ -12405,8 +12611,7 @@ def test_parse_coordinates_geo_uri_rfc5870():
     # obligatorisch unterstuetzter Wert)
     assert parse_coordinates("geo:46.5,7.5;crs=wgs84") == (46.5, 7.5)
     # Mit Altitude, CRS und Uncertainty kombiniert (voller Parameter-Satz)
-    assert parse_coordinates(
-        "geo:46.5,7.5,100;crs=wgs84;u=10") == (46.5, 7.5)
+    assert parse_coordinates("geo:46.5,7.5,100;crs=wgs84;u=10") == (46.5, 7.5)
     # Uppercase-Scheme (RFC 3986 spec: URI-Schemes sind Case-Insensitive)
     assert parse_coordinates("GEO:46.5,7.5") == (46.5, 7.5)
     # Mixed-Case-Scheme
@@ -12468,9 +12673,10 @@ def test_parse_coordinates_geo_uri_android_intent():
     # Mit Label in Klammern (RFC-3986-sub-delims-kompatibel)
     assert parse_coordinates("geo:0,0?q=46.5,7.5(Zermatt)") == (46.5, 7.5)
     # Label mit Whitespace und mehreren Woertern
-    assert parse_coordinates(
-        "geo:0,0?q=47.037,7.749(Some Long Label With Spaces)"
-    ) == (47.037, 7.749)
+    assert parse_coordinates("geo:0,0?q=47.037,7.749(Some Long Label With Spaces)") == (
+        47.037,
+        7.749,
+    )
     # Case-Insensitivitaet auf Scheme (Android-Codegen produziert lowercase,
     # aber Copy-Paste aus Terminal/Log-Output kann Uppercase liefern)
     assert parse_coordinates("GEO:0,0?q=46.5,7.5") == (46.5, 7.5)
@@ -12490,8 +12696,7 @@ def test_parse_coordinates_geo_uri_android_intent():
     # und nachtragen; die (0,0)-Rueckgabe ist der eindeutig identifizierbare
     # "keine echten Koordinaten"-Marker.
     assert parse_coordinates("geo:0,0?q=Zermatt") == (0.0, 0.0)
-    assert parse_coordinates(
-        "geo:0,0?q=my+street+address") == (0.0, 0.0)
+    assert parse_coordinates("geo:0,0?q=my+street+address") == (0.0, 0.0)
     # Regression: geo: mit echten Koordinaten im Pfad UND q-Text-Label
     # (spec-konform, siehe Android-Doc "Show given location with matching
     # address as the label") - die Pfad-Koordinaten gewinnen
@@ -12505,16 +12710,15 @@ def test_parse_coordinates_geo_uri_android_intent():
     # weil das Android-Query-Pattern nur ``\s*\?`` zwischen Basis-Koord
     # und Query-Marker akzeptierte und der ``;``-Parameter-Block dazwischen
     # das Anker-Matching blockte.
-    assert parse_coordinates(
-        "geo:0,0;u=25?q=46.5,7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "geo:0,0;crs=wgs84?q=46.5,7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "geo:0,0;crs=wgs84;u=25?q=46.5,7.5(Fundstelle)") == (46.5, 7.5)
+    assert parse_coordinates("geo:0,0;u=25?q=46.5,7.5") == (46.5, 7.5)
+    assert parse_coordinates("geo:0,0;crs=wgs84?q=46.5,7.5") == (46.5, 7.5)
+    assert parse_coordinates("geo:0,0;crs=wgs84;u=25?q=46.5,7.5(Fundstelle)") == (
+        46.5,
+        7.5,
+    )
     # RFC-5870-Parameter kombiniert mit optionaler Altitude im
     # Placeholder-Koord (drittes Komma-Feld)
-    assert parse_coordinates(
-        "geo:0,0,100;u=25?q=46.5,7.5(Fund)") == (46.5, 7.5)
+    assert parse_coordinates("geo:0,0,100;u=25?q=46.5,7.5(Fund)") == (46.5, 7.5)
     # Regression: alle bestehenden Formen bleiben unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
     assert parse_coordinates("geo:46.5,7.5") == (46.5, 7.5)
@@ -12555,8 +12759,7 @@ def test_parse_coordinates_google_place_3d_4d_fragment():
     # Mit vorherigen Protobuf-Markern (typisch fuer echte Google-URLs)
     assert parse_coordinates("!4m5!3m4!1s0x0:0x0!8m2!3d46.5!4d7.5") == (46.5, 7.5)
     # Mit trailing Marker (!16z fuer Feature-ID) nach dem Pin-Paar
-    assert parse_coordinates(
-        "!3d46.5!4d7.5!16zL20vMDNqamY") == (46.5, 7.5)
+    assert parse_coordinates("!3d46.5!4d7.5!16zL20vMDNqamY") == (46.5, 7.5)
     # Vorzeichen auf beiden Achsen (Suedhalbkugel/Westhalbkugel)
     assert parse_coordinates("!3d-33.85!4d151.2") == (-33.85, 151.2)
     assert parse_coordinates("!3d-46.5!4d-7.5") == (-46.5, -7.5)
@@ -12591,13 +12794,14 @@ def test_parse_coordinates_google_place_3d_4d_fragment():
     assert parse_coordinates("Wow! 3d-Fotoshooting!") is None
     # Regression: URL ohne !3d!4d-Fragment faellt auf @-URL-Center
     # (bestehendes Verhalten)
-    assert parse_coordinates(
-        "https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps/@46.5,7.5,15z") == (46.5, 7.5)
     # Regression: Standard-Dezimal-Paar bleibt unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
     # Regression: OSM-Query-Param-Form bleibt unveraendert
-    assert parse_coordinates(
-        "https://www.openstreetmap.org/?mlat=46.5&mlon=7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.openstreetmap.org/?mlat=46.5&mlon=7.5") == (
+        46.5,
+        7.5,
+    )
     # Regression: GeoURI-Form bleibt unveraendert
     assert parse_coordinates("geo:46.5,7.5") == (46.5, 7.5)
 
@@ -12633,35 +12837,31 @@ def test_parse_coordinates_yandex_maps_ll_lon_lat_order():
     assert parse_coordinates("https://maps.yandex.ru/?ll=7.5,46.5") == (46.5, 7.5)
     assert parse_coordinates("maps.yandex.com/?ll=7.5,46.5") == (46.5, 7.5)
     # Trailing Zoom-Parameter
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=7.5,46.5&z=15") == (46.5, 7.5)
+    assert parse_coordinates("https://yandex.com/maps/?ll=7.5,46.5&z=15") == (46.5, 7.5)
     # Mehrere Query-Params vor ll=
     assert parse_coordinates(
-        "https://yandex.com/maps/?text=Zermatt&ll=7.5,46.5&z=10") == (46.5, 7.5)
+        "https://yandex.com/maps/?text=Zermatt&ll=7.5,46.5&z=10"
+    ) == (46.5, 7.5)
     assert parse_coordinates(
         "https://yandex.com/maps/?mode=search&text=quartz&ll=7.5,46.5"
     ) == (46.5, 7.5)
     # pt= Placemark-Parameter (identische Lon-Lat-Konvention)
     assert parse_coordinates("https://yandex.com/maps/?pt=7.5,46.5") == (46.5, 7.5)
     # pt= mit Marker-Style-Suffix (dritter Wert, wird ignoriert)
-    assert parse_coordinates(
-        "https://yandex.com/maps/?pt=7.5,46.5,pm2rdm") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://yandex.com/maps/?pt=7.5,46.5,flag") == (46.5, 7.5)
+    assert parse_coordinates("https://yandex.com/maps/?pt=7.5,46.5,pm2rdm") == (
+        46.5,
+        7.5,
+    )
+    assert parse_coordinates("https://yandex.com/maps/?pt=7.5,46.5,flag") == (46.5, 7.5)
     # URL-encoded Komma (%2C) - vom generischen Preprocess-Strip normalisiert
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=7.5%2C46.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=7.5%2c46.5") == (46.5, 7.5)
+    assert parse_coordinates("https://yandex.com/maps/?ll=7.5%2C46.5") == (46.5, 7.5)
+    assert parse_coordinates("https://yandex.com/maps/?ll=7.5%2c46.5") == (46.5, 7.5)
     # Suedhalbkugel (negativer Lat)
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=7.5,-46.5") == (-46.5, 7.5)
+    assert parse_coordinates("https://yandex.com/maps/?ll=7.5,-46.5") == (-46.5, 7.5)
     # Westhalbkugel (negativer Lon)
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=-7.5,46.5") == (46.5, -7.5)
+    assert parse_coordinates("https://yandex.com/maps/?ll=-7.5,46.5") == (46.5, -7.5)
     # Beide negativ
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=-7.5,-46.5") == (-46.5, -7.5)
+    assert parse_coordinates("https://yandex.com/maps/?ll=-7.5,-46.5") == (-46.5, -7.5)
     # Case-Insensitivitaet auf Domain (Browser-Kopier-Puffer schreibt oft Caps)
     assert parse_coordinates("HTTPS://YANDEX.COM/MAPS/?ll=7.5,46.5") == (46.5, 7.5)
     assert parse_coordinates("YANDEX.RU/maps/?LL=7.5,46.5") == (46.5, 7.5)
@@ -12674,18 +12874,14 @@ def test_parse_coordinates_yandex_maps_ll_lon_lat_order():
     # Grenzfaelle (Aequator/Null-Meridian)
     assert parse_coordinates("https://yandex.com/maps/?ll=0,0") == (0.0, 0.0)
     assert parse_coordinates("https://yandex.com/maps/?ll=180,90") == (90.0, 180.0)
-    assert parse_coordinates(
-        "https://yandex.com/maps/?ll=-180,-90") == (-90.0, -180.0)
+    assert parse_coordinates("https://yandex.com/maps/?ll=-180,-90") == (-90.0, -180.0)
     # Integer-only (keine Dezimalstellen)
     assert parse_coordinates("https://yandex.com/maps/?ll=7,46") == (46.0, 7.0)
     # Regression: Non-Yandex-Domain mit demselben ll=-Parameter
     # (Google/Apple/Bing verwenden weiterhin Lat,Lon-Reihenfolge)
-    assert parse_coordinates(
-        "https://www.google.com/maps/?ll=46.5,7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://maps.google.com/?ll=46.5,7.5") == (46.5, 7.5)
-    assert parse_coordinates(
-        "https://maps.apple.com/?ll=46.5,7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://www.google.com/maps/?ll=46.5,7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://maps.google.com/?ll=46.5,7.5") == (46.5, 7.5)
+    assert parse_coordinates("https://maps.apple.com/?ll=46.5,7.5") == (46.5, 7.5)
     # Regression: Freitext mit "yandex" ohne Maps-URL matcht nicht mehr
     assert parse_coordinates("Yandex says location is 46.5, 7.5") == (46.5, 7.5)
     # Regression: bestehende Formen bleiben (kein Regress durch neue Domain-Prue)
@@ -12710,13 +12906,17 @@ def test_parse_coordinates_kml_point():
     Marker-Kombination).
     """
     # Basis-Form mit Point-Wrapper
-    assert parse_coordinates(
-        "<Point><coordinates>7.5,46.5</coordinates></Point>") == (46.5, 7.5)
+    assert parse_coordinates("<Point><coordinates>7.5,46.5</coordinates></Point>") == (
+        46.5,
+        7.5,
+    )
     # Mit Altitude (drittes Element, wird ignoriert)
     assert parse_coordinates(
-        "<Point><coordinates>7.5,46.5,800</coordinates></Point>") == (46.5, 7.5)
+        "<Point><coordinates>7.5,46.5,800</coordinates></Point>"
+    ) == (46.5, 7.5)
     assert parse_coordinates(
-        "<Point><coordinates>7.5,46.5,0</coordinates></Point>") == (46.5, 7.5)
+        "<Point><coordinates>7.5,46.5,0</coordinates></Point>"
+    ) == (46.5, 7.5)
     # Whitespace/Newlines innerhalb der Coordinates (Google-Earth-Pretty-Print)
     assert parse_coordinates(
         "<Point>  <coordinates>  7.5,46.5  </coordinates>  </Point>"
@@ -12748,41 +12948,57 @@ def test_parse_coordinates_kml_point():
     ) == (-46.5, -7.5)
     # Nur ein Vorzeichen (Nord-West-/Sued-Ost-Kombination)
     assert parse_coordinates(
-        "<Point><coordinates>-7.5,46.5,800</coordinates></Point>") == (46.5, -7.5)
-    assert parse_coordinates(
-        "<Point><coordinates>7.5,-46.5</coordinates></Point>") == (-46.5, 7.5)
+        "<Point><coordinates>-7.5,46.5,800</coordinates></Point>"
+    ) == (46.5, -7.5)
+    assert parse_coordinates("<Point><coordinates>7.5,-46.5</coordinates></Point>") == (
+        -46.5,
+        7.5,
+    )
     # Case-Insensitivitaet (unterschiedliche KML-Ausgabepfade)
-    assert parse_coordinates(
-        "<POINT><COORDINATES>7.5,46.5</COORDINATES></POINT>") == (46.5, 7.5)
-    assert parse_coordinates(
-        "<point><coordinates>7.5,46.5</coordinates></point>") == (46.5, 7.5)
+    assert parse_coordinates("<POINT><COORDINATES>7.5,46.5</COORDINATES></POINT>") == (
+        46.5,
+        7.5,
+    )
+    assert parse_coordinates("<point><coordinates>7.5,46.5</coordinates></point>") == (
+        46.5,
+        7.5,
+    )
     # Point-Tag mit Attributen (id="", gx:altitudeMode="clampToGround" etc.)
     assert parse_coordinates(
         '<Point id="p1"><coordinates>7.5,46.5</coordinates></Point>'
     ) == (46.5, 7.5)
     assert parse_coordinates(
-        '<Point><altitudeMode>relativeToGround</altitudeMode>'
-        '<coordinates>7.5,46.5,100</coordinates></Point>'
+        "<Point><altitudeMode>relativeToGround</altitudeMode>"
+        "<coordinates>7.5,46.5,100</coordinates></Point>"
     ) == (46.5, 7.5)
     # Scientific Notation in Koordinaten (KML-Spec erlaubt sie)
     assert parse_coordinates(
-        "<Point><coordinates>7.5e0,4.65e1</coordinates></Point>") == (46.5, 7.5)
+        "<Point><coordinates>7.5e0,4.65e1</coordinates></Point>"
+    ) == (46.5, 7.5)
     # Grenzfaelle Aequator/Null-Meridian
-    assert parse_coordinates(
-        "<Point><coordinates>0,0</coordinates></Point>") == (0.0, 0.0)
-    assert parse_coordinates(
-        "<Point><coordinates>180,90</coordinates></Point>") == (90.0, 180.0)
-    assert parse_coordinates(
-        "<Point><coordinates>-180,-90</coordinates></Point>") == (-90.0, -180.0)
+    assert parse_coordinates("<Point><coordinates>0,0</coordinates></Point>") == (
+        0.0,
+        0.0,
+    )
+    assert parse_coordinates("<Point><coordinates>180,90</coordinates></Point>") == (
+        90.0,
+        180.0,
+    )
+    assert parse_coordinates("<Point><coordinates>-180,-90</coordinates></Point>") == (
+        -90.0,
+        -180.0,
+    )
     # Ganzzahlige Koordinaten
-    assert parse_coordinates(
-        "<Point><coordinates>7,46</coordinates></Point>") == (46.0, 7.0)
+    assert parse_coordinates("<Point><coordinates>7,46</coordinates></Point>") == (
+        46.0,
+        7.0,
+    )
     # Out-of-Range Lon (>180) -> None
-    assert parse_coordinates(
-        "<Point><coordinates>181,7.5</coordinates></Point>") is None
+    assert (
+        parse_coordinates("<Point><coordinates>181,7.5</coordinates></Point>") is None
+    )
     # Out-of-Range Lat (>90) -> None
-    assert parse_coordinates(
-        "<Point><coordinates>7.5,91</coordinates></Point>") is None
+    assert parse_coordinates("<Point><coordinates>7.5,91</coordinates></Point>") is None
     # LineString ohne Point-Marker: kein KML-Point-Match, faellt auf
     # bestehendes _DECIMAL_PAIR-Verhalten zurueck (dokumentierte
     # silente Vertauschung fuer semantisch nicht-Point-Daten, analog zur
@@ -12797,11 +13013,9 @@ def test_parse_coordinates_kml_point():
     ) == (7.5, 46.5)
     # Bare-<coordinates> ohne Point-Wrapper: kein KML-Point-Match,
     # bewusster Fallback (User haette den Point-Wrapper mitkopieren muessen).
-    assert parse_coordinates(
-        "<coordinates>7.5,46.5</coordinates>") == (7.5, 46.5)
+    assert parse_coordinates("<coordinates>7.5,46.5</coordinates>") == (7.5, 46.5)
     # Point-Marker ohne Coordinates-Tag: kein KML-Point-Match
-    assert parse_coordinates(
-        "<Point><name>ohne Koordinaten</name></Point>") is None
+    assert parse_coordinates("<Point><name>ohne Koordinaten</name></Point>") is None
     # Regression: bestehende Formen bleiben unveraendert
     assert parse_coordinates("46.5, 7.5") == (46.5, 7.5)
     assert parse_coordinates("46.5° N, 7.5° E") == (46.5, 7.5)
@@ -12809,8 +13023,7 @@ def test_parse_coordinates_kml_point():
     assert parse_coordinates("#map=15/46.5/7.5") == (46.5, 7.5)
     assert parse_coordinates("geo:46.5,7.5") == (46.5, 7.5)
     # Regression: GeoJSON-Form bleibt unveraendert
-    assert parse_coordinates(
-        '{"type":"Point","coordinates":[7.5,46.5]}') == (46.5, 7.5)
+    assert parse_coordinates('{"type":"Point","coordinates":[7.5,46.5]}') == (46.5, 7.5)
 
 
 def test_parse_iso_date_trailing_uhr_marker():
@@ -13077,9 +13290,10 @@ def test_parse_coordinates_wikipedia_geohack_url():
     ) == (46.5, 7.5)
     # DMS-Form (Grad + Minuten + Sekunden)
     lat, lon = parse_coordinates(
-        "https://geohack.toolforge.org/geohack.php?params=46_30_15_N_7_30_15_E")
-    assert abs(lat - (46 + 30/60 + 15/3600)) < 1e-9
-    assert abs(lon - (7 + 30/60 + 15/3600)) < 1e-9
+        "https://geohack.toolforge.org/geohack.php?params=46_30_15_N_7_30_15_E"
+    )
+    assert abs(lat - (46 + 30 / 60 + 15 / 3600)) < 1e-9
+    assert abs(lon - (7 + 30 / 60 + 15 / 3600)) < 1e-9
     # Suedhalbkugel-/Westhalbkugel-Direction (Vorzeichen negativ)
     assert parse_coordinates(
         "https://geohack.toolforge.org/geohack.php?params=46.5_S_7.5_W"
@@ -13094,9 +13308,10 @@ def test_parse_coordinates_wikipedia_geohack_url():
     # DMS-Form + trailing type-Parameter (kombiniert)
     lat, lon = parse_coordinates(
         "https://geohack.toolforge.org/geohack.php"
-        "?params=46_30_15_N_7_30_15_E&type=mountain")
-    assert abs(lat - (46 + 30/60 + 15/3600)) < 1e-9
-    assert abs(lon - (7 + 30/60 + 15/3600)) < 1e-9
+        "?params=46_30_15_N_7_30_15_E&type=mountain"
+    )
+    assert abs(lat - (46 + 30 / 60 + 15 / 3600)) < 1e-9
+    assert abs(lon - (7 + 30 / 60 + 15 / 3600)) < 1e-9
     # Reines params=-Fragment (der Sammler kopiert nur den Query-Teil)
     assert parse_coordinates("params=46.5_N_7.5_E") == (46.5, 7.5)
     # Case-Insensitivitaet auf params= und Direction (Caps-Lock aus
@@ -13121,4 +13336,3 @@ def test_parse_coordinates_wikipedia_geohack_url():
     assert parse_coordinates("N46.5 E7.5") == (46.5, 7.5)
     assert parse_coordinates("#map=15/46.5/7.5") == (46.5, 7.5)
     assert parse_coordinates("POINT(7.5 46.5)") == (46.5, 7.5)
-

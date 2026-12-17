@@ -1,6 +1,6 @@
 """Modernes dunkles Theme (QSS) für StoneBook."""
 
-ACCENT = "#4a9d7f"      # gedämpftes Mineral-Grün
+ACCENT = "#4a9d7f"  # gedämpftes Mineral-Grün
 ACCENT_HOVER = "#5bb392"
 BG = "#1e2228"
 BG_ALT = "#262b33"

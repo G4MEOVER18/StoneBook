@@ -1,7 +1,9 @@
 """CLI fuer die Wartung der DB (size/check/vacuum)."""
+
 import json
 
-from stonebook.db.database import connect as connect_check, open_db
+from stonebook.db.database import connect as connect_check
+from stonebook.db.database import open_db
 from stonebook.db.maintenance_cli import main
 from stonebook.db.repository import ObjectRepo
 
@@ -265,7 +267,7 @@ def test_cleanup_loescht_orphan_images(tmp_path, capsys):
     c.executemany(
         "INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Kamera", "a.jpg"),     # valid
+            ("OBJ_0001", "Kamera", "a.jpg"),  # valid
             ("OBJ_0099_ghost", "Kamera", "g.jpg"),  # orphan
             ("OBJ_0099_ghost", "Mikroskop", "g2.jpg"),  # orphan
         ],
@@ -283,7 +285,9 @@ def test_cleanup_loescht_orphan_images(tmp_path, capsys):
 
     # Verifikation: nur das gueltige Bild bleibt uebrig
     c2 = connect_check(db_file)
-    rows = c2.execute("SELECT obj_id, rel_path FROM images ORDER BY rel_path").fetchall()
+    rows = c2.execute(
+        "SELECT obj_id, rel_path FROM images ORDER BY rel_path"
+    ).fetchall()
     c2.close()
     assert [(r[0], r[1]) for r in rows] == [("OBJ_0001", "a.jpg")]
 

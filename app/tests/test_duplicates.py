@@ -1,7 +1,12 @@
 import json
 from pathlib import Path
 
-DUP = Path(__file__).resolve().parents[1] / "stonebook" / "migration" / "duplikat_gruppen.json"
+DUP = (
+    Path(__file__).resolve().parents[1]
+    / "stonebook"
+    / "migration"
+    / "duplikat_gruppen.json"
+)
 
 
 def _groups():

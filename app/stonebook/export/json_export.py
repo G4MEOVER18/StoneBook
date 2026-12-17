@@ -1,4 +1,5 @@
 """JSON-Vollexport/-Import: objects + images + aliases (Backup/Re-Import)."""
+
 from __future__ import annotations
 
 import datetime
@@ -6,8 +7,8 @@ import gzip
 import json
 import re
 import sqlite3
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 # Schreib-/Leseordnung respektiert die Foreign-Key-Beziehungen
 # (ki_analysen haengt an objects.obj_id und kommt nach objects).
@@ -75,12 +76,14 @@ def _load_backup_dict(path: Path) -> dict:
         raise ValueError(f"Backup-Datei ist kein gueltiges JSON: {p} ({e.msg})") from e
     if not isinstance(data, dict):
         raise ValueError(
-            f"Backup-Datei hat falsches Format (erwartet JSON-Objekt am Top-Level): {p}")
+            f"Backup-Datei hat falsches Format (erwartet JSON-Objekt am Top-Level): {p}"
+        )
     return data
 
 
-def export_json(conn: sqlite3.Connection, path: Path,
-                obj_ids: Iterable[str] | None = None) -> dict[str, int]:
+def export_json(
+    conn: sqlite3.Connection, path: Path, obj_ids: Iterable[str] | None = None
+) -> dict[str, int]:
     """Schreibt objects/images/aliases als JSON.
 
     Mit ``obj_ids`` werden nur die genannten Objekte exportiert; ``images``
@@ -160,6 +163,7 @@ def _diff_backup_dicts(data_a: dict, data_b: dict) -> dict:
     ueber id, ``alias_id`` fuer aliases) und auf Spalten-Ebene fuer
     objects-Eintraege, die in beiden Quellen existieren.
     """
+
     def _ids(rows, key):
         return {r.get(key) for r in (rows or []) if isinstance(r, dict) and r.get(key)}
 
@@ -192,7 +196,9 @@ def _diff_backup_dicts(data_a: dict, data_b: dict) -> dict:
                 return False
         return True
 
-    modified_ids = sorted(oid for oid in common if not _row_eq(objs_a[oid], objs_b[oid]))
+    modified_ids = sorted(
+        oid for oid in common if not _row_eq(objs_a[oid], objs_b[oid])
+    )
     result["objects"] = {
         "added": len(added),
         "removed": len(removed),
@@ -201,8 +207,11 @@ def _diff_backup_dicts(data_a: dict, data_b: dict) -> dict:
         "modified_obj_ids": modified_ids[:100],
     }
 
-    for table, key in (("images", "id"), ("aliases", "alias_id"),
-                       ("ki_analysen", "id")):
+    for table, key in (
+        ("images", "id"),
+        ("aliases", "alias_id"),
+        ("ki_analysen", "id"),
+    ):
         ids_a = _ids(data_a.get(table), key)
         ids_b = _ids(data_b.get(table), key)
         result[table] = {
@@ -250,6 +259,7 @@ def _diff_object_fields(data_a: dict, data_b: dict, obj_id: str) -> dict:
     - ``removed``: obj_id nur in a (ginge nach restore verloren)
     - ``missing``: obj_id in keiner Quelle vorhanden (Aufrufer-Tippfehler o.ae.)
     """
+
     def _find(rows, oid):
         for r in rows or []:
             if isinstance(r, dict) and r.get("obj_id") == oid:
@@ -294,8 +304,9 @@ def diff_backup_object_fields(path_a: Path, path_b: Path, obj_id: str) -> dict:
     return _diff_object_fields(data_a, data_b, obj_id)
 
 
-def diff_backup_to_db_object_fields(conn: sqlite3.Connection, path: Path,
-                                    obj_id: str) -> dict:
+def diff_backup_to_db_object_fields(
+    conn: sqlite3.Connection, path: Path, obj_id: str
+) -> dict:
     """Feld-Diff fuer ein einzelnes Objekt zwischen DB und Backup.
 
     Spiegelt :func:`diff_backup_object_fields` (Datei vs. Datei) auf die
@@ -448,10 +459,12 @@ def validate_backup(path: Path) -> dict:
             continue
         if canonical not in obj_ids:
             errors.append(
-                f"aliases[{i}]: canonical_id {canonical!r} ohne objects-Eintrag")
+                f"aliases[{i}]: canonical_id {canonical!r} ohne objects-Eintrag"
+            )
         if alias_id in obj_ids:
             errors.append(
-                f"aliases[{i}]: alias_id {alias_id!r} kollidiert mit objects.obj_id")
+                f"aliases[{i}]: alias_id {alias_id!r} kollidiert mit objects.obj_id"
+            )
 
     for table in ("images", "ki_analysen"):
         for i, row in enumerate(data.get(table, []) or []):
@@ -463,8 +476,7 @@ def validate_backup(path: Path) -> dict:
                 errors.append(f"{table}[{i}]: obj_id leer oder fehlt")
                 continue
             if oid not in obj_ids:
-                errors.append(
-                    f"{table}[{i}]: obj_id {oid!r} ohne objects-Eintrag")
+                errors.append(f"{table}[{i}]: obj_id {oid!r} ohne objects-Eintrag")
 
     return {"ok": not errors, "errors": errors, "counts": counts}
 
@@ -725,7 +737,7 @@ def find_excess_backups(backup_dir: Path, keep: int) -> list[Path]:
     existing = list_backups(backup_dir)
     if len(existing) <= keep:
         return []
-    return existing[:len(existing) - keep]
+    return existing[: len(existing) - keep]
 
 
 def _parse_backup_stamp(path: Path) -> datetime.datetime | None:
@@ -748,8 +760,9 @@ def _parse_backup_stamp(path: Path) -> datetime.datetime | None:
         return None
 
 
-def find_stale_backups(backup_dir: Path, max_age_days: int, *,
-                       now: datetime.datetime | None = None) -> list[Path]:
+def find_stale_backups(
+    backup_dir: Path, max_age_days: int, *, now: datetime.datetime | None = None
+) -> list[Path]:
     """Listet Backups, deren Dateinamen-Zeitstempel aelter als ``max_age_days`` ist.
 
     Reine Lese-/Check-Variante von :func:`prune_backups_by_age` - berechnet
@@ -788,8 +801,9 @@ def find_stale_backups(backup_dir: Path, max_age_days: int, *,
     return stale
 
 
-def prune_backups_by_age(backup_dir: Path, max_age_days: int, *,
-                         now: datetime.datetime | None = None) -> list[Path]:
+def prune_backups_by_age(
+    backup_dir: Path, max_age_days: int, *, now: datetime.datetime | None = None
+) -> list[Path]:
     """Loescht Backups, deren Dateinamen-Zeitstempel aelter als ``max_age_days`` ist.
 
     Spiegelt :func:`prune_old_backups` auf die Zeit-Achse: waehrend die
@@ -1233,7 +1247,7 @@ def backup_directory_stats(backup_dir: Path) -> dict:
         # die Konvention der ungerundeten sigma-Weiterverwendung in
         # koordinaten_radius_variationskoeffizient_prozent aus stats.py.
         variance = sum((v - mean) ** 2 for v in sizes) / len(sizes)
-        raw_sigma = variance ** 0.5
+        raw_sigma = variance**0.5
         cv_prozent = round(raw_sigma / mean * 100.0, 2) if mean > 0 else None
     else:
         cv_prozent = None
@@ -1488,7 +1502,7 @@ def _stddev_float(values: list[float]) -> float:
     n = len(values)
     mean = sum(values) / n
     variance = sum((v - mean) ** 2 for v in values) / n
-    return variance ** 0.5
+    return variance**0.5
 
 
 def _stddev_int(values: list[int]) -> int:
@@ -1511,12 +1525,17 @@ def _stddev_int(values: list[int]) -> int:
     n = len(values)
     mean = sum(values) / n
     variance = sum((v - mean) ** 2 for v in values) / n
-    return round(variance ** 0.5)
+    return round(variance**0.5)
 
 
-def prune_backups_gfs(backup_dir: Path, *,
-                     daily: int = 7, weekly: int = 4, monthly: int = 12,
-                     now: datetime.datetime | None = None) -> list[Path]:
+def prune_backups_gfs(
+    backup_dir: Path,
+    *,
+    daily: int = 7,
+    weekly: int = 4,
+    monthly: int = 12,
+    now: datetime.datetime | None = None,
+) -> list[Path]:
     """Grandfather-Father-Son-Rotation: Newest-per-Bucket-Retention.
 
     Spiegelt :func:`prune_old_backups` (Count-Achse) und
@@ -1572,7 +1591,8 @@ def prune_backups_gfs(backup_dir: Path, *,
     :func:`prune_old_backups`). Liefert die geloeschten Pfade zurueck.
     """
     stamped, keep = _gfs_stamped_and_keep(
-        backup_dir, daily=daily, weekly=weekly, monthly=monthly, now=now)
+        backup_dir, daily=daily, weekly=weekly, monthly=monthly, now=now
+    )
 
     deleted: list[Path] = []
     for p, _stamp in stamped:
@@ -1587,8 +1607,12 @@ def prune_backups_gfs(backup_dir: Path, *,
 
 
 def _gfs_stamped_and_keep(
-        backup_dir: Path, *, daily: int, weekly: int, monthly: int,
-        now: datetime.datetime | None,
+    backup_dir: Path,
+    *,
+    daily: int,
+    weekly: int,
+    monthly: int,
+    now: datetime.datetime | None,
 ) -> tuple[list[tuple[Path, datetime.datetime]], set[Path]]:
     """Berechnet die (stamped, keep)-Doppelung fuer GFS-Prune-Entscheidungen.
 
@@ -1653,8 +1677,7 @@ def _gfs_stamped_and_keep(
         # unterschiedliche ISO-Jahre gehoeren). Die Rueckrechnung ueber
         # date.fromisocalendar+timedelta(weeks) liefert das ISO-Jahr-und
         # -Wochen-Tupel der Cutoff-Woche.
-        now_week_monday = datetime.date.fromisocalendar(
-            now_year_iso, now_week_iso, 1)
+        now_week_monday = datetime.date.fromisocalendar(now_year_iso, now_week_iso, 1)
         cutoff_monday = now_week_monday - datetime.timedelta(weeks=weekly - 1)
         cutoff_year_iso, cutoff_week_iso, _ = cutoff_monday.isocalendar()
         cutoff_week_key = (cutoff_year_iso, cutoff_week_iso)
@@ -1691,9 +1714,12 @@ def _gfs_stamped_and_keep(
 
 
 def find_prunable_gfs_backups(
-        backup_dir: Path, *,
-        daily: int = 7, weekly: int = 4, monthly: int = 12,
-        now: datetime.datetime | None = None,
+    backup_dir: Path,
+    *,
+    daily: int = 7,
+    weekly: int = 4,
+    monthly: int = 12,
+    now: datetime.datetime | None = None,
 ) -> list[Path]:
     """Listet Backups, die :func:`prune_backups_gfs` mit denselben Argumenten loeschen wuerde.
 
@@ -1723,14 +1749,23 @@ def find_prunable_gfs_backups(
     diese Dateien ebenfalls unberuehrt laesst).
     """
     _stamped, keep = _gfs_stamped_and_keep(
-        backup_dir, daily=daily, weekly=weekly, monthly=monthly, now=now)
-    return [p for p in list_backups(backup_dir)
-            if _parse_backup_stamp(p) is not None and p not in keep]
+        backup_dir, daily=daily, weekly=weekly, monthly=monthly, now=now
+    )
+    return [
+        p
+        for p in list_backups(backup_dir)
+        if _parse_backup_stamp(p) is not None and p not in keep
+    ]
 
 
-def write_rotated_backup(conn: sqlite3.Connection, backup_dir: Path, *,
-                         keep: int = 10, compress: bool = True,
-                         now: datetime.datetime | None = None) -> Path:
+def write_rotated_backup(
+    conn: sqlite3.Connection,
+    backup_dir: Path,
+    *,
+    keep: int = 10,
+    compress: bool = True,
+    now: datetime.datetime | None = None,
+) -> Path:
     """Schreibt ein Vollbackup mit Zeitstempel und entfernt alte Backups.
 
     Dateiname: ``stonebook_backup_YYYYMMDD_HHMMSS.json[.gz]``. Aeltere Dateien
@@ -1750,7 +1785,9 @@ def write_rotated_backup(conn: sqlite3.Connection, backup_dir: Path, *,
     return target
 
 
-def import_json(conn: sqlite3.Connection, path: Path, *, replace: bool = True) -> dict[str, int]:
+def import_json(
+    conn: sqlite3.Connection, path: Path, *, replace: bool = True
+) -> dict[str, int]:
     """Liest eine export_json-Datei zurück in die DB.
 
     Mit ``replace=True`` (Default) werden vorhandene Datensaetze über den

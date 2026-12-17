@@ -1,4 +1,5 @@
 """ImageRepo: Lesen/Loeschen einzelner Bild-Eintraege."""
+
 from stonebook.db.database import open_db
 from stonebook.db.repository import ImageRepo, ObjectRepo
 
@@ -12,7 +13,8 @@ def _setup(tmp_path):
 def _add(repo: ImageRepo, obj_id: str, kategorie: str, rel_path: str) -> int:
     repo.add(obj_id, kategorie, rel_path, dateiname=rel_path.rsplit("/", 1)[-1])
     return repo.conn.execute(
-        "SELECT id FROM images WHERE rel_path = ?", (rel_path,)).fetchone()[0]
+        "SELECT id FROM images WHERE rel_path = ?", (rel_path,)
+    ).fetchone()[0]
 
 
 def test_get_liefert_zeile(tmp_path):

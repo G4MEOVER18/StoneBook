@@ -1,13 +1,22 @@
 """Hauptfenster: Toolbar, Objektliste links, Detail rechts."""
+
 import os
 import sqlite3
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QMainWindow, QMessageBox, QPlainTextEdit,
-                               QSplitter, QStackedWidget, QToolBar, QVBoxLayout,
-                               QDialog, QDialogButtonBox)
+from PySide6.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QSplitter,
+    QStackedWidget,
+    QToolBar,
+    QVBoxLayout,
+)
 
 from stonebook import config
 from stonebook.db.repository import ObjectRepo
@@ -87,6 +96,7 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(splitter)
 
         from stonebook.gui.dashboard import DashboardWidget
+
         self.dashboard = DashboardWidget(self.objects)
         self.stack.addWidget(self.dashboard)
         self.setCentralWidget(self.stack)
@@ -103,9 +113,11 @@ class MainWindow(QMainWindow):
     def _object_selected(self, obj_id: str):
         if self.detail.datasheet.is_dirty():
             res = QMessageBox.question(
-                self, "Ungespeicherte Änderungen",
+                self,
+                "Ungespeicherte Änderungen",
                 "Änderungen am aktuellen Objekt speichern?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
             if res == QMessageBox.StandardButton.Yes:
                 self.detail.datasheet.save()
         self.detail.load_object(obj_id)
@@ -120,17 +132,20 @@ class MainWindow(QMainWindow):
         total = self.objects.count()
         aktiv = len(self.objects.list_objects(status="aktiv"))
         self.statusBar().showMessage(
-            f"{total} Objekte ({aktiv} aktiv) – DB: {config.db_path(self.root)}")
+            f"{total} Objekte ({aktiv} aktiv) – DB: {config.db_path(self.root)}"
+        )
 
     # --- Aktionen ---------------------------------------------------------
 
     def rebuild_db(self):
         res = QMessageBox.question(
-            self, "Datenbank neu aufbauen",
+            self,
+            "Datenbank neu aufbauen",
             "Die Datenbank wird gelöscht und aus den Repo-Quellen (CSVs, Objektordner)\n"
             "komplett neu aufgebaut. Manuelle Änderungen seit dem letzten CSV-Export\n"
             "gehen dabei verloren.\n\nFortfahren?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
         if res != QMessageBox.StandardButton.Yes:
             return
         from stonebook.db.database import open_db
@@ -174,31 +189,43 @@ class MainWindow(QMainWindow):
         try:
             if chosen == act_csv_std:
                 from stonebook.export.csv_export import export_csv
+
                 path = self.root / "data" / "csv" / "export_latest.csv"
                 n = export_csv(self.conn, path)
-                QMessageBox.information(self, "Export", f"{n} Objekte exportiert:\n{path}")
+                QMessageBox.information(
+                    self, "Export", f"{n} Objekte exportiert:\n{path}"
+                )
             elif chosen == act_csv:
-                target, _ = QFileDialog.getSaveFileName(self, "CSV exportieren",
-                                                        "stonebook_export.csv", "CSV (*.csv)")
+                target, _ = QFileDialog.getSaveFileName(
+                    self, "CSV exportieren", "stonebook_export.csv", "CSV (*.csv)"
+                )
                 if target:
                     from stonebook.export.csv_export import export_csv
+
                     n = export_csv(self.conn, Path(target))
-                    QMessageBox.information(self, "Export", f"{n} Objekte exportiert:\n{target}")
+                    QMessageBox.information(
+                        self, "Export", f"{n} Objekte exportiert:\n{target}"
+                    )
             elif chosen == act_json:
-                target, _ = QFileDialog.getSaveFileName(self, "JSON exportieren",
-                                                        "stonebook_export.json", "JSON (*.json)")
+                target, _ = QFileDialog.getSaveFileName(
+                    self, "JSON exportieren", "stonebook_export.json", "JSON (*.json)"
+                )
                 if target:
                     from stonebook.export.json_export import export_json
+
                     counts = export_json(self.conn, Path(target))
                     QMessageBox.information(
-                        self, "Export",
+                        self,
+                        "Export",
                         f"Exportiert: {counts['objects']} Objekte, "
-                        f"{counts['images']} Bilder, {counts['aliases']} Aliase\n{target}")
+                        f"{counts['images']} Bilder, {counts['aliases']} Aliase\n{target}",
+                    )
         except Exception as e:
             QMessageBox.critical(self, "Export", f"Export fehlgeschlagen:\n{e}")
 
     def open_settings(self):
         from stonebook.gui.settings_dialog import SettingsDialog
+
         if SettingsDialog(self).exec():
             self.detail.ai_panel._update_key_state()
 
@@ -209,6 +236,7 @@ class MainWindow(QMainWindow):
 
     def new_object(self):
         from stonebook.gui.new_object_wizard import NewObjectWizard
+
         wiz = NewObjectWizard(self.detail.objects, self.detail.images, self.root, self)
         if wiz.exec() and wiz.created_obj_id:
             self.object_list.refresh()
@@ -218,4 +246,4 @@ class MainWindow(QMainWindow):
     def open_object_folder(self, obj_id: str):
         folder = self.root / "objects" / obj_id
         if folder.is_dir():
-            os.startfile(str(folder))  # noqa: S606 - lokale Ordneranzeige
+            os.startfile(str(folder))

@@ -1,4 +1,5 @@
 """Analyse-Worker auf eigenem Thread — nutzt den konfigurierten Provider."""
+
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
@@ -11,7 +12,9 @@ class AnalysisWorker(QThread):
     finished_ok = Signal(dict)
     failed = Signal(str)
 
-    def __init__(self, provider, root: Path, image_rows: list, object_data: dict, parent=None):
+    def __init__(
+        self, provider, root: Path, image_rows: list, object_data: dict, parent=None
+    ):
         super().__init__(parent)
         self.provider = provider
         self.root = root
@@ -24,7 +27,9 @@ class AnalysisWorker(QThread):
             for i, row in enumerate(self.image_rows, 1):
                 label = CATEGORY_LABELS.get(row["kategorie"], row["kategorie"])
                 b64, media_type = prepare_image(self.root / row["rel_path"])
-                images.append((f"Bild {i}: {label} ({row['dateiname']})", b64, media_type))
+                images.append(
+                    (f"Bild {i}: {label} ({row['dateiname']})", b64, media_type)
+                )
             result = self.provider.analyse(images, self.object_data)
             self.finished_ok.emit(result)
         except Exception as e:

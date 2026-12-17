@@ -41,7 +41,7 @@ def test_coerce_result_clamps_and_filters():
     raw = {
         "Mineral_Primaer": {"wert": "Quarz", "confidence_prozent": 150},
         "Foto_Uebersicht": {"wert": "x", "confidence_prozent": 50},  # nicht erlaubt
-        "Unbekannt": {"wert": "y"},                                   # nicht erlaubt
+        "Unbekannt": {"wert": "y"},  # nicht erlaubt
         "Farbe_beobachtet": {"wert": "  ", "confidence_prozent": 30},  # leer → null
     }
     out = coerce_result(raw)
@@ -103,8 +103,10 @@ def test_coerce_result_locale_tausender_in_preisen():
         # FR-/SI-Format mit Whitespace als Tausender
         "Wert_CHF_Schmuck": {"wert": "1 500.00 CHF", "confidence_prozent": 70},
         # Millionen-Wert mit reinen Tausendergruppen (kein Dezimal)
-        "Wissenschaftlicher_Wert_CHF": {"wert": "1,500,000 CHF",
-                                        "confidence_prozent": 70},
+        "Wissenschaftlicher_Wert_CHF": {
+            "wert": "1,500,000 CHF",
+            "confidence_prozent": 70,
+        },
         # NBSP-Tausender (franzoesische Excel-/LibreOffice-Konvention)
         "Wert_USD_Talisman": {"wert": "1\xa0500.00 USD", "confidence_prozent": 70},
     }
@@ -199,8 +201,14 @@ def test_coerce_result_confidence_prozent_edge_cases():
         "Spaltbarkeit": {"wert": "f", "confidence_prozent": False},
     }
     out = coerce_result(raw)
-    for name in ("Mineral_Primaer", "Farbe_beobachtet", "Kristallsystem",
-                 "Glanz", "Transparenz", "Spaltbarkeit"):
+    for name in (
+        "Mineral_Primaer",
+        "Farbe_beobachtet",
+        "Kristallsystem",
+        "Glanz",
+        "Transparenz",
+        "Spaltbarkeit",
+    ):
         assert out[name]["confidence_prozent"] == 0, name
 
 

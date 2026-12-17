@@ -1,12 +1,23 @@
 """KI-Analyse-Tab: Bildauswahl, Analyse-Lauf, Vorschlags-Tabelle."""
+
 import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-                               QMessageBox, QPushButton, QSplitter, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from stonebook import config
 from stonebook.ai.analysis_schema import AI_FIELDS
@@ -22,8 +33,14 @@ CONF_RED = QColor("#f8d7da")
 class AIPanel(QWidget):
     applyRequested = Signal(dict)
 
-    def __init__(self, objects: ObjectRepo, images: ImageRepo,
-                 analyses: AnalysisRepo, root: Path, parent=None):
+    def __init__(
+        self,
+        objects: ObjectRepo,
+        images: ImageRepo,
+        analyses: AnalysisRepo,
+        root: Path,
+        parent=None,
+    ):
         super().__init__(parent)
         self.objects = objects
         self.images = images
@@ -38,7 +55,9 @@ class AIPanel(QWidget):
 
         top = QWidget()
         top_lay = QVBoxLayout(top)
-        top_lay.addWidget(QLabel("Bilder für die Analyse (max. Auswahl in den Einstellungen):"))
+        top_lay.addWidget(
+            QLabel("Bilder für die Analyse (max. Auswahl in den Einstellungen):")
+        )
         self.image_list = QListWidget()
         top_lay.addWidget(self.image_list)
         btns = QHBoxLayout()
@@ -61,7 +80,8 @@ class AIPanel(QWidget):
         bot_lay.addWidget(self.summary_label)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
-            ["Feld", "Aktuell", "KI-Vorschlag", "Conf. %", "Übernehmen"])
+            ["Feld", "Aktuell", "KI-Vorschlag", "Conf. %", "Übernehmen"]
+        )
         self.table.setColumnWidth(0, 190)
         self.table.setColumnWidth(1, 180)
         self.table.setColumnWidth(2, 260)
@@ -78,9 +98,12 @@ class AIPanel(QWidget):
     def _update_key_state(self):
         configured = config.ai_is_configured()
         running = self.worker is not None and self.worker.isRunning()
-        self.start_btn.setEnabled(configured and not running and self.obj_id is not None)
+        self.start_btn.setEnabled(
+            configured and not running and self.obj_id is not None
+        )
         self.start_btn.setToolTip(
-            "" if configured else "KI-Backend in den Einstellungen konfigurieren")
+            "" if configured else "KI-Backend in den Einstellungen konfigurieren"
+        )
         if configured:
             self.backend_label.setText(f"Backend: {config.backend_label()}")
         else:
@@ -90,15 +113,19 @@ class AIPanel(QWidget):
         self.obj_id = obj_id
         self.image_list.clear()
         rows = self.images.for_object(obj_id)
-        preselected = {r["rel_path"] for r in
-                       default_selection(rows, config.get_max_images())}
+        preselected = {
+            r["rel_path"] for r in default_selection(rows, config.get_max_images())
+        }
         for r in rows:
             label = f"{CATEGORY_LABELS.get(r['kategorie'], r['kategorie'])} – {r['dateiname']}"
             item = QListWidgetItem(label)
             item.setData(Qt.ItemDataRole.UserRole, dict(r))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked if r["rel_path"] in preselected
-                               else Qt.CheckState.Unchecked)
+            item.setCheckState(
+                Qt.CheckState.Checked
+                if r["rel_path"] in preselected
+                else Qt.CheckState.Unchecked
+            )
             self.image_list.addItem(item)
         self.table.setRowCount(0)
         self.summary_label.setText("")
@@ -119,14 +146,17 @@ class AIPanel(QWidget):
         images = self._checked_images()
         max_n = config.get_max_images()
         if not images:
-            QMessageBox.information(self, "KI-Analyse",
-                                    "Bitte mindestens ein Bild auswählen.")
+            QMessageBox.information(
+                self, "KI-Analyse", "Bitte mindestens ein Bild auswählen."
+            )
             return
         if len(images) > max_n:
             QMessageBox.information(
-                self, "KI-Analyse",
+                self,
+                "KI-Analyse",
                 f"Maximal {max_n} Bilder pro Analyse (Einstellungen) — "
-                f"ausgewählt sind {len(images)}.")
+                f"ausgewählt sind {len(images)}.",
+            )
             return
         row = self.objects.get(self.obj_id)
         object_data = {f.name: row[f.name] for f in AI_FIELDS}
@@ -136,6 +166,7 @@ class AIPanel(QWidget):
             QMessageBox.warning(self, "KI-Analyse", str(e))
             return
         from stonebook.ai.client import AnalysisWorker
+
         self.worker = AnalysisWorker(provider, self.root, images, object_data)
         self.worker.finished_ok.connect(self._on_result)
         self.worker.failed.connect(self._on_error)
@@ -153,10 +184,14 @@ class AIPanel(QWidget):
         self._update_key_state()
         if self.obj_id:
             self._analysis_id = self.analyses.add(
-                self.obj_id, config.backend_label(), json.dumps(result, ensure_ascii=False))
+                self.obj_id,
+                config.backend_label(),
+                json.dumps(result, ensure_ascii=False),
+            )
         self.summary_label.setText(
             f"Gesamt-Confidence: {result.get('gesamt_confidence', '–')} %\n"
-            f"{result.get('zusammenfassung', '')}")
+            f"{result.get('zusammenfassung', '')}"
+        )
 
         current = self.objects.get(self.obj_id) if self.obj_id else None
         self.table.setRowCount(0)
@@ -183,15 +218,20 @@ class AIPanel(QWidget):
                 sug_item.setToolTip(entry["begruendung"])
             self.table.setItem(r, 2, sug_item)
             conf_item = QTableWidgetItem(str(conf))
-            conf_item.setBackground(CONF_GREEN if conf >= 80
-                                    else CONF_YELLOW if conf >= 50 else CONF_RED)
+            conf_item.setBackground(
+                CONF_GREEN if conf >= 80 else CONF_YELLOW if conf >= 50 else CONF_RED
+            )
             self.table.setItem(r, 3, conf_item)
             check_item = QTableWidgetItem()
-            check_item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
+            check_item.setFlags(
+                Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled
+            )
             empty_before = is_empty(old)
             check_item.setCheckState(
-                Qt.CheckState.Checked if (empty_before and conf >= 70)
-                else Qt.CheckState.Unchecked)
+                Qt.CheckState.Checked
+                if (empty_before and conf >= 70)
+                else Qt.CheckState.Unchecked
+            )
             self.table.setItem(r, 4, check_item)
 
     def _apply_selected(self):
@@ -206,12 +246,17 @@ class AIPanel(QWidget):
                 wert = int(float(wert))
             values[name] = wert
         if not values:
-            QMessageBox.information(self, "KI-Analyse", "Nichts zum Übernehmen ausgewählt.")
+            QMessageBox.information(
+                self, "KI-Analyse", "Nichts zum Übernehmen ausgewählt."
+            )
             return
         if self._analysis_id is not None:
             self.analyses.set_uebernommen(
-                self._analysis_id, json.dumps(values, ensure_ascii=False, default=str))
+                self._analysis_id, json.dumps(values, ensure_ascii=False, default=str)
+            )
         self.applyRequested.emit(values)
         QMessageBox.information(
-            self, "KI-Analyse",
-            f"{len(values)} Felder ins Datenblatt übernommen — dort speichern nicht vergessen.")
+            self,
+            "KI-Analyse",
+            f"{len(values)} Felder ins Datenblatt übernommen — dort speichern nicht vergessen.",
+        )

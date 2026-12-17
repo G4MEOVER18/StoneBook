@@ -1,10 +1,10 @@
 """CLI fuer den CSV-Export/-Import."""
+
 import csv
 import json
 from pathlib import Path
 
 import pytest
-
 from stonebook.export.csv_cli import main
 from stonebook.migration.migrate import migrate
 
@@ -36,8 +36,18 @@ def test_export_all_default_ohne_ids(migrated_db, tmp_path, capsys):
 
 def test_export_explizite_obj_ids(migrated_db, tmp_path, capsys):
     out = tmp_path / "sel.csv"
-    code = main(["export", "OBJ_0001", "OBJ_0043",
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "OBJ_0001",
+            "OBJ_0043",
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     assert {r["ID"] for r in rows} == {"OBJ_0001", "OBJ_0043"}
@@ -48,8 +58,18 @@ def test_export_explizite_obj_ids(migrated_db, tmp_path, capsys):
 def test_export_normalisiert_alternativ_ids(migrated_db, tmp_path):
     """Kurzformen wie '43' / 'OBJ-43' werden zu OBJ_0043 normalisiert."""
     out = tmp_path / "kurz.csv"
-    code = main(["export", "43", "OBJ-1",
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "43",
+            "OBJ-1",
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     assert {r["ID"] for r in rows} == {"OBJ_0001", "OBJ_0043"}
@@ -57,8 +77,18 @@ def test_export_normalisiert_alternativ_ids(migrated_db, tmp_path):
 
 def test_export_status_filter(migrated_db, tmp_path):
     out = tmp_path / "aktiv.csv"
-    code = main(["export", "--status", "aktiv",
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "--status",
+            "aktiv",
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     assert len(rows) > 0
@@ -81,8 +111,9 @@ def test_export_ungueltiger_status_gibt_2(migrated_db, tmp_path, capsys):
     Woerterbuch schauen muss.
     """
     out = tmp_path / "typo.csv"
-    code = main(["export", "--status", "aktief",
-                 "--out", str(out), "--db", str(migrated_db)])
+    code = main(
+        ["export", "--status", "aktief", "--out", str(out), "--db", str(migrated_db)]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltiger --status" in err
@@ -106,8 +137,9 @@ def test_export_status_case_sensitiv(migrated_db, tmp_path, capsys):
     Case-Strenge symmetrisch zur repository-seitigen Validierung.
     """
     out = tmp_path / "case.csv"
-    code = main(["export", "--status", "AKTIV",
-                 "--out", str(out), "--db", str(migrated_db)])
+    code = main(
+        ["export", "--status", "AKTIV", "--out", str(out), "--db", str(migrated_db)]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltiger --status" in err
@@ -126,8 +158,18 @@ def test_export_status_alle_valid_werte_akzeptiert(migrated_db, tmp_path):
     """
     for status in ("aktiv", "platzhalter", "archiviert"):
         out = tmp_path / f"{status}.csv"
-        code = main(["export", "--status", status,
-                     "--out", str(out), "--db", str(migrated_db), "--quiet"])
+        code = main(
+            [
+                "export",
+                "--status",
+                status,
+                "--out",
+                str(out),
+                "--db",
+                str(migrated_db),
+                "--quiet",
+            ]
+        )
         assert code == 0, f"{status} soll akzeptiert werden"
         rows = _read_csv(out)
         # Nur pruefen, dass jede zurueckgegebene Zeile den erwarteten
@@ -138,16 +180,16 @@ def test_export_status_alle_valid_werte_akzeptiert(migrated_db, tmp_path):
 
 def test_export_all_flag_ist_aequivalent_zu_kein_filter(migrated_db, tmp_path):
     out = tmp_path / "all.csv"
-    code = main(["export", "--all",
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        ["export", "--all", "--out", str(out), "--db", str(migrated_db), "--quiet"]
+    )
     assert code == 0
     assert len(_read_csv(out)) == 546
 
 
 def test_export_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys):
     out = tmp_path / "x.csv"
-    code = main(["export", "Quatsch",
-                 "--out", str(out), "--db", str(migrated_db)])
+    code = main(["export", "Quatsch", "--out", str(out), "--db", str(migrated_db)])
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltige Objekt-ID" in err
@@ -157,15 +199,24 @@ def test_export_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys):
 
 def test_export_fehlende_db_gibt_2(tmp_path, capsys):
     out = tmp_path / "x.csv"
-    code = main(["export", "OBJ_0001",
-                 "--out", str(out), "--db", str(tmp_path / "fehlt.sqlite3")])
+    code = main(
+        [
+            "export",
+            "OBJ_0001",
+            "--out",
+            str(out),
+            "--db",
+            str(tmp_path / "fehlt.sqlite3"),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "DB-Datei fehlt" in err
 
 
 def test_export_ids_from_file_akzeptiert_kommentare_und_leerzeilen(
-        migrated_db, tmp_path):
+    migrated_db, tmp_path
+):
     """--ids-from-file liest eine ID pro Zeile, ignoriert Kommentare/Leerzeilen.
 
     Spiegelt das Verhalten von docx_cli --ids-from-file, damit die beiden
@@ -174,23 +225,30 @@ def test_export_ids_from_file_akzeptiert_kommentare_und_leerzeilen(
     """
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text(
-        "# Erste Charge\n"
-        "OBJ_0001\n"
-        "\n"
-        "  OBJ-43   # inline-Kommentar\n"
-        "Objekt 3\n",
+        "# Erste Charge\nOBJ_0001\n\n  OBJ-43   # inline-Kommentar\nObjekt 3\n",
         encoding="utf-8",
     )
     out = tmp_path / "sel.csv"
-    code = main(["export", "--ids-from-file", str(ids_file),
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "--ids-from-file",
+            str(ids_file),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     assert {r["ID"] for r in rows} == {"OBJ_0001", "OBJ_0003", "OBJ_0043"}
 
 
 def test_export_ids_from_file_und_positional_werden_vereinigt_und_dedupliziert(
-        migrated_db, tmp_path):
+    migrated_db, tmp_path
+):
     """Datei-IDs + positionale IDs werden dedupliziert (Datei zuerst).
 
     Analog docx_cli: OBJ_0001 aus Datei + OBJ_0001 aus Kommandozeile
@@ -200,9 +258,20 @@ def test_export_ids_from_file_und_positional_werden_vereinigt_und_dedupliziert(
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text("OBJ_0001\n3\n", encoding="utf-8")
     out = tmp_path / "sel.csv"
-    code = main(["export", "43", "OBJ_0001",
-                 "--ids-from-file", str(ids_file),
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "43",
+            "OBJ_0001",
+            "--ids-from-file",
+            str(ids_file),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     ids = [r["ID"] for r in rows]
@@ -218,8 +287,17 @@ def test_export_ids_from_file_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text("OBJ_0001\nQuatsch\n", encoding="utf-8")
     out = tmp_path / "sel.csv"
-    code = main(["export", "--ids-from-file", str(ids_file),
-                 "--out", str(out), "--db", str(migrated_db)])
+    code = main(
+        [
+            "export",
+            "--ids-from-file",
+            str(ids_file),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "Ungueltige Objekt-ID" in err
@@ -230,8 +308,17 @@ def test_export_ids_from_file_ungueltige_id_gibt_2(migrated_db, tmp_path, capsys
 def test_export_ids_from_file_datei_fehlt_gibt_2(migrated_db, tmp_path, capsys):
     """Nicht lesbare Datei -> exit 2 mit spezifischer stderr-Meldung."""
     out = tmp_path / "sel.csv"
-    code = main(["export", "--ids-from-file", str(tmp_path / "fehlt.txt"),
-                 "--out", str(out), "--db", str(migrated_db)])
+    code = main(
+        [
+            "export",
+            "--ids-from-file",
+            str(tmp_path / "fehlt.txt"),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+        ]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "ID-Datei nicht lesbar" in err
@@ -239,7 +326,8 @@ def test_export_ids_from_file_datei_fehlt_gibt_2(migrated_db, tmp_path, capsys):
 
 
 def test_export_ids_from_file_utf8_bom_wird_transparent_gestrippt(
-        migrated_db, tmp_path):
+    migrated_db, tmp_path
+):
     """UTF-8-BOM (Windows-Notepad-Default) darf die erste ID nicht kaputt machen.
 
     Ohne den ``utf-8-sig``-Fix in :func:`read_ids_from_file` wuerde die
@@ -254,8 +342,18 @@ def test_export_ids_from_file_utf8_bom_wird_transparent_gestrippt(
     ids_file = tmp_path / "ids_bom.txt"
     ids_file.write_bytes(b"\xef\xbb\xbfOBJ_0001\nOBJ_0043\n")
     out = tmp_path / "sel.csv"
-    code = main(["export", "--ids-from-file", str(ids_file),
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "--ids-from-file",
+            str(ids_file),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     assert {r["ID"] for r in rows} == {"OBJ_0001", "OBJ_0043"}
@@ -266,8 +364,19 @@ def test_export_all_gewinnt_gegen_ids_from_file(migrated_db, tmp_path):
     ids_file = tmp_path / "ids.txt"
     ids_file.write_text("OBJ_0001\n", encoding="utf-8")
     out = tmp_path / "all.csv"
-    code = main(["export", "--all", "--ids-from-file", str(ids_file),
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "--all",
+            "--ids-from-file",
+            str(ids_file),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     # Volles Set trotz einzelner ID in der Datei
     assert len(_read_csv(out)) == 546
@@ -280,9 +389,20 @@ def test_export_status_gewinnt_gegen_ids_from_file(migrated_db, tmp_path):
     # der Test bei falscher Praezedenz sichtbar bricht.
     ids_file.write_text("OBJ_0001\n", encoding="utf-8")
     out = tmp_path / "aktiv.csv"
-    code = main(["export", "--status", "aktiv",
-                 "--ids-from-file", str(ids_file),
-                 "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    code = main(
+        [
+            "export",
+            "--status",
+            "aktiv",
+            "--ids-from-file",
+            str(ids_file),
+            "--out",
+            str(out),
+            "--db",
+            str(migrated_db),
+            "--quiet",
+        ]
+    )
     assert code == 0
     rows = _read_csv(out)
     assert all(r["status"] == "aktiv" for r in rows)
@@ -301,6 +421,7 @@ def test_import_legt_neue_objekte_an(tmp_path, capsys):
     assert "Angelegt: 1" in captured
     # Die frische DB enthaelt das Objekt
     import sqlite3
+
     c = sqlite3.connect(str(db))
     c.row_factory = sqlite3.Row
     row = c.execute("SELECT * FROM objects WHERE obj_id='OBJ_0999'").fetchone()
@@ -329,15 +450,14 @@ def test_import_json_report(tmp_path, capsys):
 def test_import_merge_only_meldet_konflikte(tmp_path, capsys):
     db = tmp_path / "m.sqlite3"
     src1 = tmp_path / "1.csv"
-    src1.write_text(
-        "ID,Mineral_Primaer\nOBJ_0001,Quarz\n", encoding="utf-8")
+    src1.write_text("ID,Mineral_Primaer\nOBJ_0001,Quarz\n", encoding="utf-8")
     main(["import", str(src1), "--db", str(db), "--quiet"])
     capsys.readouterr()
 
     src2 = tmp_path / "2.csv"
     src2.write_text(
-        "ID,Mineral_Primaer,Farbe_beobachtet\nOBJ_0001,Calcit,gelb\n",
-        encoding="utf-8")
+        "ID,Mineral_Primaer,Farbe_beobachtet\nOBJ_0001,Calcit,gelb\n", encoding="utf-8"
+    )
     code = main(["import", str(src2), "--db", str(db), "--merge-only", "--json"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
@@ -345,6 +465,7 @@ def test_import_merge_only_meldet_konflikte(tmp_path, capsys):
     assert report["konflikte"] == {"OBJ_0001": ["Mineral_Primaer"]}
     # Alter Wert bleibt erhalten, leeres Feld wurde gefuellt
     import sqlite3
+
     c = sqlite3.connect(str(db))
     c.row_factory = sqlite3.Row
     row = c.execute("SELECT * FROM objects WHERE obj_id='OBJ_0001'").fetchone()
@@ -357,8 +478,7 @@ def test_import_no_create_missing_uebergeht_unbekannte(tmp_path, capsys):
     src = tmp_path / "src.csv"
     src.write_text("ID,Mineral_Primaer\nOBJ_0999,Calcit\n", encoding="utf-8")
     db = tmp_path / "x.sqlite3"
-    code = main(["import", str(src), "--db", str(db),
-                 "--no-create-missing", "--json"])
+    code = main(["import", str(src), "--db", str(db), "--no-create-missing", "--json"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["uebersprungen"] == ["OBJ_0999"]
@@ -366,8 +486,9 @@ def test_import_no_create_missing_uebergeht_unbekannte(tmp_path, capsys):
 
 
 def test_import_fehlende_csv_gibt_2(tmp_path, capsys):
-    code = main(["import", str(tmp_path / "fehlt.csv"),
-                 "--db", str(tmp_path / "x.sqlite3")])
+    code = main(
+        ["import", str(tmp_path / "fehlt.csv"), "--db", str(tmp_path / "x.sqlite3")]
+    )
     assert code == 2
     err = capsys.readouterr().err
     assert "CSV-Datei fehlt" in err
@@ -381,9 +502,7 @@ def test_import_meldet_duplikate_text_und_json(tmp_path, capsys):
     """
     src = tmp_path / "dup.csv"
     src.write_text(
-        "ID,Mineral_Primaer\n"
-        "OBJ_0001,Quarz\n"
-        "OBJ_0001,Amethyst\n",
+        "ID,Mineral_Primaer\nOBJ_0001,Quarz\nOBJ_0001,Amethyst\n",
         encoding="utf-8",
     )
     db = tmp_path / "dup.sqlite3"
@@ -395,9 +514,7 @@ def test_import_meldet_duplikate_text_und_json(tmp_path, capsys):
     # --json: duplikate-Feld enthaelt die ID.
     src2 = tmp_path / "dup2.csv"
     src2.write_text(
-        "ID,Mineral_Primaer\n"
-        "OBJ_0002,Calcit\n"
-        "OBJ_0002,Aragonit\n",
+        "ID,Mineral_Primaer\nOBJ_0002,Calcit\nOBJ_0002,Aragonit\n",
         encoding="utf-8",
     )
     db2 = tmp_path / "dup2.sqlite3"
@@ -429,11 +546,7 @@ def test_import_meldet_zeilen_ohne_id_text_und_json(tmp_path, capsys):
     """
     src = tmp_path / "leer.csv"
     src.write_text(
-        "ID,Mineral_Primaer\n"
-        "OBJ_0001,Quarz\n"
-        ",Calcit\n"
-        "OBJ_0002,Amethyst\n"
-        "??,Turmalin\n",
+        "ID,Mineral_Primaer\nOBJ_0001,Quarz\n,Calcit\nOBJ_0002,Amethyst\n??,Turmalin\n",
         encoding="utf-8",
     )
     db = tmp_path / "leer.sqlite3"
@@ -515,9 +628,7 @@ def test_import_ohne_funddatum_luecken_zeigt_keine_zeile(tmp_path, capsys):
     """
     src = tmp_path / "fdok.csv"
     src.write_text(
-        "ID,Funddatum,Mineral_Primaer\n"
-        "OBJ_0001,2024-06-13,Quarz\n"
-        "OBJ_0002,,Calcit\n",
+        "ID,Funddatum,Mineral_Primaer\nOBJ_0001,2024-06-13,Quarz\nOBJ_0002,,Calcit\n",
         encoding="utf-8",
     )
     db = tmp_path / "fdok.sqlite3"
@@ -587,11 +698,11 @@ def test_import_ohne_numerische_luecken_zeigt_keine_zeile(tmp_path, capsys):
 def test_export_import_roundtrip(migrated_db, tmp_path):
     """Export aus voller DB -> Import in frische DB liefert dieselben Felder."""
     out = tmp_path / "rt.csv"
-    main(["export", "OBJ_0043",
-          "--out", str(out), "--db", str(migrated_db), "--quiet"])
+    main(["export", "OBJ_0043", "--out", str(out), "--db", str(migrated_db), "--quiet"])
     fresh = tmp_path / "fresh.sqlite3"
     main(["import", str(out), "--db", str(fresh), "--quiet"])
     import sqlite3
+
     c = sqlite3.connect(str(fresh))
     c.row_factory = sqlite3.Row
     row = c.execute("SELECT * FROM objects WHERE obj_id='OBJ_0043'").fetchone()
@@ -611,6 +722,7 @@ def test_import_dry_run_meldet_neue_ohne_zu_schreiben(tmp_path, capsys):
     # DB existiert bereits (leer, aber initialisiert), damit --dry-run
     # keinen Anlege-Fehler wirft.
     from stonebook.db.database import open_db
+
     db = tmp_path / "dry.sqlite3"
     open_db(db).close()
 
@@ -621,6 +733,7 @@ def test_import_dry_run_meldet_neue_ohne_zu_schreiben(tmp_path, capsys):
     assert "Angelegt: 1" in captured
     # DB blieb unveraendert
     import sqlite3
+
     c = sqlite3.connect(str(db))
     n = c.execute("SELECT COUNT(*) FROM objects").fetchone()[0]
     c.close()
@@ -629,7 +742,7 @@ def test_import_dry_run_meldet_neue_ohne_zu_schreiben(tmp_path, capsys):
 
 def test_import_dry_run_meldet_updates_ohne_zu_schreiben(tmp_path, capsys):
     """--dry-run zeigt "Aktualisiert: 1", laesst den DB-Wert aber unangetastet."""
-    from stonebook.db.database import open_db
+
     db = tmp_path / "dryupd.sqlite3"
     src1 = tmp_path / "src1.csv"
     src1.write_text(
@@ -651,17 +764,17 @@ def test_import_dry_run_meldet_updates_ohne_zu_schreiben(tmp_path, capsys):
     assert "Aktualisiert: 1" in captured
     # DB blieb beim alten Gewicht
     import sqlite3
+
     c = sqlite3.connect(str(db))
     c.row_factory = sqlite3.Row
-    row = c.execute(
-        "SELECT Gewicht_g FROM objects WHERE obj_id='OBJ_0001'").fetchone()
+    row = c.execute("SELECT Gewicht_g FROM objects WHERE obj_id='OBJ_0001'").fetchone()
     c.close()
     assert row["Gewicht_g"] == 10.0
 
 
 def test_import_dry_run_json_merge_only_konflikt(tmp_path, capsys):
     """--dry-run --merge-only --json meldet Konflikte ohne DB-Aenderung."""
-    from stonebook.db.database import open_db
+
     db = tmp_path / "drym.sqlite3"
     src1 = tmp_path / "1.csv"
     src1.write_text("ID,Mineral_Primaer\nOBJ_0001,Quarz\n", encoding="utf-8")
@@ -673,14 +786,16 @@ def test_import_dry_run_json_merge_only_konflikt(tmp_path, capsys):
         "ID,Mineral_Primaer,Farbe_beobachtet\nOBJ_0001,Calcit,rot\n",
         encoding="utf-8",
     )
-    code = main(["import", str(src2), "--db", str(db),
-                 "--merge-only", "--dry-run", "--json"])
+    code = main(
+        ["import", str(src2), "--db", str(db), "--merge-only", "--dry-run", "--json"]
+    )
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["aktualisiert"] == ["OBJ_0001"]
     assert report["konflikte"] == {"OBJ_0001": ["Mineral_Primaer"]}
     # DB blieb beim alten Wert; das leere Farbe-Feld wurde NICHT gefuellt.
     import sqlite3
+
     c = sqlite3.connect(str(db))
     c.row_factory = sqlite3.Row
     row = c.execute("SELECT * FROM objects WHERE obj_id='OBJ_0001'").fetchone()

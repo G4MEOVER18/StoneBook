@@ -1,4 +1,5 @@
 """AliasRepo: einzelnen Alias-Eintrag loeschen (Fehl-Merge-Korrektur)."""
+
 from stonebook.db.database import open_db
 from stonebook.db.repository import AliasRepo, ObjectRepo
 

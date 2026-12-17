@@ -1,9 +1,9 @@
 """Konsistenzprüfungen über die DB."""
+
 import datetime
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect, open_db
 from stonebook.db.integrity import check_integrity
 from stonebook.migration.migrate import migrate
@@ -75,10 +75,10 @@ def test_numeric_out_of_range_wird_erkannt(tmp_path):
         "INSERT INTO objects (obj_id, Confidence_Prozent, Gewicht_g, "
         "Seltenheit_global_1_10, Mohs_Haerte_min) VALUES (?, ?, ?, ?, ?)",
         [
-            ("OBJ_0001", 150, 10.0, 5, 7.0),    # Confidence > 100
-            ("OBJ_0002", 80, -2.5, 5, 7.0),     # negatives Gewicht
-            ("OBJ_0003", 80, 10.0, 11, 7.0),    # Seltenheit > 10
-            ("OBJ_0004", 80, 10.0, 5, 7.0),     # alles ok
+            ("OBJ_0001", 150, 10.0, 5, 7.0),  # Confidence > 100
+            ("OBJ_0002", 80, -2.5, 5, 7.0),  # negatives Gewicht
+            ("OBJ_0003", 80, 10.0, 11, 7.0),  # Seltenheit > 10
+            ("OBJ_0004", 80, 10.0, 5, 7.0),  # alles ok
         ],
     )
     c.commit()
@@ -98,10 +98,10 @@ def test_range_inverted_wird_erkannt(tmp_path):
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max, "
         "Dichte_min_gcm3, Dichte_max_gcm3) VALUES (?, ?, ?, ?, ?)",
         [
-            ("OBJ_0001", 7.0, 5.0, 2.6, 2.7),   # Mohs invertiert
-            ("OBJ_0002", 5.0, 7.0, 3.0, 2.5),   # Dichte invertiert
-            ("OBJ_0003", 5.0, 7.0, 2.6, 2.7),   # ok
-            ("OBJ_0004", None, 7.0, 2.6, None), # halb leer → ueberspringen
+            ("OBJ_0001", 7.0, 5.0, 2.6, 2.7),  # Mohs invertiert
+            ("OBJ_0002", 5.0, 7.0, 3.0, 2.5),  # Dichte invertiert
+            ("OBJ_0003", 5.0, 7.0, 2.6, 2.7),  # ok
+            ("OBJ_0004", None, 7.0, 2.6, None),  # halb leer → ueberspringen
         ],
     )
     c.commit()
@@ -130,9 +130,9 @@ def test_dimension_order_inverted_wird_erkannt(tmp_path):
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", 10.0, 20.0, 5.0),   # Laenge < Breite verwechselt
+            ("OBJ_0001", 10.0, 20.0, 5.0),  # Laenge < Breite verwechselt
             ("OBJ_0002", 30.0, 20.0, 25.0),  # Breite < Hoehe verwechselt
-            ("OBJ_0003", 5.0, 10.0, 20.0),   # beide invertiert
+            ("OBJ_0003", 5.0, 10.0, 20.0),  # beide invertiert
             ("OBJ_0004", 30.0, 20.0, 10.0),  # konventionsgerecht
             ("OBJ_0005", 30.0, 30.0, 30.0),  # Wuerfel: Gleichheit zulaessig
             ("OBJ_0006", 20.0, None, 10.0),  # Breite NULL → ueberspringen
@@ -142,8 +142,10 @@ def test_dimension_order_inverted_wird_erkannt(tmp_path):
     )
     c.commit()
     rep = check_integrity(c)
-    inverted = {(oid, pair, big, small)
-                for oid, pair, big, small in rep.dimension_order_inverted}
+    inverted = {
+        (oid, pair, big, small)
+        for oid, pair, big, small in rep.dimension_order_inverted
+    }
     assert ("OBJ_0001", "Laenge_mm<Breite_mm", 10.0, 20.0) in inverted
     assert ("OBJ_0002", "Breite_mm<Hoehe_mm", 20.0, 25.0) in inverted
     # Beide Paare invertiert: Laenge=5 < Breite=10 UND Breite=10 < Hoehe=20.
@@ -209,6 +211,7 @@ def test_alias_canonical_is_alias_wird_erkannt(tmp_path):
     assert rep.alias_canonical_is_alias == [("OBJ_0003", "OBJ_0002")]
     assert not rep.is_clean
     import json
+
     json.dumps(rep.as_dict())
     c.close()
 
@@ -282,11 +285,11 @@ def test_future_funddatum_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2020-06-13"),   # Vergangenheit → ok
-            ("OBJ_0002", "2024-06-13"),   # heute → ok
-            ("OBJ_0003", "2024-06-14"),   # Zukunft → flag
-            ("OBJ_0004", "2099-12-31"),   # weit in der Zukunft → flag
-            ("OBJ_0005", ""),             # leer → uebergangen
+            ("OBJ_0001", "2020-06-13"),  # Vergangenheit → ok
+            ("OBJ_0002", "2024-06-13"),  # heute → ok
+            ("OBJ_0003", "2024-06-14"),  # Zukunft → flag
+            ("OBJ_0004", "2099-12-31"),  # weit in der Zukunft → flag
+            ("OBJ_0005", ""),  # leer → uebergangen
         ],
     )
     c.commit()
@@ -312,11 +315,11 @@ def test_aktiv_ohne_inhalt_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, status, Name) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "aktiv", "Vollstaendig"),         # ok: hat Name
-            ("OBJ_0002", "aktiv", None),                    # leer + aktiv → flag
-            ("OBJ_0003", "platzhalter", None),              # leer + platzhalter → ok
-            ("OBJ_0004", "archiviert", None),               # leer + archiviert → ok
-            ("OBJ_0005", "aktiv", "   "),                   # nur Whitespace → flag
+            ("OBJ_0001", "aktiv", "Vollstaendig"),  # ok: hat Name
+            ("OBJ_0002", "aktiv", None),  # leer + aktiv → flag
+            ("OBJ_0003", "platzhalter", None),  # leer + platzhalter → ok
+            ("OBJ_0004", "archiviert", None),  # leer + archiviert → ok
+            ("OBJ_0005", "aktiv", "   "),  # nur Whitespace → flag
         ],
     )
     # OBJ_0006 ist aktiv, hat keine Daten, aber ein Bild → ok
@@ -331,6 +334,7 @@ def test_aktiv_ohne_inhalt_wird_erkannt(tmp_path):
     assert not rep.is_clean
     # as_dict serialisierbar
     import json
+
     json.dumps(rep.as_dict())
     c.close()
 
@@ -347,10 +351,10 @@ def test_platzhalter_mit_inhalt_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, status, Name) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "platzhalter", None),         # ok: leer + platzhalter
-            ("OBJ_0002", "platzhalter", "Mit Name"),   # flag: hat Name
-            ("OBJ_0003", "aktiv", "Aktiv mit Name"),   # ok: aktiv + Inhalt
-            ("OBJ_0004", "archiviert", "Archiv"),      # archiviert ist neutral
+            ("OBJ_0001", "platzhalter", None),  # ok: leer + platzhalter
+            ("OBJ_0002", "platzhalter", "Mit Name"),  # flag: hat Name
+            ("OBJ_0003", "aktiv", "Aktiv mit Name"),  # ok: aktiv + Inhalt
+            ("OBJ_0004", "archiviert", "Archiv"),  # archiviert ist neutral
         ],
     )
     # OBJ_0005: platzhalter, ohne Felddaten, aber MIT Bild → flag
@@ -364,6 +368,7 @@ def test_platzhalter_mit_inhalt_wird_erkannt(tmp_path):
     assert rep.platzhalter_mit_inhalt == ["OBJ_0002", "OBJ_0005"]
     assert not rep.is_clean
     import json
+
     json.dumps(rep.as_dict())
     c.close()
 
@@ -377,6 +382,7 @@ def test_platzhalter_mit_inhalt_migrierte_db_clean(migrated_conn):
 def test_platzhalter_mit_inhalt_repariert_durch_refresh_status(tmp_path):
     """refresh_status_all entfernt die Inkonsistenz (Statusrueckfuehrung)."""
     from stonebook.db.repository import ObjectRepo
+
     c = open_db(tmp_path / "ph_fix.sqlite3")
     c.execute(
         "INSERT INTO objects (obj_id, status, Mineral_Primaer) VALUES (?, ?, ?)",
@@ -397,11 +403,11 @@ def test_unknown_status_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, status) VALUES (?, ?)",
         [
-            ("OBJ_0001", "aktiv"),          # ok
-            ("OBJ_0002", "Aktiv"),          # Tippfehler Case
-            ("OBJ_0003", "platzhalter"),    # ok
-            ("OBJ_0004", "Archiv"),         # nicht ganz: kein 'archiviert'
-            ("OBJ_0005", "fertig"),         # frei erfundener Status
+            ("OBJ_0001", "aktiv"),  # ok
+            ("OBJ_0002", "Aktiv"),  # Tippfehler Case
+            ("OBJ_0003", "platzhalter"),  # ok
+            ("OBJ_0004", "Archiv"),  # nicht ganz: kein 'archiviert'
+            ("OBJ_0005", "fertig"),  # frei erfundener Status
         ],
     )
     c.commit()
@@ -425,9 +431,11 @@ def test_unknown_status_migrierte_db_clean(migrated_conn):
 def test_unknown_status_in_as_dict_serialisierbar(tmp_path):
     """as_dict liefert Tuples als Listen, damit das JSON-Format roundtrip-fest ist."""
     import json
+
     c = open_db(tmp_path / "as.sqlite3")
-    c.execute("INSERT INTO objects (obj_id, status) VALUES (?, ?)",
-              ("OBJ_0001", "fertig"))
+    c.execute(
+        "INSERT INTO objects (obj_id, status) VALUES (?, ?)", ("OBJ_0001", "fertig")
+    )
     c.commit()
     d = check_integrity(c).as_dict()
     assert d["unknown_status"] == [["OBJ_0001", "fertig"]]
@@ -448,15 +456,15 @@ def test_unknown_kategorie_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie) VALUES (?, ?)",
         [
-            ("OBJ_0001", "Handstück"),     # ok (Umlaut-Form aus Feldwoerterbuch)
-            ("OBJ_0002", "Handstuck"),     # Tippfehler ohne Umlaut
-            ("OBJ_0003", "Kristall"),      # ok
-            ("OBJ_0004", "kristall"),      # Case-Tippfehler (Kleinbuchstabe)
-            ("OBJ_0005", "Probe"),         # frei erfunden
-            ("OBJ_0006", "Mineralkorn"),   # ohne Bindestrich (Soll: Mineral-Korn)
-            ("OBJ_0007", None),            # legitim (noch nicht kategorisiert)
-            ("OBJ_0008", ""),              # legitim (Default-Leerstring)
-            ("OBJ_0009", "   "),           # legitim (Whitespace = leer)
+            ("OBJ_0001", "Handstück"),  # ok (Umlaut-Form aus Feldwoerterbuch)
+            ("OBJ_0002", "Handstuck"),  # Tippfehler ohne Umlaut
+            ("OBJ_0003", "Kristall"),  # ok
+            ("OBJ_0004", "kristall"),  # Case-Tippfehler (Kleinbuchstabe)
+            ("OBJ_0005", "Probe"),  # frei erfunden
+            ("OBJ_0006", "Mineralkorn"),  # ohne Bindestrich (Soll: Mineral-Korn)
+            ("OBJ_0007", None),  # legitim (noch nicht kategorisiert)
+            ("OBJ_0008", ""),  # legitim (Default-Leerstring)
+            ("OBJ_0009", "   "),  # legitim (Whitespace = leer)
         ],
     )
     c.commit()
@@ -481,9 +489,11 @@ def test_unknown_kategorie_migrierte_db_clean(migrated_conn):
 def test_unknown_kategorie_in_as_dict_serialisierbar(tmp_path):
     """as_dict liefert Tuples als Listen, damit das JSON-Format roundtrip-fest ist."""
     import json
+
     c = open_db(tmp_path / "ak.sqlite3")
-    c.execute("INSERT INTO objects (obj_id, Kategorie) VALUES (?, ?)",
-              ("OBJ_0001", "Probe"))
+    c.execute(
+        "INSERT INTO objects (obj_id, Kategorie) VALUES (?, ?)", ("OBJ_0001", "Probe")
+    )
     c.commit()
     d = check_integrity(c).as_dict()
     assert d["unknown_kategorie"] == [["OBJ_0001", "Probe"]]
@@ -506,23 +516,26 @@ def test_unknown_kristallsystem_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
         [
-            ("OBJ_0001", "trigonal"),                # ok (Feldwoerterbuch-Form)
-            ("OBJ_0002", "Trigonal"),                # Case-Tippfehler
-            ("OBJ_0003", "kubisch"),                 # ok
-            ("OBJ_0004", "rhomboedrisch"),           # Synonym, nicht im Enum
-            ("OBJ_0005", "rhombisch"),               # veraltet (statt orthorhombisch)
-            ("OBJ_0006", "amorph"),                  # ok (Sonder-Klasse)
-            ("OBJ_0007", "hexagonal-isomorph"),      # frei erfunden
+            ("OBJ_0001", "trigonal"),  # ok (Feldwoerterbuch-Form)
+            ("OBJ_0002", "Trigonal"),  # Case-Tippfehler
+            ("OBJ_0003", "kubisch"),  # ok
+            ("OBJ_0004", "rhomboedrisch"),  # Synonym, nicht im Enum
+            ("OBJ_0005", "rhombisch"),  # veraltet (statt orthorhombisch)
+            ("OBJ_0006", "amorph"),  # ok (Sonder-Klasse)
+            ("OBJ_0007", "hexagonal-isomorph"),  # frei erfunden
             # Trailing-Klammer-Annotation: Basis-Symmetrie bleibt im Enum-Wert,
             # die Sub-Klassifizierung in Klammern wird vor dem Vergleich
             # gestrippt - eine mineralogisch ueblicher Notations-Stil.
             ("OBJ_0008", "trigonal (mikrokristallin)"),  # ok (Trailing-Annotation)
-            ("OBJ_0009", "kubisch [grobkristallin]"),    # ok (eckige Klammern)
+            ("OBJ_0009", "kubisch [grobkristallin]"),  # ok (eckige Klammern)
             ("OBJ_0010", "hexagonal {saeulenfoermig}"),  # ok (geschwungene Klammern)
-            ("OBJ_0011", "Trigonal (mikrokristallin)"),  # Case-Tippfehler trotz Annotation
-            ("OBJ_0012", None),                      # legitim (noch nicht eingeordnet)
-            ("OBJ_0013", ""),                        # legitim (Default-Leerstring)
-            ("OBJ_0014", "   "),                     # legitim (Whitespace = leer)
+            (
+                "OBJ_0011",
+                "Trigonal (mikrokristallin)",
+            ),  # Case-Tippfehler trotz Annotation
+            ("OBJ_0012", None),  # legitim (noch nicht eingeordnet)
+            ("OBJ_0013", ""),  # legitim (Default-Leerstring)
+            ("OBJ_0014", "   "),  # legitim (Whitespace = leer)
         ],
     )
     c.commit()
@@ -550,9 +563,12 @@ def test_unknown_kristallsystem_migrierte_db_clean(migrated_conn):
 def test_unknown_kristallsystem_in_as_dict_serialisierbar(tmp_path):
     """as_dict liefert Tuples als Listen, damit das JSON-Format roundtrip-fest ist."""
     import json
+
     c = open_db(tmp_path / "aks.sqlite3")
-    c.execute("INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
-              ("OBJ_0001", "Trigonal"))
+    c.execute(
+        "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
+        ("OBJ_0001", "Trigonal"),
+    )
     c.commit()
     d = check_integrity(c).as_dict()
     assert d["unknown_kristallsystem"] == [["OBJ_0001", "Trigonal"]]
@@ -575,25 +591,31 @@ def test_unknown_magnetismus_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)",
         [
-            ("OBJ_0001", "nein"),                  # ok (Feldwoerterbuch-Form)
-            ("OBJ_0002", "Nein"),                  # Case-Tippfehler
-            ("OBJ_0003", "schwach"),               # ok
-            ("OBJ_0004", "ja"),                    # ok
-            ("OBJ_0005", "no"),                    # englische Form
-            ("OBJ_0006", "ferromagnetisch"),       # physikalische Sub-Klassifizierung
-            ("OBJ_0007", "magnetisch"),            # freier Wert (statt ja/schwach)
-            ("OBJ_0008", "kein"),                  # ohne Endung
+            ("OBJ_0001", "nein"),  # ok (Feldwoerterbuch-Form)
+            ("OBJ_0002", "Nein"),  # Case-Tippfehler
+            ("OBJ_0003", "schwach"),  # ok
+            ("OBJ_0004", "ja"),  # ok
+            ("OBJ_0005", "no"),  # englische Form
+            ("OBJ_0006", "ferromagnetisch"),  # physikalische Sub-Klassifizierung
+            ("OBJ_0007", "magnetisch"),  # freier Wert (statt ja/schwach)
+            ("OBJ_0008", "kein"),  # ohne Endung
             # Trailing-Klammer-Annotation: Basis-Stufe bleibt im Enum-Wert,
             # die Sub-Klassifizierung in Klammern (Erklaerung der Reaktion,
             # vermutete Ursache) wird vor dem Vergleich gestrippt - ueblich in
             # Pruef-Notizen ("schwach (Haematit-Beimischung)").
             ("OBJ_0009", "schwach (Haematit-Beimischung)"),  # ok (Annotation)
-            ("OBJ_0010", "ja [stark]"),                       # ok (eckige Klammern)
-            ("OBJ_0011", "nein {gepruefter Neodym-Magnet}"),  # ok (geschwungene Klammern)
-            ("OBJ_0012", "Schwach (Haematit-Beimischung)"),   # Case-Tippfehler trotz Annotation
-            ("OBJ_0013", None),                    # legitim (noch nicht geprueft)
-            ("OBJ_0014", ""),                      # legitim (Default-Leerstring)
-            ("OBJ_0015", "   "),                   # legitim (Whitespace = leer)
+            ("OBJ_0010", "ja [stark]"),  # ok (eckige Klammern)
+            (
+                "OBJ_0011",
+                "nein {gepruefter Neodym-Magnet}",
+            ),  # ok (geschwungene Klammern)
+            (
+                "OBJ_0012",
+                "Schwach (Haematit-Beimischung)",
+            ),  # Case-Tippfehler trotz Annotation
+            ("OBJ_0013", None),  # legitim (noch nicht geprueft)
+            ("OBJ_0014", ""),  # legitim (Default-Leerstring)
+            ("OBJ_0015", "   "),  # legitim (Whitespace = leer)
         ],
     )
     c.commit()
@@ -622,9 +644,11 @@ def test_unknown_magnetismus_migrierte_db_clean(migrated_conn):
 def test_unknown_magnetismus_in_as_dict_serialisierbar(tmp_path):
     """as_dict liefert Tuples als Listen, damit das JSON-Format roundtrip-fest ist."""
     import json
+
     c = open_db(tmp_path / "amg.sqlite3")
-    c.execute("INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)",
-              ("OBJ_0001", "Nein"))
+    c.execute(
+        "INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)", ("OBJ_0001", "Nein")
+    )
     c.commit()
     d = check_integrity(c).as_dict()
     assert d["unknown_magnetismus"] == [["OBJ_0001", "Nein"]]
@@ -649,39 +673,39 @@ def test_unknown_beste_verwendung_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
         [
-            ("OBJ_0001", "Schmuck"),                # ok (Feldwoerterbuch-Form)
-            ("OBJ_0002", "schmuck"),                # Case-Tippfehler
-            ("OBJ_0003", "Sammlung"),               # ok
-            ("OBJ_0004", "Forschung"),              # ok
-            ("OBJ_0005", "Industrie"),              # ok
-            ("OBJ_0006", "Talisman"),               # ok
-            ("OBJ_0007", "Dekoration"),             # ok
-            ("OBJ_0008", "jewelry"),                # englische Form
-            ("OBJ_0009", "collection"),             # englische Form
-            ("OBJ_0010", "Schmuck+Sammlung"),       # Kombinationsform
-            ("OBJ_0011", "Verkauf"),                # freier/veralteter Wert
-            ("OBJ_0012", "Handel"),                 # freier/veralteter Wert
-            ("OBJ_0013", "Boerse"),                 # freier/veralteter Wert
+            ("OBJ_0001", "Schmuck"),  # ok (Feldwoerterbuch-Form)
+            ("OBJ_0002", "schmuck"),  # Case-Tippfehler
+            ("OBJ_0003", "Sammlung"),  # ok
+            ("OBJ_0004", "Forschung"),  # ok
+            ("OBJ_0005", "Industrie"),  # ok
+            ("OBJ_0006", "Talisman"),  # ok
+            ("OBJ_0007", "Dekoration"),  # ok
+            ("OBJ_0008", "jewelry"),  # englische Form
+            ("OBJ_0009", "collection"),  # englische Form
+            ("OBJ_0010", "Schmuck+Sammlung"),  # Kombinationsform
+            ("OBJ_0011", "Verkauf"),  # freier/veralteter Wert
+            ("OBJ_0012", "Handel"),  # freier/veralteter Wert
+            ("OBJ_0013", "Boerse"),  # freier/veralteter Wert
             # Trailing-Slash-Sub-Klassifikation: Basis-Verwendung vor dem
             # Slash bleibt im Enum-Wert, die Sub-Klassifikation nach dem Slash
             # (Zweck/Zielinstitution/Vertriebsweg) wird vor dem Vergleich
             # gestrippt - ueblich in DE-Sammler-Notation als Kompound-
             # Klassifikation ("Sammlung/Lehrzwecke" = Sammlung + Lehrzweck).
-            ("OBJ_0014", "Sammlung/Lehrzwecke"),           # ok (Slash-Sub-Klassifikation)
-            ("OBJ_0015", "Forschung/Univ. Bern"),          # ok (Zielinstitution)
-            ("OBJ_0016", "schmuck/Anhaenger"),             # Case-Tippfehler trotz Slash-Sub
+            ("OBJ_0014", "Sammlung/Lehrzwecke"),  # ok (Slash-Sub-Klassifikation)
+            ("OBJ_0015", "Forschung/Univ. Bern"),  # ok (Zielinstitution)
+            ("OBJ_0016", "schmuck/Anhaenger"),  # Case-Tippfehler trotz Slash-Sub
             # Trailing-Klammer-Annotation: Basis-Verwendung bleibt im Enum-Wert,
             # die Sub-Klassifizierung in Klammern (Vermarktungs-Details,
             # Vitrinen-Platz, Zielinstitution) wird vor dem Vergleich gestrippt
             # - ueblich in Pflege-Notizen ("Schmuck (Anhaenger)",
             # "Sammlung [Vitrine 3]", "Forschung {Uni Bern}").
-            ("OBJ_0017", "Schmuck (Anhaenger)"),           # ok (Annotation)
-            ("OBJ_0018", "Sammlung [Vitrine 3]"),          # ok (eckige Klammern)
-            ("OBJ_0019", "Forschung {Uni Bern}"),          # ok (geschwungene Klammern)
-            ("OBJ_0020", "schmuck (Anhaenger)"),           # Case-Tippfehler trotz Annotation
-            ("OBJ_0021", None),                     # legitim (noch nicht entschieden)
-            ("OBJ_0022", ""),                       # legitim (Default-Leerstring)
-            ("OBJ_0023", "   "),                    # legitim (Whitespace = leer)
+            ("OBJ_0017", "Schmuck (Anhaenger)"),  # ok (Annotation)
+            ("OBJ_0018", "Sammlung [Vitrine 3]"),  # ok (eckige Klammern)
+            ("OBJ_0019", "Forschung {Uni Bern}"),  # ok (geschwungene Klammern)
+            ("OBJ_0020", "schmuck (Anhaenger)"),  # Case-Tippfehler trotz Annotation
+            ("OBJ_0021", None),  # legitim (noch nicht entschieden)
+            ("OBJ_0022", ""),  # legitim (Default-Leerstring)
+            ("OBJ_0023", "   "),  # legitim (Whitespace = leer)
         ],
     )
     c.commit()
@@ -714,9 +738,12 @@ def test_unknown_beste_verwendung_migrierte_db_clean(migrated_conn):
 def test_unknown_beste_verwendung_in_as_dict_serialisierbar(tmp_path):
     """as_dict liefert Tuples als Listen, damit das JSON-Format roundtrip-fest ist."""
     import json
+
     c = open_db(tmp_path / "abv.sqlite3")
-    c.execute("INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
-              ("OBJ_0001", "jewelry"))
+    c.execute(
+        "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
+        ("OBJ_0001", "jewelry"),
+    )
     c.commit()
     d = check_integrity(c).as_dict()
     assert d["unknown_beste_verwendung"] == [["OBJ_0001", "jewelry"]]
@@ -736,25 +763,44 @@ def test_geaendert_vor_erstellt_wird_erkannt(tmp_path):
         "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "2024-06-13 10:00:00", "2024-06-13 10:00:00"),  # gleich → ok
-            ("OBJ_0002", "2024-06-13 10:00:00", "2024-06-13 12:00:00"),  # geaendert > erstellt → ok
-            ("OBJ_0003", "2024-06-13 12:00:00", "2024-06-13 10:00:00"),  # invertiert → flag
-            ("OBJ_0004", "2024-06-13 10:00:00", "2023-06-13 10:00:00"),  # Jahr invertiert → flag
-            ("OBJ_0005", None, None),                                     # beide leer → uebergangen
-            ("OBJ_0006", "", ""),                                         # leere Strings → uebergangen
-            ("OBJ_0007", "2024-06-13 10:00:00", None),                    # nur erstellt → uebergangen
-            ("OBJ_0008", None, "2024-06-13 10:00:00"),                    # nur geaendert → uebergangen
+            (
+                "OBJ_0002",
+                "2024-06-13 10:00:00",
+                "2024-06-13 12:00:00",
+            ),  # geaendert > erstellt → ok
+            (
+                "OBJ_0003",
+                "2024-06-13 12:00:00",
+                "2024-06-13 10:00:00",
+            ),  # invertiert → flag
+            (
+                "OBJ_0004",
+                "2024-06-13 10:00:00",
+                "2023-06-13 10:00:00",
+            ),  # Jahr invertiert → flag
+            ("OBJ_0005", None, None),  # beide leer → uebergangen
+            ("OBJ_0006", "", ""),  # leere Strings → uebergangen
+            ("OBJ_0007", "2024-06-13 10:00:00", None),  # nur erstellt → uebergangen
+            ("OBJ_0008", None, "2024-06-13 10:00:00"),  # nur geaendert → uebergangen
         ],
     )
     c.commit()
     rep = check_integrity(c)
     flagged = {oid for oid, _, _ in rep.geaendert_vor_erstellt}
     assert flagged == {"OBJ_0003", "OBJ_0004"}
-    assert ("OBJ_0003", "2024-06-13 12:00:00", "2024-06-13 10:00:00") in rep.geaendert_vor_erstellt
+    assert (
+        "OBJ_0003",
+        "2024-06-13 12:00:00",
+        "2024-06-13 10:00:00",
+    ) in rep.geaendert_vor_erstellt
     assert not rep.is_clean
     # as_dict serialisierbar
     import json
+
     d = rep.as_dict()
-    assert ["OBJ_0003", "2024-06-13 12:00:00", "2024-06-13 10:00:00"] in d["geaendert_vor_erstellt"]
+    assert ["OBJ_0003", "2024-06-13 12:00:00", "2024-06-13 10:00:00"] in d[
+        "geaendert_vor_erstellt"
+    ]
     json.dumps(d, ensure_ascii=False)
     c.close()
 
@@ -781,20 +827,20 @@ def test_future_erstellt_am_wird_erkannt(tmp_path):
             ("OBJ_0002", "2024-06-13 11:59:59"),  # eine Sekunde vor now → ok
             ("OBJ_0003", "2024-06-13 12:00:01"),  # eine Sekunde nach now → flag
             ("OBJ_0004", "2099-12-31 23:59:59"),  # weit in der Zukunft → flag
-            ("OBJ_0005", None),                    # NULL → uebergangen
-            ("OBJ_0006", ""),                      # leer → uebergangen
-            ("OBJ_0007", "   "),                   # Whitespace → uebergangen
+            ("OBJ_0005", None),  # NULL → uebergangen
+            ("OBJ_0006", ""),  # leer → uebergangen
+            ("OBJ_0007", "   "),  # Whitespace → uebergangen
         ],
     )
     c.commit()
-    rep = check_integrity(
-        c, now=datetime.datetime(2024, 6, 13, 12, 0, 0))
+    rep = check_integrity(c, now=datetime.datetime(2024, 6, 13, 12, 0, 0))
     flagged = {oid for oid, _ in rep.future_erstellt_am}
     assert flagged == {"OBJ_0003", "OBJ_0004"}
     assert ("OBJ_0004", "2099-12-31 23:59:59") in rep.future_erstellt_am
     assert not rep.is_clean
     # as_dict serialisierbar (neuer Feldname enthalten)
     import json
+
     d = rep.as_dict()
     assert ["OBJ_0004", "2099-12-31 23:59:59"] in d["future_erstellt_am"]
     json.dumps(d, ensure_ascii=False)
@@ -821,18 +867,33 @@ def test_future_geaendert_am_wird_erkannt(tmp_path):
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "2020-01-01 00:00:00", "2024-06-13 10:00:00"),  # Vergangenheit → ok
-            ("OBJ_0002", "2020-01-01 00:00:00", "2024-06-13 11:59:59"),  # eine Sekunde vor now → ok
-            ("OBJ_0003", "2020-01-01 00:00:00", "2024-06-13 12:00:01"),  # eine Sekunde nach now → flag
-            ("OBJ_0004", "2020-01-01 00:00:00", "2099-12-31 23:59:59"),  # weit in der Zukunft → flag
-            ("OBJ_0005", "2020-01-01 00:00:00", None),                    # NULL → uebergangen
-            ("OBJ_0006", "2020-01-01 00:00:00", ""),                      # leer → uebergangen
-            ("OBJ_0007", "2020-01-01 00:00:00", "   "),                   # Whitespace → uebergangen
+            (
+                "OBJ_0001",
+                "2020-01-01 00:00:00",
+                "2024-06-13 10:00:00",
+            ),  # Vergangenheit → ok
+            (
+                "OBJ_0002",
+                "2020-01-01 00:00:00",
+                "2024-06-13 11:59:59",
+            ),  # eine Sekunde vor now → ok
+            (
+                "OBJ_0003",
+                "2020-01-01 00:00:00",
+                "2024-06-13 12:00:01",
+            ),  # eine Sekunde nach now → flag
+            (
+                "OBJ_0004",
+                "2020-01-01 00:00:00",
+                "2099-12-31 23:59:59",
+            ),  # weit in der Zukunft → flag
+            ("OBJ_0005", "2020-01-01 00:00:00", None),  # NULL → uebergangen
+            ("OBJ_0006", "2020-01-01 00:00:00", ""),  # leer → uebergangen
+            ("OBJ_0007", "2020-01-01 00:00:00", "   "),  # Whitespace → uebergangen
         ],
     )
     c.commit()
-    rep = check_integrity(
-        c, now=datetime.datetime(2024, 6, 13, 12, 0, 0))
+    rep = check_integrity(c, now=datetime.datetime(2024, 6, 13, 12, 0, 0))
     flagged = {oid for oid, _ in rep.future_geaendert_am}
     assert flagged == {"OBJ_0003", "OBJ_0004"}
     assert ("OBJ_0004", "2099-12-31 23:59:59") in rep.future_geaendert_am
@@ -844,6 +905,7 @@ def test_future_geaendert_am_wird_erkannt(tmp_path):
     assert rep.geaendert_vor_erstellt == []
     # as_dict serialisierbar (neuer Feldname enthalten)
     import json
+
     d = rep.as_dict()
     assert ["OBJ_0004", "2099-12-31 23:59:59"] in d["future_geaendert_am"]
     json.dumps(d, ensure_ascii=False)
@@ -859,6 +921,7 @@ def test_future_geaendert_am_default_now_keine_falsch_positiven(migrated_conn):
 def test_find_duplicate_image_sha256(tmp_path):
     """Bilder mit identischem SHA-256 werden gruppiert (id-Liste pro Hash)."""
     from stonebook.db.integrity import find_duplicate_image_sha256
+
     c = open_db(tmp_path / "dup.sqlite3")
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0002')")
@@ -866,13 +929,13 @@ def test_find_duplicate_image_sha256(tmp_path):
         "INSERT INTO images (obj_id, kategorie, rel_path, sha256) VALUES (?,?,?,?)",
         [
             ("OBJ_0001", "Kamera", "a.jpg", "aaaa"),
-            ("OBJ_0002", "Kamera", "b.jpg", "aaaa"),     # Dublette zu a.jpg
+            ("OBJ_0002", "Kamera", "b.jpg", "aaaa"),  # Dublette zu a.jpg
             ("OBJ_0001", "Mikroskop", "c.jpg", "bbbb"),  # einmalig
             ("OBJ_0001", "UV365", "d.jpg", "cccc"),
             ("OBJ_0002", "UV365", "e.jpg", "cccc"),
-            ("OBJ_0002", "UV395", "f.jpg", "cccc"),      # Dreifach-Gruppe
-            ("OBJ_0001", "Sonstige", "g.jpg", None),     # NULL → ignoriert
-            ("OBJ_0001", "Sonstige", "h.jpg", ""),       # leer → ignoriert
+            ("OBJ_0002", "UV395", "f.jpg", "cccc"),  # Dreifach-Gruppe
+            ("OBJ_0001", "Sonstige", "g.jpg", None),  # NULL → ignoriert
+            ("OBJ_0001", "Sonstige", "h.jpg", ""),  # leer → ignoriert
         ],
     )
     c.commit()
@@ -890,6 +953,7 @@ def test_find_duplicate_image_sha256(tmp_path):
 
 def test_find_duplicate_image_sha256_keine_dubletten(tmp_path):
     from stonebook.db.integrity import find_duplicate_image_sha256
+
     c = open_db(tmp_path / "k.sqlite3")
     c.execute("INSERT INTO objects (obj_id) VALUES ('OBJ_0001')")
     c.executemany(
@@ -907,6 +971,7 @@ def test_find_duplicate_image_sha256_keine_dubletten(tmp_path):
 def test_find_duplicate_image_sha256_in_migrierter_db(migrated_conn):
     """Auf der echten DB darf der Aufruf nicht crashen und liefert eine Liste."""
     from stonebook.db.integrity import find_duplicate_image_sha256
+
     dups = find_duplicate_image_sha256(migrated_conn)
     assert isinstance(dups, list)
     # Format-Sanity: jede Gruppe ist (str, list[int])
@@ -966,6 +1031,7 @@ def test_orphan_ki_analysen_migrierte_db_clean(migrated_conn):
 def test_orphan_ki_analysen_in_as_dict_serialisierbar(tmp_path):
     """as_dict serialisiert die neue Liste roundtrip-fest (spiegelt orphan_images)."""
     import json
+
     c = open_db(tmp_path / "ojs.sqlite3")
     # FK kann nur ausserhalb einer Transaktion umgeschaltet werden; init_db
     # hat keine Transaktion offen, daher direkt OFF schalten und Orphan

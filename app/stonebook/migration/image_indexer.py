@@ -1,4 +1,5 @@
 """Indexiert Bilder unter objects/ in die images-Tabelle."""
+
 import hashlib
 import json
 import unicodedata
@@ -71,6 +72,7 @@ def folder_category(folder_name: str) -> str:
 def _exif_and_size(path: Path) -> tuple[str, int | None, int | None]:
     try:
         from PIL import Image
+
         with Image.open(path) as img:
             w, h = img.size
             exif = img.getexif()
@@ -99,8 +101,9 @@ def load_manifest(root: Path) -> dict[str, str]:
     return {}
 
 
-def index_images(root: Path, images: ImageRepo, known_ids: set[str],
-                 alias_map: dict[str, str], log) -> int:
+def index_images(
+    root: Path, images: ImageRepo, known_ids: set[str], alias_map: dict[str, str], log
+) -> int:
     """alias_map: gemergte ID → kanonische ID (Ordner der Aliase existieren physisch weiter)."""
     manifest = load_manifest(root)
     objects_dir = root / "objects"
@@ -129,9 +132,17 @@ def index_images(root: Path, images: ImageRepo, known_ids: set[str],
                     unknown_folders.add(parts[0])
             sha = manifest.get(rel) or _sha256(f)
             exif_datum, w, h = _exif_and_size(f)
-            images.add(target_id, cat, rel, dateiname=f.name, sha256=sha,
-                       exif_datum=exif_datum, breite_px=w, hoehe_px=h,
-                       herkunft_obj_id=herkunft)
+            images.add(
+                target_id,
+                cat,
+                rel,
+                dateiname=f.name,
+                sha256=sha,
+                exif_datum=exif_datum,
+                breite_px=w,
+                hoehe_px=h,
+                herkunft_obj_id=herkunft,
+            )
             count += 1
     for name in sorted(unknown_folders):
         log(f"  Unbekannter Kategorie-Ordner: '{name}' → Sonstige")

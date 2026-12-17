@@ -6,6 +6,7 @@ Beispiele:
     python -m stonebook.db.stats_cli --db <pfad>
     python -m stonebook.db.stats_cli --top 20            # Top-Listen verlaengern
 """
+
 from __future__ import annotations
 
 import argparse
@@ -15,7 +16,6 @@ from pathlib import Path
 
 from stonebook.db.database import connect, default_db_file
 from stonebook.db.stats import Statistik, compute_statistics
-
 
 DEFAULT_TOP_N = 10
 
@@ -96,8 +96,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # beziffert die Standardabweichung die versicherungsrelevante
         # Streuung um den Durchschnitt. Am Ende des Wert-Blocks (nach Ø/
         # Median/Min), spiegelt die Gewicht-Reihenfolge.
-        lines.append(
-            f"  σ Wert (CHF):        {st.wert_standardabweichung_chf:,.0f}")
+        lines.append(f"  σ Wert (CHF):        {st.wert_standardabweichung_chf:,.0f}")
         # CV Wert (%): dimensionsloser Variationskoeffizient (sigma/mean *
         # 100). Ergaenzt sigma um die skalen-unabhaengige Streuungs-Sicht -
         # eine 500-CHF-Sammlung mit sigma 50 und eine 5000-CHF-Sammlung mit
@@ -115,8 +114,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # ausserhalb des objekte_mit_wert-Zweigs aufgerufen wird.
         if st.wert_variationskoeffizient_prozent is not None:
             lines.append(
-                f"  CV Wert (%):         "
-                f"{st.wert_variationskoeffizient_prozent:,.1f}")
+                f"  CV Wert (%):         {st.wert_variationskoeffizient_prozent:,.1f}"
+            )
         # Spannweite Wert (CHF): Original-Einheiten-Bandbreite = max - min.
         # Erlaubt die intuitivste Sicht auf die Sammlungs-Streuung -
         # "zwischen CHF X und CHF Y" beziffert die Distanz zwischen dem
@@ -130,8 +129,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # unter der CV-Zeile, damit der Dispersions-Block (sigma + CV +
         # Spannweite) als geschlossene Einheit am Ende des Wert-Blocks
         # sichtbar bleibt.
-        lines.append(
-            f"  Spannweite (CHF):    {st.wert_spanweite_chf:,.0f}")
+        lines.append(f"  Spannweite (CHF):    {st.wert_spanweite_chf:,.0f}")
     if st.objekte_mit_gewicht:
         lines.append(f"  Ø Gewicht (g):       {st.gewicht_durchschnitt_g:,.1f}")
         lines.append(f"  Median Gewicht (g):  {st.gewicht_median_g:,.1f}")
@@ -143,8 +141,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Durchschnitt - spiegelt sigma Mohs / sigma Dichte auf die Massen-Achse.
         # Am Ende des Gewicht-Blocks (nach Extrema), damit der Extrema-Block
         # zusammen bleibt und die Dispersions-Zeile abschliesst.
-        lines.append(
-            f"  σ Gewicht (g):       {st.gewicht_standardabweichung_g:,.1f}")
+        lines.append(f"  σ Gewicht (g):       {st.gewicht_standardabweichung_g:,.1f}")
         # CV Gewicht (%): dimensionsloser Variationskoeffizient (sigma/mean *
         # 100) auf der Massen-Achse. Spiegelt CV Wert (%) auf die Gewicht-
         # Achse - waehrend sigma die Streuung in Original-Einheiten g
@@ -160,14 +157,16 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         if st.gewicht_variationskoeffizient_prozent is not None:
             lines.append(
                 f"  CV Gewicht (%):      "
-                f"{st.gewicht_variationskoeffizient_prozent:,.1f}")
+                f"{st.gewicht_variationskoeffizient_prozent:,.1f}"
+            )
     if st.funddatum_frueheste or st.funddatum_spaeteste:
         # Spanne nur anzeigen, wenn ueberhaupt ein gueltiges Funddatum vorliegt.
         # Beide Grenzen werden gemeinsam ausgewiesen; identische Werte
         # erscheinen als "X .. X" (transparent fuer den Leser).
         lines.append(
             f"Funddatum-Spanne:      {st.funddatum_frueheste or '?'} "
-            f".. {st.funddatum_spaeteste or '?'}")
+            f".. {st.funddatum_spaeteste or '?'}"
+        )
     if st.erstellt_am_frueheste or st.erstellt_am_spaeteste:
         # Erfassungs-Spanne: spiegelt Funddatum-Spanne auf die erstellt_am-Achse.
         # Beantwortet "seit wann digitalisiere ich diese Sammlung?" und macht die
@@ -176,7 +175,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Sekunden-Aufloesung, anders als Funddatum mit reiner Tag-Aufloesung).
         lines.append(
             f"Erfassungs-Spanne:     {st.erstellt_am_frueheste or '?'} "
-            f".. {st.erstellt_am_spaeteste or '?'}")
+            f".. {st.erstellt_am_spaeteste or '?'}"
+        )
     if st.geaendert_am_frueheste or st.geaendert_am_spaeteste:
         # Aenderungs-Spanne: vervollstaendigt das Zeit-Spannen-Trio (Fund /
         # Erfassung / Aenderung). Minimum verraet nie-aktualisierte Alt-Eintraege,
@@ -185,7 +185,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # bei der Erfassungs-Spanne (Sekunden-Aufloesung im _now()-Format).
         lines.append(
             f"Aenderungs-Spanne:     {st.geaendert_am_frueheste or '?'} "
-            f".. {st.geaendert_am_spaeteste or '?'}")
+            f".. {st.geaendert_am_spaeteste or '?'}"
+        )
     if st.koordinaten_bbox is not None:
         # Koordinaten-Spanne: minimal-umschliessende geografische Bounding-Box
         # ueber alle per parse_coordinates erkannten Fundort-Eintraege - die
@@ -205,7 +206,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         lines.append(
             f"Koordinaten-Spanne:    "
             f"lat {lat_min:.4f}..{lat_max:.4f}, "
-            f"lon {lon_min:.4f}..{lon_max:.4f}")
+            f"lon {lon_min:.4f}..{lon_max:.4f}"
+        )
     if st.koordinaten_zentrum is not None:
         # Koordinaten-Zentrum: arithmetischer Schwerpunkt aller geocoded
         # Fundort-Eintraege - geometrische Schwerpunkts-Achse zur Extent-
@@ -219,9 +221,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # spiegeln die Box-Notation (~11 m Aufloesung, ausreichend fuer
         # Fundort-Genauigkeit).
         lat_c, lon_c = st.koordinaten_zentrum
-        lines.append(
-            f"Koordinaten-Zentrum:   "
-            f"lat {lat_c:.4f}, lon {lon_c:.4f}")
+        lines.append(f"Koordinaten-Zentrum:   lat {lat_c:.4f}, lon {lon_c:.4f}")
     if st.koordinaten_radius_max_km is not None:
         # Koordinaten-Radius: maximale geodaetische Distanz vom Zentrum zu
         # einem geocoded Stueck - Streuungs-Achse zum Extent (Koordinaten-
@@ -235,9 +235,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # 1 Nachkommastelle (~100 m Aufloesung) reicht fuer die Sammler-
         # Sicht aus und vermeidet Schein-Genauigkeit jenseits der
         # parse_coordinates-Eingabe-Genauigkeit.
-        lines.append(
-            f"Koordinaten-Radius:    "
-            f"{st.koordinaten_radius_max_km:.1f} km")
+        lines.append(f"Koordinaten-Radius:    {st.koordinaten_radius_max_km:.1f} km")
     if st.koordinaten_radius_durchschnitt_km is not None:
         # Koordinaten-Radius Ø: arithmetisches Mittel der Haversine-Distanzen
         # vom Zentrum zu jedem geocoded Stueck - robuste "typische Streuung"-
@@ -254,8 +252,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Paar in der CLI-Reihenfolge. 1 Nachkommastelle (~100 m Aufloesung)
         # spiegelt die Max-Achsen-Notation.
         lines.append(
-            f"Koordinaten-Radius Ø:  "
-            f"{st.koordinaten_radius_durchschnitt_km:.1f} km")
+            f"Koordinaten-Radius Ø:  {st.koordinaten_radius_durchschnitt_km:.1f} km"
+        )
     if st.koordinaten_radius_median_km is not None:
         # Koordinaten-Radius Median: ausreisser-robusteste der drei Streuungs-
         # Achsen (Max + Mittel + Median). Waehrend Mittel anteilig dem Aus-
@@ -268,9 +266,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Median-Layout in der CLI-Reihenfolge (Mittel direkt vor Median).
         # 1 Nachkommastelle (~100 m Aufloesung) spiegelt Max- und Mittel-
         # Achsen-Notation.
-        lines.append(
-            f"Median Koord.-Radius:  "
-            f"{st.koordinaten_radius_median_km:.1f} km")
+        lines.append(f"Median Koord.-Radius:  {st.koordinaten_radius_median_km:.1f} km")
     if st.koordinaten_diameter_km is not None:
         # Koordinaten-Durchmesser: maximaler paarweise geodaetischer Abstand
         # zwischen je zwei geocoded Fundort-Eintraegen - die geografische
@@ -287,9 +283,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Sammlungs-Ausdehnung bilden (vom Zentroid aus vs. zwischen
         # zwei Stuecken). 1 Nachkommastelle (~100 m Aufloesung) spiegelt
         # die Radius-Achsen-Notation.
-        lines.append(
-            f"Koord.-Durchmesser:    "
-            f"{st.koordinaten_diameter_km:.1f} km")
+        lines.append(f"Koord.-Durchmesser:    {st.koordinaten_diameter_km:.1f} km")
     if st.mohs_kollektion_min is not None and st.mohs_kollektion_max is not None:
         # Mohs-Spanne ueber die ganze Sammlung: kleinste/groesste Mohs-Haerte
         # im dokumentierten Bestand. Spiegelt das Funddatum-/Erfassungs-/
@@ -308,7 +302,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # belastet die Zeile den Bericht mit nichtssagenden Nullen.
         lines.append(
             f"Mohs-Spanne:           "
-            f"{st.mohs_kollektion_min:.1f} .. {st.mohs_kollektion_max:.1f}")
+            f"{st.mohs_kollektion_min:.1f} .. {st.mohs_kollektion_max:.1f}"
+        )
     if st.mohs_kollektion_durchschnitt is not None:
         # Mohs-Durchschnitt: zentrale-Tendenz-Achse zur Mohs-Spannen-Achse.
         # Waehrend die Spanne die Bandbreite beziffert ("weichstes bis
@@ -318,8 +313,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Spanne (Extent -> Zentrum), spiegelt die Werte-/Gewicht-Reihenfolge
         # (Summe/Ø/Median). Nur ausgeben, wenn ueberhaupt Mohs-Pflege
         # vorliegt - sonst nichtssagende 0.0-Zeile.
-        lines.append(
-            f"Ø Mohs:                {st.mohs_kollektion_durchschnitt:.1f}")
+        lines.append(f"Ø Mohs:                {st.mohs_kollektion_durchschnitt:.1f}")
     if st.mohs_kollektion_median is not None:
         # Mohs-Median: ausreisser-robuste zentrale Tendenz zum Durchschnitt.
         # Waehrend der Durchschnitt sensibel auf einzelne Ausreisser reagiert
@@ -328,8 +322,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Stueck als 50%-Quantil der Verteilung. Steht direkt unter Ø Mohs
         # (Zentrum -> robustes Zentrum), spiegelt die Werte-/Gewicht-Reihen-
         # folge (Ø + Median als paarweise zentrale Tendenz).
-        lines.append(
-            f"Median Mohs:           {st.mohs_kollektion_median:.1f}")
+        lines.append(f"Median Mohs:           {st.mohs_kollektion_median:.1f}")
     if st.mohs_kollektion_standardabweichung is not None:
         # Mohs-Standardabweichung: Dispersions-Achse zur zentralen-Tendenz-
         # Achse (Durchschnitt/Median). Waehrend Durchschnitt und Median das
@@ -342,8 +335,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # (0.3, 0.5) auf Rundungsfehler-Niveau der Populations-Formel liegen
         # kann und die zweite den Verteilungs-Kontrast lesbar macht.
         lines.append(
-            f"σ Mohs:                "
-            f"{st.mohs_kollektion_standardabweichung:.2f}")
+            f"σ Mohs:                {st.mohs_kollektion_standardabweichung:.2f}"
+        )
     if st.mohs_kollektion_variationskoeffizient_prozent is not None:
         # CV Mohs (%): dimensionsloser Variationskoeffizient (sigma/mean *
         # 100) auf der Haerte-Achse. Spiegelt CV Wert (%) / CV Gewicht (%)
@@ -359,7 +352,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Position in den Wert-/Gewicht-Bloecken).
         lines.append(
             f"CV Mohs (%):           "
-            f"{st.mohs_kollektion_variationskoeffizient_prozent:.1f}")
+            f"{st.mohs_kollektion_variationskoeffizient_prozent:.1f}"
+        )
     if st.dichte_kollektion_min is not None and st.dichte_kollektion_max is not None:
         # Dichte-Spanne ueber die ganze Sammlung: kleinste/groesste Dichte
         # in g/cm3 im dokumentierten Bestand. Spiegelt die Mohs-Spanne auf
@@ -378,7 +372,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # den Bericht mit nichtssagenden Nullen.
         lines.append(
             f"Dichte-Spanne:         "
-            f"{st.dichte_kollektion_min:.2f} .. {st.dichte_kollektion_max:.2f} g/cm3")
+            f"{st.dichte_kollektion_min:.2f} .. {st.dichte_kollektion_max:.2f} g/cm3"
+        )
     if st.dichte_kollektion_durchschnitt is not None:
         # Dichte-Durchschnitt: zentrale-Tendenz-Achse zur Dichte-Spannen-Achse.
         # Waehrend die Spanne die Bandbreite beziffert ("leichtestes bis
@@ -388,8 +383,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Mohs-Reihenfolge (Spanne + Ø). Nur ausgeben, wenn ueberhaupt
         # Dichte-Pflege vorliegt.
         lines.append(
-            f"Ø Dichte:              "
-            f"{st.dichte_kollektion_durchschnitt:.2f} g/cm3")
+            f"Ø Dichte:              {st.dichte_kollektion_durchschnitt:.2f} g/cm3"
+        )
     if st.dichte_kollektion_median is not None:
         # Dichte-Median: ausreisser-robuste zentrale Tendenz zur Durchschnitts-
         # Achse. Waehrend der Durchschnitt sensibel auf einzelne Ausreisser
@@ -398,9 +393,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # - das "typische" Stueck als 50%-Quantil der Verteilung. Steht direkt
         # unter Ø Dichte (Zentrum -> robustes Zentrum), spiegelt die Mohs-Reihen-
         # folge (Ø + Median als paarweise zentrale Tendenz).
-        lines.append(
-            f"Median Dichte:         "
-            f"{st.dichte_kollektion_median:.2f} g/cm3")
+        lines.append(f"Median Dichte:         {st.dichte_kollektion_median:.2f} g/cm3")
     if st.dichte_kollektion_standardabweichung is not None:
         # Dichte-Standardabweichung: Dispersions-Achse zur zentralen-Tendenz-
         # Achse (Durchschnitt/Median). Spiegelt sigma Mohs auf die Dichte-Achse:
@@ -415,7 +408,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Radius-Serialisierung auf 3 dp.
         lines.append(
             f"σ Dichte:              "
-            f"{st.dichte_kollektion_standardabweichung:.3f} g/cm3")
+            f"{st.dichte_kollektion_standardabweichung:.3f} g/cm3"
+        )
     if st.dichte_kollektion_variationskoeffizient_prozent is not None:
         # CV Dichte (%): dimensionsloser Variationskoeffizient (sigma/mean
         # * 100) auf der Massendichte-Achse. Vervollstaendigt das CV-
@@ -429,14 +423,15 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # den jeweiligen Bloecken).
         lines.append(
             f"CV Dichte (%):         "
-            f"{st.dichte_kollektion_variationskoeffizient_prozent:.1f}")
+            f"{st.dichte_kollektion_variationskoeffizient_prozent:.1f}"
+        )
     if st.durchschnitt_confidence_prozent is not None:
         lines.append(
-            f"Ø Confidence:          {st.durchschnitt_confidence_prozent:.1f} %")
+            f"Ø Confidence:          {st.durchschnitt_confidence_prozent:.1f} %"
+        )
     if st.median_confidence_prozent is not None:
         # Median liegt direkt unter Mittel; Reihenfolge spiegelt das Werte-/Gewicht-Layout.
-        lines.append(
-            f"Median Confidence:     {st.median_confidence_prozent:.1f} %")
+        lines.append(f"Median Confidence:     {st.median_confidence_prozent:.1f} %")
     if st.confidence_min_prozent is not None:
         # Min-Confidence spiegelt wert_min_chf / gewicht_min_g auf die
         # Confidence-Achse: die "unsicherste Bestimmung" der Sammlung. Direkt
@@ -448,8 +443,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # ist und die conf_werte-Query bereits int() casted - im Gegensatz
         # zum Median, der bei gerader Anzahl das arithmetische Mittel zweier
         # ints als .0-Float liefert.
-        lines.append(
-            f"Min Confidence:        {st.confidence_min_prozent} %")
+        lines.append(f"Min Confidence:        {st.confidence_min_prozent} %")
     if st.confidence_max_prozent is not None:
         # Max-Confidence spiegelt wert_max_chf / gewicht_max_g auf die
         # Confidence-Achse: die "sicherste Bestimmung" der Sammlung. Direkt
@@ -460,8 +454,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Paar zusammenstehen. Integer-Formatierung ohne Nachkomma
         # (spiegelt die Min-Zeile und die scale-Konvention der conf_werte-
         # Query mit int()-Cast).
-        lines.append(
-            f"Max Confidence:        {st.confidence_max_prozent} %")
+        lines.append(f"Max Confidence:        {st.confidence_max_prozent} %")
     if st.confidence_standardabweichung_prozent is not None:
         # σ Confidence: Populations-Standardabweichung der Confidence-Scores
         # als Dispersions-Achse zur zentralen-Tendenz-Achse (Ø/Median).
@@ -477,8 +470,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # liegt - 1 dp reicht fuer die Verteilungs-Kontrast-Lesbarkeit und
         # spiegelt die Ø/Median-Formatierung (float mit 1 dp).
         lines.append(
-            f"σ Confidence:          "
-            f"{st.confidence_standardabweichung_prozent:.1f} %")
+            f"σ Confidence:          {st.confidence_standardabweichung_prozent:.1f} %"
+        )
     if st.confidence_variationskoeffizient_prozent is not None:
         # CV Confidence (%): dimensionsloser Variationskoeffizient
         # (sigma/mean * 100) auf der Bestimmungs-Sicherheits-Achse.
@@ -492,8 +485,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # (spiegelt CV Wert (%) / CV Gewicht (%) / CV Mohs (%) /
         # CV Dichte (%)-Position in den jeweiligen Bloecken).
         lines.append(
-            f"CV Confidence (%):     "
-            f"{st.confidence_variationskoeffizient_prozent:.1f}")
+            f"CV Confidence (%):     {st.confidence_variationskoeffizient_prozent:.1f}"
+        )
     # Coverage-Quoten beantworten "Wie viel meiner Sammlung ist dokumentiert?"
     # Nur ausgeben, wenn ueberhaupt Objekte vorhanden sind (sonst sind alle
     # Quoten None und die Zeilen waeren nichtssagend).
@@ -507,8 +500,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # die geometrische Mess-Achse spiegelt - parallel zur Masse-Achse
         # auf der physikalischen Bestands-Kennzahl. Die Differenz beider Quoten
         # beziffert die Vermessungs-Luecke (gewogen aber nicht vermessen).
-        lines.append(
-            f"  Dimensionen:         {st.quote_mit_dimensionen_prozent:.1f} %")
+        lines.append(f"  Dimensionen:         {st.quote_mit_dimensionen_prozent:.1f} %")
         # Volumen (Laenge_mm UND Breite_mm UND Hoehe_mm - strengere Vermessungs-
         # Vollstaendigkeit) direkt unter Dimensionen: waehrend Dimensionen die
         # Vermessungs-Aktivitaet beziffert (irgendeine Achse angefasst, typisch
@@ -521,8 +513,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # dokumentierter Laenge, aber ohne Breite/Hoehe. Aus Datenpflege-Sicht
         # der zweite Vermessungs-Pflege-Indikator nach Dimensionen: erst wenn
         # beide Quoten sich annaehern, ist die Vermessung wirklich vollstaendig.
-        lines.append(
-            f"  Volumen:             {st.quote_mit_volumen_prozent:.1f} %")
+        lines.append(f"  Volumen:             {st.quote_mit_volumen_prozent:.1f} %")
         # Mohs-Haerte (physikalische Haerte-Achse) direkt unter Dimensionen,
         # weil sie die naechste physikalische Mess-Achse abdeckt: Masse ->
         # Geometrie -> Haerte. Mohs (1=Talk ... 10=Diamant) ist die zentrale
@@ -530,20 +521,19 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # der wichtigsten Pruef-Parameter. Eine Achse genuegt (min ODER max
         # gesetzt) - spiegelt die has_mohs-Konvention. Niedriger Wert ist
         # normal, weil Mohs typisch erst nach Mineral-Bestimmung gepflegt wird.
-        lines.append(
-            f"  Mohs-Haerte:         {st.quote_mit_mohs_prozent:.1f} %")
+        lines.append(f"  Mohs-Haerte:         {st.quote_mit_mohs_prozent:.1f} %")
         # Dichte (physikalische Dichte-Achse) direkt unter Mohs, weil sie die
         # naechste physikalische Mess-Achse nach Haerte abdeckt: Masse ->
         # Geometrie -> Haerte -> Dichte. Eine Achse genuegt (min ODER max
         # gesetzt) - spiegelt die has_dichte/has_mohs-Konvention. Niedriger
         # Wert ist typisch, weil die Dichte-Messung nicht so trivial ist wie
         # der Mohs-Kratztest (Wasserverdraengung oder pyknometrische Bestimmung).
-        lines.append(
-            f"  Dichte:              {st.quote_mit_dichte_prozent:.1f} %")
+        lines.append(f"  Dichte:              {st.quote_mit_dichte_prozent:.1f} %")
         lines.append(f"  KI-Analyse:          {st.quote_mit_ki_analyse_prozent:.1f} %")
         lines.append(
             f"  KI-Analyse (ueb.):   "
-            f"{st.quote_mit_ki_analyse_uebernommen_prozent:.1f} %")
+            f"{st.quote_mit_ki_analyse_uebernommen_prozent:.1f} %"
+        )
         # Confidence (Bestimmungs-Sicherheitsgrad) direkt unter den KI-Analyse-
         # Quoten, weil sie konzeptionell verwandt sind (Bestimmungs-Qualitaet),
         # aber auf einer separaten Achse: KI-Analyse misst die Anwendungs-/
@@ -551,8 +541,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Stueck (handgepflegt oder uebernommen). Ohne Confidence-Score ist
         # ein Stueck zwischen "sicher" (>=75) und "unsicher" (<25) nicht
         # einzuordnen - die naechste typische Pflege-Achse nach KI-Analyse.
-        lines.append(
-            f"  Confidence:          {st.quote_mit_confidence_prozent:.1f} %")
+        lines.append(f"  Confidence:          {st.quote_mit_confidence_prozent:.1f} %")
         # Seltenheit_global_1_10 (globale Rarity-Skala, 1=haeufig .. 10=sehr
         # selten global) direkt unter Confidence, weil beide quantitative
         # Bestimmungs-Skalen mit definiertem Wertebereich sind (Confidence
@@ -565,8 +554,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Pruefparameter). Steht vor Kategorie, weil sie zur Bestimmungs-Qualitaets-
         # Achse (zusammen mit Confidence) gehoert und nicht zur Inventar-Achse.
         lines.append(
-            f"  Seltenheit global:   "
-            f"{st.quote_mit_seltenheit_global_prozent:.1f} %")
+            f"  Seltenheit global:   {st.quote_mit_seltenheit_global_prozent:.1f} %"
+        )
         # Seltenheit_Fundort_1_10 (Standort-Rarity-Skala) direkt unter
         # Seltenheit global, weil beide 1..10-Skalen aus dem Feldwoerterbuch
         # sind und beide den gleichen out-of-range-Ausschluss teilen. Die
@@ -578,8 +567,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # sie zur Bestimmungs-/Bewertungs-Qualitaets-Achse, bevor die
         # Inventar-Klassifizierung (Kategorie) drankommt.
         lines.append(
-            f"  Seltenheit Fundort:  "
-            f"{st.quote_mit_seltenheit_fundort_prozent:.1f} %")
+            f"  Seltenheit Fundort:  {st.quote_mit_seltenheit_fundort_prozent:.1f} %"
+        )
         # Nachfrage_1_10 (Marktnachfrage-Skala) direkt unter Seltenheit Fundort,
         # schliesst die Coverage-Trias der drei 1..10-Markt-/Bewertungs-Skalen
         # aus dem Feldwoerterbuch ab. Waehrend die beiden Rarity-Skalen die
@@ -592,9 +581,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # nicht zum Verkauf gedacht sind. Steht vor Kategorie, weil sie zur
         # Bestimmungs-/Bewertungs-Qualitaets-Achse gehoert und nicht zur
         # Inventar-Klassifizierungs-Achse.
-        lines.append(
-            f"  Nachfrage:           "
-            f"{st.quote_mit_nachfrage_prozent:.1f} %")
+        lines.append(f"  Nachfrage:           {st.quote_mit_nachfrage_prozent:.1f} %")
         # Inventar-Klassifizierung: was ist das Stueck physisch (Handstueck/
         # Kristall/Duennschliff/...)? Vor Mineral/Fundort, weil Kategorie die
         # vorgelagerte ID-Achse ist - ohne sie macht die mineralogische /
@@ -609,8 +596,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Gesteinsart (petrologische Einordnung) direkt unter Varietaet, weil sie
         # die petrologische Achse spiegelt - parallel zur mineralogischen Sub-
         # Achse, bevor die geografische Provenienz-Achse (Fundort) drankommt.
-        lines.append(
-            f"  Gesteinsart:         {st.quote_mit_gesteinsart_prozent:.1f} %")
+        lines.append(f"  Gesteinsart:         {st.quote_mit_gesteinsart_prozent:.1f} %")
         # Kristallsystem (kristallographische Symmetrie-Einordnung) direkt unter
         # Gesteinsart, weil sie die strukturelle Achse spiegelt - parallel zur
         # petrologischen Achse: Gesteinsart sagt etwas ueber den Bildungs-Kontext,
@@ -619,7 +605,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Bestimmungs-Achsen (Familie / Sub / Einbettung / Symmetrie), bevor die
         # geografische Provenienz-Achse (Fundort) drankommt.
         lines.append(
-            f"  Kristallsystem:      {st.quote_mit_kristallsystem_prozent:.1f} %")
+            f"  Kristallsystem:      {st.quote_mit_kristallsystem_prozent:.1f} %"
+        )
         # Magnetismus (qualitative magnetische Reaktion) direkt unter
         # Kristallsystem, weil sie die physikalisch-magnetische Pruef-Achse
         # spiegelt - parallel zur kristallographischen Symmetrie-Achse, beide
@@ -632,8 +619,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # lassen offensichtlich-negative Mineralen (Quarz, Calcit, Pyrit) ohne
         # expliziten "nein"-Eintrag, bevor die geografische Provenienz-Achse
         # (Fundort) drankommt.
-        lines.append(
-            f"  Magnetismus:         {st.quote_mit_magnetismus_prozent:.1f} %")
+        lines.append(f"  Magnetismus:         {st.quote_mit_magnetismus_prozent:.1f} %")
         # Glanz (optische Oberflaechen-Reflexion) direkt unter Magnetismus, weil
         # er die optische Diagnose-Achse spiegelt - parallel zur magnetischen
         # Reaktions-Achse, beide sind kurze Enum-Skalen aus dem Feldwoerterbuch
@@ -643,8 +629,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # ("natuerlich ist Quarz glasig") haeufig undokumentiert bleiben. Reihen-
         # folge spiegelt die semantische Sortierung Symmetrie -> Magnetismus ->
         # Glanz, bevor die geografische Provenienz-Achse (Fundort) drankommt.
-        lines.append(
-            f"  Glanz:               {st.quote_mit_glanz_prozent:.1f} %")
+        lines.append(f"  Glanz:               {st.quote_mit_glanz_prozent:.1f} %")
         # Transparenz (qualitative Lichtdurchlaessigkeit) direkt unter Glanz,
         # weil sie die zweite optische Diagnose-Achse spiegelt - parallel zur
         # Oberflaechen-Reflexions-Achse, beide sind kurze Enum-Skalen aus dem
@@ -654,8 +639,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # geografische Provenienz-Achse (Fundort) drankommt. Reihenfolge
         # spiegelt die semantische Sortierung Symmetrie -> Magnetismus -> Glanz
         # -> Transparenz, schliesst die optische Diagnose-Reihe ab.
-        lines.append(
-            f"  Transparenz:         {st.quote_mit_transparenz_prozent:.1f} %")
+        lines.append(f"  Transparenz:         {st.quote_mit_transparenz_prozent:.1f} %")
         # Spaltbarkeit (mechanisches Bruchverhalten) direkt unter Transparenz,
         # weil sie die mechanisch-strukturelle Achse spiegelt - nach der
         # optischen Diagnose-Doppel-Achse (Glanz/Transparenz) folgt die
@@ -668,7 +652,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Magnetismus -> Glanz -> Transparenz -> Spaltbarkeit, bevor die
         # geografische Provenienz-Achse (Fundort) drankommt.
         lines.append(
-            f"  Spaltbarkeit:        {st.quote_mit_spaltbarkeit_prozent:.1f} %")
+            f"  Spaltbarkeit:        {st.quote_mit_spaltbarkeit_prozent:.1f} %"
+        )
         # Bruch (ungeordnetes mechanisches Versagen ausserhalb der Spaltebenen)
         # direkt unter Spaltbarkeit, weil Bruch die paarweise mechanische
         # Diagnose-Achse spiegelt - Spaltbarkeit klassifiziert das geordnete
@@ -685,8 +670,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # geografische Provenienz-Achse (Fundort) drankommt. Reihenfolge spiegelt
         # die semantische Sortierung Symmetrie -> Magnetismus -> Glanz ->
         # Transparenz -> Spaltbarkeit -> Bruch.
-        lines.append(
-            f"  Bruch:               {st.quote_mit_bruch_prozent:.1f} %")
+        lines.append(f"  Bruch:               {st.quote_mit_bruch_prozent:.1f} %")
         # Beste_Verwendung (empfohlene Verwendungs-Kategorie) direkt unter Bruch,
         # weil sie die letzte fehlende Coverage-Quote der strukturierten Enum-
         # Felder aus dem Feldwoerterbuch abdeckt: nach der Diagnose-Reihe
@@ -702,7 +686,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Schliesst die Coverage-Reihe der strukturierten Enum-Felder ab, vor
         # den freien Achsen (Fundort/Notizen) und der Merge-Quote.
         lines.append(
-            f"  Beste Verwendung:    {st.quote_mit_beste_verwendung_prozent:.1f} %")
+            f"  Beste Verwendung:    {st.quote_mit_beste_verwendung_prozent:.1f} %"
+        )
         lines.append(f"  Fundort:             {st.quote_mit_fundort_prozent:.1f} %")
         # Koordinaten direkt unter Fundort, weil sie das geocoded-Subset von
         # Fundort beziffern: Anteil der Objekte, deren freitext-Fundort ein
@@ -714,8 +699,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Dashboard ("wie viel meiner Sammlung ist fuer geografische Filter
         # erreichbar?"). Niedriger Wert ist typisch bei historisch gewachsenen
         # Sammlungen mit Ortsnamen-only-Eintraegen aus Vor-GPS-Zeit.
-        lines.append(
-            f"  Koordinaten:         {st.quote_mit_koordinaten_prozent:.1f} %")
+        lines.append(f"  Koordinaten:         {st.quote_mit_koordinaten_prozent:.1f} %")
         # Farbe_beobachtet (tatsaechlich gesehene Mineral-Farbe) direkt nach
         # Fundort und vor Strichfarbe, weil sie die paarweise Farb-Achse zur
         # diagnostisch invarianten Strichfarbe darstellt - waehrend Strichfarbe
@@ -727,8 +711,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # unter den freien str-Pruefparametern (eine niedrige Quote weist auf
         # einen unvollstaendig erfassten Bestand hin, in dem selbst der erste
         # Blick auf das Stueck fehlt).
-        lines.append(
-            f"  Farbe (beobachtet):  {st.quote_mit_farbe_prozent:.1f} %")
+        lines.append(f"  Farbe (beobachtet):  {st.quote_mit_farbe_prozent:.1f} %")
         # Strichfarbe (Farbe des Pulvers auf Porzellan-Strichplaette) direkt
         # nach Fundort, weil sie die letzte fehlende Coverage-Quote der
         # qualitativen Bestimmungs-Pruefparameter aus dem Feldwoerterbuch
@@ -745,8 +728,7 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Notizen, weil Strichfarbe ein strukturierter Pruef-Eintrag ist
         # (eine konkrete Farbangabe), waehrend Notizen die freie
         # "Sonstiges"-Achse jenseits der 43 strukturierten Felder beziffert.
-        lines.append(
-            f"  Strichfarbe:         {st.quote_mit_strichfarbe_prozent:.1f} %")
+        lines.append(f"  Strichfarbe:         {st.quote_mit_strichfarbe_prozent:.1f} %")
         # HCl-Reaktion (Salzsaeure-Test) schliesst die Coverage-Trias der drei
         # klassischen qualitativen Bestimmungs-Pruefparameter (Magnetismus,
         # Strichfarbe, HCl-Reaktion) aus dem Feldwoerterbuch ab. Steht direkt
@@ -754,7 +736,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Pruef-Eintrag (keine/schwach/stark) konzeptionell naeher an Strichfarbe
         # ist als an der freien Sonstiges-Achse notizen.
         lines.append(
-            f"  HCl-Reaktion:        {st.quote_mit_hcl_reaktion_prozent:.1f} %")
+            f"  HCl-Reaktion:        {st.quote_mit_hcl_reaktion_prozent:.1f} %"
+        )
         # UV-365nm (Fluoreszenz-Reaktion bei Langwellen-UV) spiegelt die
         # qualitativen Pruefparameter-Trias (Magnetismus/Strichfarbe/HCl-
         # Reaktion) auf die optisch-UV-Diagnose-Achse. Steht direkt nach
@@ -763,15 +746,13 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # die Coverage-Sequenz Magnetismus -> Strichfarbe -> HCl-Reaktion ->
         # UV-365nm der vier zentralen Pruefparameter aus dem Feldwoerterbuch
         # ab, bevor mit Notizen die freie Sonstiges-Achse beginnt.
-        lines.append(
-            f"  UV 365 nm:           {st.quote_mit_uv_365nm_prozent:.1f} %")
+        lines.append(f"  UV 365 nm:           {st.quote_mit_uv_365nm_prozent:.1f} %")
         # UV-254nm (Fluoreszenz-Reaktion bei Kurzwellen-UV) als paarweise
         # Komplement-Achse zu UV-365nm. Steht direkt nach UV-365nm und vor
         # Notizen, damit die Doppel-Wellenlaengen-Achse als gemeinsamer
         # Block lesbar ist - die Differenz beider Quoten beziffert die
         # Kurzwellen-Mess-Luecke (Langwelle dokumentiert, Kurzwelle nicht).
-        lines.append(
-            f"  UV 254 nm:           {st.quote_mit_uv_254nm_prozent:.1f} %")
+        lines.append(f"  UV 254 nm:           {st.quote_mit_uv_254nm_prozent:.1f} %")
         # Reaktionshinweis (erklaerende Begleit-Notiz zu UV/HCl/Magnetismus-
         # Reaktionen) direkt nach UV 254 nm und vor Notizen, weil sie thematisch
         # fest auf die Reaktions-Interpretation fokussiert ist - die vier
@@ -786,7 +767,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # Spalten), waehrend Notizen die allgemeine "Sonstiges"-Achse jenseits
         # der 43 strukturierten Felder beziffert.
         lines.append(
-            f"  Reaktionshinweis:    {st.quote_mit_reaktionshinweis_prozent:.1f} %")
+            f"  Reaktionshinweis:    {st.quote_mit_reaktionshinweis_prozent:.1f} %"
+        )
         # Pruefempfehlungen (empfohlene Bestaetigungstests aus der
         # Sonstiges-Gruppe des Feldwoerterbuchs) direkt nach Reaktionshinweis
         # und vor Notizen, weil sie konzeptionell die naechste-Schritt-Achse
@@ -801,7 +783,8 @@ def _format_text(st: Statistik, top: int = DEFAULT_TOP_N) -> str:
         # der Markierung offener Pruef-Pfade fuer noch nicht endgueltig
         # bestimmte Stuecke.
         lines.append(
-            f"  Pruefempfehlungen:   {st.quote_mit_pruefempfehlungen_prozent:.1f} %")
+            f"  Pruefempfehlungen:   {st.quote_mit_pruefempfehlungen_prozent:.1f} %"
+        )
         # Notizen (freie Beobachtungs-Spalte) am Ende der Feld-Coverage-Block-
         # Sektion, weil sie konzeptionell die "Sonstiges"-Achse ist - jenseits
         # der 43 strukturierten Standardfelder. Der Sammler pflegt Notizen nur
@@ -1580,12 +1563,23 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         prog="python -m stonebook.db.stats_cli",
         description="Gibt aggregierte StoneBook-Kennzahlen aus.",
     )
-    p.add_argument("--db", type=Path, default=None,
-                   help="Pfad zur SQLite-DB (Default: <repo>/data/db/stonebook.sqlite3).")
-    p.add_argument("--json", action="store_true",
-                   help="Gibt das vollstaendige Statistik-Objekt als JSON aus.")
-    p.add_argument("--top", type=int, default=DEFAULT_TOP_N,
-                   help=f"Anzahl Eintraege in den Top-Listen (Default: {DEFAULT_TOP_N}).")
+    p.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help="Pfad zur SQLite-DB (Default: <repo>/data/db/stonebook.sqlite3).",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="Gibt das vollstaendige Statistik-Objekt als JSON aus.",
+    )
+    p.add_argument(
+        "--top",
+        type=int,
+        default=DEFAULT_TOP_N,
+        help=f"Anzahl Eintraege in den Top-Listen (Default: {DEFAULT_TOP_N}).",
+    )
     return p
 
 
@@ -1603,25 +1597,34 @@ def main(argv: list[str] | None = None) -> int:
         # ``top`` wirkt auf alle Top-Aggregate gleichzeitig; eine feinere
         # Auspartitionierung (pro Liste) lohnt sich aus User-Sicht nicht.
         st = compute_statistics(
-            conn, top_fundorte=args.top, top_wert=args.top,
+            conn,
+            top_fundorte=args.top,
+            top_wert=args.top,
             top_jahre=args.top,
-            top_wert_mineral=args.top, top_gewicht_mineral=args.top,
-            top_wert_varietaet=args.top, top_gewicht_varietaet=args.top,
-            top_wert_gesteinsart=args.top, top_gewicht_gesteinsart=args.top,
-            top_wert_fundort=args.top, top_gewicht_fundort=args.top,
-            top_wert_kategorie=args.top, top_gewicht_kategorie=args.top,
+            top_wert_mineral=args.top,
+            top_gewicht_mineral=args.top,
+            top_wert_varietaet=args.top,
+            top_gewicht_varietaet=args.top,
+            top_wert_gesteinsart=args.top,
+            top_gewicht_gesteinsart=args.top,
+            top_wert_fundort=args.top,
+            top_gewicht_fundort=args.top,
+            top_wert_kategorie=args.top,
+            top_gewicht_kategorie=args.top,
             top_wert_kristallsystem=args.top,
             top_gewicht_kristallsystem=args.top,
             top_wert_beste_verwendung=args.top,
             top_gewicht_beste_verwendung=args.top,
-            top_gewicht=args.top, top_bilder=args.top,
+            top_gewicht=args.top,
+            top_bilder=args.top,
             top_confidence=args.top,
             top_wert_funddatum_jahr=args.top,
             top_gewicht_funddatum_jahr=args.top,
             top_wert_erstellt_am_jahr=args.top,
             top_gewicht_erstellt_am_jahr=args.top,
             top_wert_geaendert_am_jahr=args.top,
-            top_gewicht_geaendert_am_jahr=args.top)
+            top_gewicht_geaendert_am_jahr=args.top,
+        )
     finally:
         conn.close()
     if args.json:

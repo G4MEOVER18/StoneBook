@@ -1,4 +1,5 @@
 """Konsistenzprüfungen über die Objekt-DB (für Wartung/Diagnose)."""
+
 from __future__ import annotations
 
 import datetime
@@ -21,9 +22,7 @@ from stonebook.migration.validators import parse_iso_date
 # Re-Parsing entfernt). Single-Level (keine geschachtelten Klammern), drei
 # Klammer-Varianten (rund/eckig/geschwungen) symmetrisch zu _TRAILING_PAREN_
 # REMARK in validators.py.
-_TRAILING_ENUM_ANNOTATION = re.compile(
-    r"\s*[\(\[\{][^\(\)\[\]\{\}]*[\)\]\}]\s*$"
-)
+_TRAILING_ENUM_ANNOTATION = re.compile(r"\s*[\(\[\{][^\(\)\[\]\{\}]*[\)\]\}]\s*$")
 
 # Trailing Slash-basierte Sub-Klassifikation ("Sammlung/Lehrzwecke",
 # "Sammlung/Museum", "Forschung/Univ. Bern"). In DE-Sammler-Notation als
@@ -159,53 +158,95 @@ DIMENSION_ORDER_PAIRS: tuple[tuple[str, str], ...] = (
 
 @dataclass
 class IntegrityReport:
-    orphan_images: list[int] = field(default_factory=list)          # image.id
-    orphan_ki_analysen: list[int] = field(default_factory=list)     # ki_analysen.id
-    alias_to_missing: list[str] = field(default_factory=list)       # alias_id
-    alias_id_collisions: list[str] = field(default_factory=list)    # alias_id existiert auch als Objekt
-    alias_self_referencing: list[str] = field(default_factory=list) # alias_id == canonical_id
+    orphan_images: list[int] = field(default_factory=list)  # image.id
+    orphan_ki_analysen: list[int] = field(default_factory=list)  # ki_analysen.id
+    alias_to_missing: list[str] = field(default_factory=list)  # alias_id
+    alias_id_collisions: list[str] = field(
+        default_factory=list
+    )  # alias_id existiert auch als Objekt
+    alias_self_referencing: list[str] = field(
+        default_factory=list
+    )  # alias_id == canonical_id
     alias_canonical_is_alias: list[tuple[str, str]] = field(default_factory=list)
     # (alias_id, canonical_id) - canonical_id taucht zugleich als alias_id auf
     # (Kette A->B->C: A->B ist defekt, sollte direkt A->C zeigen)
-    invalid_funddatum: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, roher Funddatum-Wert)
-    future_funddatum: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, iso)
-    future_erstellt_am: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, erstellt_am) - in der Zukunft (Clock-Skew / JSON-Import / manuelle Editierung)
-    future_geaendert_am: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, geaendert_am) - in der Zukunft (Clock-Skew / JSON-Import / manuelle Editierung)
-    missing_image_files: list[tuple[int, str]] = field(default_factory=list)  # (id, rel_path)
+    invalid_funddatum: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, roher Funddatum-Wert)
+    future_funddatum: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, iso)
+    future_erstellt_am: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, erstellt_am) - in der Zukunft (Clock-Skew / JSON-Import / manuelle Editierung)
+    future_geaendert_am: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, geaendert_am) - in der Zukunft (Clock-Skew / JSON-Import / manuelle Editierung)
+    missing_image_files: list[tuple[int, str]] = field(
+        default_factory=list
+    )  # (id, rel_path)
     numeric_out_of_range: list[tuple[str, str, float]] = field(default_factory=list)
-    range_inverted: list[tuple[str, str, float, float]] = field(default_factory=list)  # (obj_id, "min_feld>max_feld", min_wert, max_wert)
-    dimension_order_inverted: list[tuple[str, str, float, float]] = field(default_factory=list)  # (obj_id, "groesseres_feld<kleineres_feld", groesseres_wert, kleineres_wert) - Konvention Laenge>=Breite>=Hoehe verletzt
-    unknown_image_kategorie: list[tuple[int, str]] = field(default_factory=list)  # (id, kategorie)
-    aktiv_ohne_inhalt: list[str] = field(default_factory=list)  # obj_id mit status='aktiv', aber keine Daten und keine Bilder
-    platzhalter_mit_inhalt: list[str] = field(default_factory=list)  # obj_id mit status='platzhalter', aber Daten oder Bilder vorhanden
-    unknown_status: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, status) - status nicht in {aktiv,platzhalter,archiviert}
-    unknown_kategorie: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, kategorie) - Kategorie nicht im Feldwoerterbuch-Enum
-    unknown_kristallsystem: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, kristallsystem) - Kristallsystem nicht im Feldwoerterbuch-Enum
-    unknown_magnetismus: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, magnetismus) - Magnetismus nicht im Feldwoerterbuch-Enum
-    unknown_beste_verwendung: list[tuple[str, str]] = field(default_factory=list)  # (obj_id, beste_verwendung) - Beste_Verwendung nicht im Feldwoerterbuch-Enum
-    geaendert_vor_erstellt: list[tuple[str, str, str]] = field(default_factory=list)  # (obj_id, erstellt_am, geaendert_am) - logisch unmoeglich
+    range_inverted: list[tuple[str, str, float, float]] = field(
+        default_factory=list
+    )  # (obj_id, "min_feld>max_feld", min_wert, max_wert)
+    dimension_order_inverted: list[tuple[str, str, float, float]] = field(
+        default_factory=list
+    )  # (obj_id, "groesseres_feld<kleineres_feld", groesseres_wert, kleineres_wert) - Konvention Laenge>=Breite>=Hoehe verletzt
+    unknown_image_kategorie: list[tuple[int, str]] = field(
+        default_factory=list
+    )  # (id, kategorie)
+    aktiv_ohne_inhalt: list[str] = field(
+        default_factory=list
+    )  # obj_id mit status='aktiv', aber keine Daten und keine Bilder
+    platzhalter_mit_inhalt: list[str] = field(
+        default_factory=list
+    )  # obj_id mit status='platzhalter', aber Daten oder Bilder vorhanden
+    unknown_status: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, status) - status nicht in {aktiv,platzhalter,archiviert}
+    unknown_kategorie: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, kategorie) - Kategorie nicht im Feldwoerterbuch-Enum
+    unknown_kristallsystem: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, kristallsystem) - Kristallsystem nicht im Feldwoerterbuch-Enum
+    unknown_magnetismus: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, magnetismus) - Magnetismus nicht im Feldwoerterbuch-Enum
+    unknown_beste_verwendung: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (obj_id, beste_verwendung) - Beste_Verwendung nicht im Feldwoerterbuch-Enum
+    geaendert_vor_erstellt: list[tuple[str, str, str]] = field(
+        default_factory=list
+    )  # (obj_id, erstellt_am, geaendert_am) - logisch unmoeglich
 
     @property
     def is_clean(self) -> bool:
-        return not (self.orphan_images or self.orphan_ki_analysen
-                    or self.alias_to_missing
-                    or self.alias_id_collisions or self.alias_self_referencing
-                    or self.alias_canonical_is_alias
-                    or self.invalid_funddatum or self.future_funddatum
-                    or self.future_erstellt_am
-                    or self.future_geaendert_am
-                    or self.missing_image_files or self.numeric_out_of_range
-                    or self.range_inverted
-                    or self.dimension_order_inverted
-                    or self.unknown_image_kategorie
-                    or self.aktiv_ohne_inhalt
-                    or self.platzhalter_mit_inhalt
-                    or self.unknown_status
-                    or self.unknown_kategorie
-                    or self.unknown_kristallsystem
-                    or self.unknown_magnetismus
-                    or self.unknown_beste_verwendung
-                    or self.geaendert_vor_erstellt)
+        return not (
+            self.orphan_images
+            or self.orphan_ki_analysen
+            or self.alias_to_missing
+            or self.alias_id_collisions
+            or self.alias_self_referencing
+            or self.alias_canonical_is_alias
+            or self.invalid_funddatum
+            or self.future_funddatum
+            or self.future_erstellt_am
+            or self.future_geaendert_am
+            or self.missing_image_files
+            or self.numeric_out_of_range
+            or self.range_inverted
+            or self.dimension_order_inverted
+            or self.unknown_image_kategorie
+            or self.aktiv_ohne_inhalt
+            or self.platzhalter_mit_inhalt
+            or self.unknown_status
+            or self.unknown_kategorie
+            or self.unknown_kristallsystem
+            or self.unknown_magnetismus
+            or self.unknown_beste_verwendung
+            or self.geaendert_vor_erstellt
+        )
 
     def as_dict(self) -> dict:
         return {
@@ -214,7 +255,9 @@ class IntegrityReport:
             "alias_to_missing": list(self.alias_to_missing),
             "alias_id_collisions": list(self.alias_id_collisions),
             "alias_self_referencing": list(self.alias_self_referencing),
-            "alias_canonical_is_alias": [list(t) for t in self.alias_canonical_is_alias],
+            "alias_canonical_is_alias": [
+                list(t) for t in self.alias_canonical_is_alias
+            ],
             "invalid_funddatum": [list(t) for t in self.invalid_funddatum],
             "future_funddatum": [list(t) for t in self.future_funddatum],
             "future_erstellt_am": [list(t) for t in self.future_erstellt_am],
@@ -222,7 +265,9 @@ class IntegrityReport:
             "missing_image_files": [list(t) for t in self.missing_image_files],
             "numeric_out_of_range": [list(t) for t in self.numeric_out_of_range],
             "range_inverted": [list(t) for t in self.range_inverted],
-            "dimension_order_inverted": [list(t) for t in self.dimension_order_inverted],
+            "dimension_order_inverted": [
+                list(t) for t in self.dimension_order_inverted
+            ],
             "unknown_image_kategorie": [list(t) for t in self.unknown_image_kategorie],
             "aktiv_ohne_inhalt": list(self.aktiv_ohne_inhalt),
             "platzhalter_mit_inhalt": list(self.platzhalter_mit_inhalt),
@@ -230,16 +275,21 @@ class IntegrityReport:
             "unknown_kategorie": [list(t) for t in self.unknown_kategorie],
             "unknown_kristallsystem": [list(t) for t in self.unknown_kristallsystem],
             "unknown_magnetismus": [list(t) for t in self.unknown_magnetismus],
-            "unknown_beste_verwendung": [list(t) for t in self.unknown_beste_verwendung],
+            "unknown_beste_verwendung": [
+                list(t) for t in self.unknown_beste_verwendung
+            ],
             "geaendert_vor_erstellt": [list(t) for t in self.geaendert_vor_erstellt],
             "is_clean": self.is_clean,
         }
 
 
-def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
-                    check_files: bool = False,
-                    today: datetime.date | None = None,
-                    now: datetime.datetime | None = None) -> IntegrityReport:
+def check_integrity(
+    conn: sqlite3.Connection,
+    root: Path | None = None,
+    check_files: bool = False,
+    today: datetime.date | None = None,
+    now: datetime.datetime | None = None,
+) -> IntegrityReport:
     """Sammelt typische Inkonsistenzen.
 
     ``check_files=True`` und ``root`` gesetzt → prüft zusätzlich, ob die in
@@ -257,11 +307,14 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
     # und kollisionsfrei zur DB-Konvention bleibt.
     now_iso = (now or datetime.datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
 
-    rep.orphan_images = [r[0] for r in conn.execute(
-        "SELECT i.id FROM images i "
-        "LEFT JOIN objects o ON o.obj_id = i.obj_id "
-        "WHERE o.obj_id IS NULL ORDER BY i.id"
-    ).fetchall()]
+    rep.orphan_images = [
+        r[0]
+        for r in conn.execute(
+            "SELECT i.id FROM images i "
+            "LEFT JOIN objects o ON o.obj_id = i.obj_id "
+            "WHERE o.obj_id IS NULL ORDER BY i.id"
+        ).fetchall()
+    ]
 
     # ki_analysen-Orphans spiegeln orphan_images auf die KI-Analyse-Tabelle:
     # das Schema hat ein FK mit ON DELETE CASCADE auf objects(obj_id), so dass
@@ -273,26 +326,38 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
     # ebenfalls auftritt. Spiegelt das orphan_images-Format: reine Liste der
     # ki_analysen.id-Werte (nicht obj_id), damit die betroffene Analyse direkt
     # ueber den Primaerschluessel adressierbar ist.
-    rep.orphan_ki_analysen = [r[0] for r in conn.execute(
-        "SELECT k.id FROM ki_analysen k "
-        "LEFT JOIN objects o ON o.obj_id = k.obj_id "
-        "WHERE o.obj_id IS NULL ORDER BY k.id"
-    ).fetchall()]
+    rep.orphan_ki_analysen = [
+        r[0]
+        for r in conn.execute(
+            "SELECT k.id FROM ki_analysen k "
+            "LEFT JOIN objects o ON o.obj_id = k.obj_id "
+            "WHERE o.obj_id IS NULL ORDER BY k.id"
+        ).fetchall()
+    ]
 
-    rep.alias_to_missing = [r[0] for r in conn.execute(
-        "SELECT a.alias_id FROM aliases a "
-        "LEFT JOIN objects o ON o.obj_id = a.canonical_id "
-        "WHERE o.obj_id IS NULL ORDER BY a.alias_id"
-    ).fetchall()]
+    rep.alias_to_missing = [
+        r[0]
+        for r in conn.execute(
+            "SELECT a.alias_id FROM aliases a "
+            "LEFT JOIN objects o ON o.obj_id = a.canonical_id "
+            "WHERE o.obj_id IS NULL ORDER BY a.alias_id"
+        ).fetchall()
+    ]
 
-    rep.alias_id_collisions = [r[0] for r in conn.execute(
-        "SELECT a.alias_id FROM aliases a "
-        "JOIN objects o ON o.obj_id = a.alias_id ORDER BY a.alias_id"
-    ).fetchall()]
+    rep.alias_id_collisions = [
+        r[0]
+        for r in conn.execute(
+            "SELECT a.alias_id FROM aliases a "
+            "JOIN objects o ON o.obj_id = a.alias_id ORDER BY a.alias_id"
+        ).fetchall()
+    ]
 
-    rep.alias_self_referencing = [r[0] for r in conn.execute(
-        "SELECT alias_id FROM aliases WHERE alias_id = canonical_id ORDER BY alias_id"
-    ).fetchall()]
+    rep.alias_self_referencing = [
+        r[0]
+        for r in conn.execute(
+            "SELECT alias_id FROM aliases WHERE alias_id = canonical_id ORDER BY alias_id"
+        ).fetchall()
+    ]
 
     # Kette A->B->C: A.canonical_id (=B) ist selbst ein Alias.
     # Selbstreferenzen (A==B==C in einer Zeile) sind bereits in alias_self_referencing
@@ -480,7 +545,8 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
         ).fetchall()
         if _TRAILING_SLASH_SUBCLASSIFICATION.sub(
             "", _TRAILING_ENUM_ANNOTATION.sub("", r["Beste_Verwendung"])
-        ).strip() not in _VALID_BESTE_VERWENDUNG
+        ).strip()
+        not in _VALID_BESTE_VERWENDUNG
     ]
 
     for row in conn.execute(
@@ -528,7 +594,8 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
                 # was im CLI als ``OBJ_0042:Mohs_Haerte_min>Mohs_Haerte_max:10.0:5.0``
                 # erscheint - kompakt und ohne Schema-Bruch fuer JSON-Konsumenten.
                 rep.range_inverted.append(
-                    (row["obj_id"], f"{lo_field}>{hi_field}", lo_f, hi_f))
+                    (row["obj_id"], f"{lo_field}>{hi_field}", lo_f, hi_f)
+                )
 
     # Dimensions-Konvention: Laenge_mm >= Breite_mm >= Hoehe_mm laut Feldwoerter-
     # buch ("Maximale/Zweite/Dritte Ausdehnung"). Verstoesse entstehen typisch
@@ -551,7 +618,8 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
             big_f, small_f = float(big), float(small)
             if big_f < small_f:
                 rep.dimension_order_inverted.append(
-                    (row["obj_id"], f"{big_field}<{small_field}", big_f, small_f))
+                    (row["obj_id"], f"{big_field}<{small_field}", big_f, small_f)
+                )
 
     # Zeitstempel-Konsistenz: geaendert_am muss >= erstellt_am sein. Die App
     # selbst setzt beide bei create() auf denselben _now()-Stempel und ueber-
@@ -626,22 +694,28 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
     data_check = " OR ".join(
         f"(TRIM(COALESCE({f.name}, '')) != '')" for f in DATA_FIELDS
     )
-    rep.aktiv_ohne_inhalt = [r[0] for r in conn.execute(
-        f"SELECT o.obj_id FROM objects o "
-        f"WHERE o.status = 'aktiv' "
-        f"AND NOT ({data_check}) "
-        f"AND NOT EXISTS (SELECT 1 FROM images i WHERE i.obj_id = o.obj_id) "
-        f"ORDER BY o.obj_id"
-    ).fetchall()]
+    rep.aktiv_ohne_inhalt = [
+        r[0]
+        for r in conn.execute(
+            f"SELECT o.obj_id FROM objects o "
+            f"WHERE o.status = 'aktiv' "
+            f"AND NOT ({data_check}) "
+            f"AND NOT EXISTS (SELECT 1 FROM images i WHERE i.obj_id = o.obj_id) "
+            f"ORDER BY o.obj_id"
+        ).fetchall()
+    ]
     # Spiegelbild: 'platzhalter' mit tatsaechlichem Inhalt (Daten oder Bild).
     # Tritt auf, wenn nach Datenpflege/Bilder-Import refresh_status nie lief.
-    rep.platzhalter_mit_inhalt = [r[0] for r in conn.execute(
-        f"SELECT o.obj_id FROM objects o "
-        f"WHERE o.status = 'platzhalter' "
-        f"AND (({data_check}) "
-        f"  OR EXISTS (SELECT 1 FROM images i WHERE i.obj_id = o.obj_id)) "
-        f"ORDER BY o.obj_id"
-    ).fetchall()]
+    rep.platzhalter_mit_inhalt = [
+        r[0]
+        for r in conn.execute(
+            f"SELECT o.obj_id FROM objects o "
+            f"WHERE o.status = 'platzhalter' "
+            f"AND (({data_check}) "
+            f"  OR EXISTS (SELECT 1 FROM images i WHERE i.obj_id = o.obj_id)) "
+            f"ORDER BY o.obj_id"
+        ).fetchall()
+    ]
 
     if check_files and root is not None:
         for row in conn.execute("SELECT id, rel_path FROM images").fetchall():
@@ -652,7 +726,9 @@ def check_integrity(conn: sqlite3.Connection, root: Path | None = None,
     return rep
 
 
-def find_duplicate_image_sha256(conn: sqlite3.Connection) -> list[tuple[str, list[int]]]:
+def find_duplicate_image_sha256(
+    conn: sqlite3.Connection,
+) -> list[tuple[str, list[int]]]:
     """Findet Bilder mit identischem SHA-256 (gleicher Inhalt mehrfach gespeichert).
 
     Ergebnis: Liste von ``(sha256, [image_ids])`` absteigend nach Gruppengroesse,
@@ -668,7 +744,4 @@ def find_duplicate_image_sha256(conn: sqlite3.Connection) -> list[tuple[str, lis
         "GROUP BY sha256 HAVING n > 1 "
         "ORDER BY n DESC, sha256 ASC"
     ).fetchall()
-    return [
-        (r["sha256"], sorted(int(x) for x in r["ids"].split(",")))
-        for r in rows
-    ]
+    return [(r["sha256"], sorted(int(x) for x in r["ids"].split(","))) for r in rows]

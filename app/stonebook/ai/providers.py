@@ -4,6 +4,7 @@ Beide Provider liefern dasselbe Ergebnis-Dict:
     {<feldname>: {"wert": ..., "confidence_prozent": int, "begruendung": str}, ...,
      "gesamt_confidence": int, "zusammenfassung": str}
 """
+
 import json
 import re
 import urllib.request
@@ -34,9 +35,11 @@ Felddefinitionen:
 
 def _known_data_text(object_data: dict) -> str:
     known = {k: v for k, v in object_data.items() if v is not None and str(v).strip()}
-    return ("Bereits erfasste Felddaten des Objekts (als Kontext, ggf. korrigieren):\n"
-            + json.dumps(known, ensure_ascii=False, indent=1)
-            + "\n\nBestimme das Objekt und fülle alle ableitbaren Felder aus.")
+    return (
+        "Bereits erfasste Felddaten des Objekts (als Kontext, ggf. korrigieren):\n"
+        + json.dumps(known, ensure_ascii=False, indent=1)
+        + "\n\nBestimme das Objekt und fülle alle ableitbaren Felder aus."
+    )
 
 
 def _coerce_confidence(raw) -> int:
@@ -156,7 +159,7 @@ def extract_json(text: str) -> dict:
         elif c == "}":
             depth -= 1
             if depth == 0:
-                return json.loads(text[start:i + 1])
+                return json.loads(text[start : i + 1])
     raise ValueError("Unvollständiges JSON in der Antwort.")
 
 
@@ -174,8 +177,12 @@ class AnthropicProvider:
         content = []
         for label, b64, media_type in images:
             content.append({"type": "text", "text": label})
-            content.append({"type": "image",
-                            "source": {"type": "base64", "media_type": media_type, "data": b64}})
+            content.append(
+                {
+                    "type": "image",
+                    "source": {"type": "base64", "media_type": media_type, "data": b64},
+                }
+            )
         content.append({"type": "text", "text": _known_data_text(object_data)})
 
         client = anthropic.Anthropic(api_key=self.api_key)
@@ -197,9 +204,12 @@ class AnthropicProvider:
 
 class OpenAICompatProvider:
     """Ollama, Open-WebUI, LM Studio, OpenClaw-Gateway / KI-Core — alles OpenAI-/chat-kompatibel."""
+
     name = "Lokal / OpenAI-kompatibel"
 
-    def __init__(self, base_url: str, model: str, api_key: str = "", timeout: float = 180.0):
+    def __init__(
+        self, base_url: str, model: str, api_key: str = "", timeout: float = 180.0
+    ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
@@ -209,25 +219,37 @@ class OpenAICompatProvider:
         keys = ", ".join(f'"{f.name}"' for f in AI_FIELDS)
         return (
             "\n\nAntworte AUSSCHLIESSLICH mit einem einzigen JSON-Objekt, ohne weiteren Text.\n"
-            "Form: jedes Feld ist ein Objekt {\"wert\": <Wert oder null>, "
-            "\"confidence_prozent\": <0-100>, \"begruendung\": <kurzer Text>}.\n"
+            'Form: jedes Feld ist ein Objekt {"wert": <Wert oder null>, '
+            '"confidence_prozent": <0-100>, "begruendung": <kurzer Text>}.\n'
             f"Erlaubte Feld-Schlüssel: {keys}.\n"
-            "Zusätzlich auf oberster Ebene: \"gesamt_confidence\": <0-100> und "
-            "\"zusammenfassung\": <2-4 Sätze>.")
+            'Zusätzlich auf oberster Ebene: "gesamt_confidence": <0-100> und '
+            '"zusammenfassung": <2-4 Sätze>.'
+        )
 
     def analyse(self, images: list[tuple[str, str, str]], object_data: dict) -> dict:
         content = []
         for label, b64, media_type in images:
             content.append({"type": "text", "text": label})
-            content.append({"type": "image_url",
-                            "image_url": {"url": f"data:{media_type};base64,{b64}"}})
-        content.append({"type": "text",
-                        "text": _known_data_text(object_data) + self._json_instructions()})
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{media_type};base64,{b64}"},
+                }
+            )
+        content.append(
+            {
+                "type": "text",
+                "text": _known_data_text(object_data) + self._json_instructions(),
+            }
+        )
 
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT.format(felder=field_definitions_text())},
+                {
+                    "role": "system",
+                    "content": SYSTEM_PROMPT.format(felder=field_definitions_text()),
+                },
                 {"role": "user", "content": content},
             ],
             "temperature": 0.2,
@@ -240,7 +262,8 @@ class OpenAICompatProvider:
     def _post(self, payload: dict) -> str:
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
-            f"{self.base_url}/chat/completions", data=data, method="POST")
+            f"{self.base_url}/chat/completions", data=data, method="POST"
+        )
         req.add_header("Content-Type", "application/json")
         if self.api_key:
             req.add_header("Authorization", f"Bearer {self.api_key}")

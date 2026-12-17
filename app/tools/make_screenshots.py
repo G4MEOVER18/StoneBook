@@ -3,7 +3,7 @@
 Aufruf:  python tools/make_screenshots.py
 Ergebnis: docs/screenshots/*.png im Repo-Root.
 """
-import os
+
 import sys
 import tempfile
 from pathlib import Path
@@ -12,30 +12,38 @@ APP_DIR = Path(__file__).resolve().parents[1]
 REPO = APP_DIR.parent
 sys.path.insert(0, str(APP_DIR))
 
-from PySide6.QtGui import QFont, QFontDatabase  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
-
-from stonebook.db.database import open_db  # noqa: E402
-from stonebook.gui.theme import QSS  # noqa: E402
-from stonebook.migration.migrate import migrate  # noqa: E402
+from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtWidgets import QApplication
+from stonebook.db.database import open_db
+from stonebook.gui.theme import QSS
+from stonebook.migration.migrate import migrate
 
 OUT_DIR = REPO / "docs" / "screenshots"
 
 SAMPLE_RESULT = {
-    "Mineral_Primaer": {"wert": "Quarz", "confidence_prozent": 88,
-                        "begruendung": "Muscheliger Bruch, Glasglanz, Härte ~7."},
-    "Varietaet": {"wert": "Milchquarz", "confidence_prozent": 72,
-                  "begruendung": "Weißlich-trübe Erscheinung."},
+    "Mineral_Primaer": {
+        "wert": "Quarz",
+        "confidence_prozent": 88,
+        "begruendung": "Muscheliger Bruch, Glasglanz, Härte ~7.",
+    },
+    "Varietaet": {
+        "wert": "Milchquarz",
+        "confidence_prozent": 72,
+        "begruendung": "Weißlich-trübe Erscheinung.",
+    },
     "Farbe_beobachtet": {"wert": "weiß mit braunen Adern", "confidence_prozent": 90},
     "Glanz": {"wert": "glasig", "confidence_prozent": 80},
     "Transparenz": {"wert": "durchscheinend", "confidence_prozent": 65},
     "Mohs_Haerte_min": {"wert": 6.5, "confidence_prozent": 75},
     "Mohs_Haerte_max": {"wert": 7.0, "confidence_prozent": 75},
-    "UV_365nm": {"wert": "schwache grünliche Fluoreszenz", "confidence_prozent": 55,
-                 "begruendung": "Leichtes Leuchten im UV-Bild erkennbar."},
+    "UV_365nm": {
+        "wert": "schwache grünliche Fluoreszenz",
+        "confidence_prozent": 55,
+        "begruendung": "Leichtes Leuchten im UV-Bild erkennbar.",
+    },
     "gesamt_confidence": 82,
     "zusammenfassung": "Massiver Quarz (wahrscheinlich Milchquarz) mit Eisenoxidadern. "
-                       "Härte und Bruchverhalten passen zu Quarz; UV-Reaktion schwach.",
+    "Härte und Bruchverhalten passen zu Quarz; UV-Reaktion schwach.",
 }
 
 
@@ -72,6 +80,7 @@ def main() -> int:
     conn = open_db(tmp_db)
 
     from stonebook.gui.main_window import MainWindow
+
     win = MainWindow(conn, REPO)
     win.resize(1440, 880)
     win.show()
@@ -111,6 +120,7 @@ def main() -> int:
 
     # 5) Einstellungen (lokales Backend)
     from stonebook.gui.settings_dialog import SettingsDialog
+
     dlg = SettingsDialog(win)
     dlg.backend_combo.setCurrentIndex(1)
     dlg._toggle_backend()

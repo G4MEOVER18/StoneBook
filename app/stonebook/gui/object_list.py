@@ -1,7 +1,17 @@
 """Objektliste mit FTS-Suche, Filtern und Tabelle."""
+
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QHeaderView,
-                               QLineEdit, QMenu, QTableView, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLineEdit,
+    QMenu,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
+)
 
 from stonebook.db.repository import ObjectRepo
 
@@ -39,7 +49,10 @@ class ObjectTableModel(QAbstractTableModel):
         return "" if value is None else str(value)
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
-        if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
+        if (
+            role == Qt.ItemDataRole.DisplayRole
+            and orientation == Qt.Orientation.Horizontal
+        ):
             return COLUMNS[section][1]
         return None
 
@@ -68,7 +81,9 @@ class ObjectListWidget(QWidget):
 
         filt = QHBoxLayout()
         self.status_filter = QComboBox()
-        self.status_filter.addItems(["Alle Status", "aktiv", "platzhalter", "archiviert"])
+        self.status_filter.addItems(
+            ["Alle Status", "aktiv", "platzhalter", "archiviert"]
+        )
         self.status_filter.currentIndexChanged.connect(self.refresh)
         filt.addWidget(self.status_filter)
 
@@ -88,7 +103,9 @@ class ObjectListWidget(QWidget):
         self.table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableView.SelectionMode.SingleSelection)
         self.table.verticalHeader().setVisible(False)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.selectionModel().currentRowChanged.connect(self._row_changed)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)

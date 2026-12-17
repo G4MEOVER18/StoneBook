@@ -1,4 +1,5 @@
 """Eingabe-Validatoren für Felder mit freiem Textformat (Funddatum, Koordinaten)."""
+
 from __future__ import annotations
 
 import datetime
@@ -12,7 +13,7 @@ _DATE_FORMATS = (
     "%d.%m.%Y",
     "%d/%m/%Y",
     "%d-%m-%Y",
-    "%Y%m%d",   # ISO 8601 compact YYYYMMDD (Dateinamen, Logs)
+    "%Y%m%d",  # ISO 8601 compact YYYYMMDD (Dateinamen, Logs)
     "%Y:%m:%d",  # EXIF DateTime ohne Zeit-Suffix (stripped Camera-Stempel)
     # US-Datumsformat "MM/DD/YYYY" / "MM-DD-YYYY" / "MM.DD.YYYY" als Fallback
     # NACH den DE/EU-Varianten - dadurch behalten mehrdeutige Eingaben wie
@@ -47,12 +48,20 @@ _DATE_FORMATS = (
 # verloren gegangen.
 DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
     {
-        "k.a.", "k. a.", "n/a", "na", "?", "-", "—", "unbekannt",
+        "k.a.",
+        "k. a.",
+        "n/a",
+        "na",
+        "?",
+        "-",
+        "—",
+        "unbekannt",
         # ``n.a.`` / ``n. a.`` symmetrisch zu ``k.a.`` / ``k. a.``: dieselbe
         # DE-Abkuerzungs-Konvention (Punkt statt Slash), die in Sammler-Notizen
         # und Auktions-Etiketten neben der Slash-Variante ``n/a`` auftaucht,
         # ohne dass parse_iso_date bisher den Marker-Status erkannt haette.
-        "n.a.", "n. a.",
+        "n.a.",
+        "n. a.",
         # En-Dash (U+2013) sitzt zwischen ASCII-Hyphen ``-`` und Em-Dash (U+2014,
         # ``—``, bereits in der Menge). Word/Outlook/LibreOffice-AutoFormat
         # ersetzen ``-`` in isolierten Zell-Positionen typischerweise durch
@@ -61,17 +70,23 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         "–",
         # Mehrfach-Fragezeichen: verstaerkte Unsicherheits-Marker ("wirklich
         # keine Ahnung"), semantisch identisch zum bereits enthaltenen ``?``.
-        "??", "???",
+        "??",
+        "???",
         # Englische Aequivalente zu ``unbekannt`` und ``keine Angabe``:
         # US-/UK-Auktions-Kataloge und englischsprachige Sammler-Notizen
         # verwenden ``unknown`` / ``no data`` / ``no date`` / ``none`` als
         # Standard-Marker fuer "kein Datum verfuegbar".
-        "unknown", "no data", "no date", "none",
+        "unknown",
+        "no data",
+        "no date",
+        "none",
         # Ausgeschriebene DE-Formen: der User tippt statt der Abkuerzung den
         # vollen Satz. ``keine angabe`` ist die kanonische Langform von ``k.a.``,
         # ``keine daten`` / ``kein datum`` sind natuerlich-sprachliche
         # Varianten, die dieselbe Semantik tragen.
-        "keine angabe", "keine daten", "kein datum",
+        "keine angabe",
+        "keine daten",
+        "kein datum",
         # Weitere DE-Datum-spezifische Marker, die in Museums-Etiketten und
         # geerbten Sammler-Katalogen als Standard-Konvention fuer "Fund-Datum
         # nicht ermittelbar" auftreten. Spiegelt die etablierten Datum-spezifi-
@@ -92,7 +107,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # "Juni undatiert" - solche Mischformen kommen nicht vor) unveraendert
         # durchlaufen. Alle Marker sind lowercase (Consumer .lower()t den
         # Input vor dem Check, wie im Bestand konventionalisiert).
-        "undatiert", "nicht datiert", "ohne datum", "datum unbekannt",
+        "undatiert",
+        "nicht datiert",
+        "ohne datum",
+        "datum unbekannt",
         # Franzoesische Aequivalente (Suisse romande - Wallis/Waadt/Genf/
         # Neuenburg/Freiburg, ~23% Bevoelkerungsanteil laut BFS) sowie geerbte
         # Sammler-Notizen und Auktions-Etiketten aus franzoesisch-sprachigen
@@ -107,7 +125,11 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # :data:`_DIRECTION_WORD` (est/ouest), :data:`_APPROX_PREFIX`
         # (vers/environ) und :data:`_TEMPORAL_PREFIX` (en/an/annee) auf die
         # No-Data-Marker-Achse.
-        "inconnu", "inconnue", "sans date", "date inconnue", "pas de date",
+        "inconnu",
+        "inconnue",
+        "sans date",
+        "date inconnue",
+        "pas de date",
         # Italienische Aequivalente (Ticino / italienische Schweiz sowie
         # geerbte Sammler-Notizen aus italienisch-sprachigen Alpen-/Dolomiten-
         # Fundorten, Val d'Aosta und Museo cantonale di storia naturale in
@@ -133,8 +155,13 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Achse der invertierten Datum-spezifischen Prosa-Marker (bisher nur
         # DE/FR/ES/PT abgedeckt: ``datum unbekannt`` / ``date inconnue`` /
         # ``fecha desconocida`` / ``data desconhecida``).
-        "sconosciuto", "sconosciuta", "ignoto", "ignota", "senza data",
-        "data sconosciuta", "data ignota",
+        "sconosciuto",
+        "sconosciuta",
+        "ignoto",
+        "ignota",
+        "senza data",
+        "data sconosciuta",
+        "data ignota",
         # Spanische Aequivalente (Sammler-Region Andalusien mit Almeria/
         # Sierra Almagrera/Rodalquilar/Riotinto sowie La Union Murcia,
         # lateinamerikanische Fundstellen Cerro Rico Potosi/Chuquicamata/
@@ -149,7 +176,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # 69e71b6) und :data:`_DIRECTION_WORD` (norte/sur/este/oeste,
         # commit f9804bd) auf die No-Data-Marker-Achse und schliesst damit
         # die ES-Achse aller vier parse-relevanten Vollnamen-Kategorien.
-        "desconocido", "desconocida", "sin fecha", "fecha desconocida",
+        "desconocido",
+        "desconocida",
+        "sin fecha",
+        "fecha desconocida",
         # Portugiesische Aequivalente (Panasqueira/Beira Baixa fuer
         # Wolframit-/Quarz-Adern, brasilianische Pegmatit-Region Minas
         # Gerais/Bahia mit Turmalin/Topas/Aquamarin/Beryll) sowie geerbte
@@ -161,7 +191,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # :data:`_MONTH_NAMES` (janeiro..dezembro, commit 87eb2cd) und
         # :data:`_SEASON_MONTHS` (verao/outono/primavera/inverno, commit
         # 4c3ce4f) auf die No-Data-Marker-Achse.
-        "desconhecido", "desconhecida", "sem data", "data desconhecida",
+        "desconhecido",
+        "desconhecida",
+        "sem data",
+        "data desconhecida",
         # Niederlaendisch/Flaemisch (NL/BE) - Aequivalente zu DE/EN/FR/IT/ES/PT.
         # Sammler-Region der NL/BE-Sprach-Achse umfasst die Nederlandse
         # Geologische Vereniging (NGV), belgische Sammler-Notizen aus Wallonien/
@@ -213,7 +246,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ES ``desconocido`` != PT ``desconhecido``). Alle Marker sind
         # lowercase (Consumer .lower()t den Input vor dem Check, wie im
         # Bestand konventionalisiert).
-        "onbekend", "geen datum", "zonder datum", "datum onbekend",
+        "onbekend",
+        "geen datum",
+        "zonder datum",
+        "datum onbekend",
         # Polnisch (PL) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL. Sammler-Region
         # der PL-Sprach-Achse umfasst Niederschlesien mit den Sudeten (Sowie-
         # gebirge, Riesengebirge, Eulengebirge - historische Fundstellen fuer
@@ -286,7 +322,11 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # desconhecida`` != NL ``datum onbekend``). Alle Marker sind
         # lowercase (Consumer .lower()t den Input vor dem Check, wie im
         # Bestand konventionalisiert).
-        "nieznany", "nieznana", "brak daty", "bez daty", "data nieznana",
+        "nieznany",
+        "nieznana",
+        "brak daty",
+        "bez daty",
+        "data nieznana",
         # Tschechisch (CZ) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL. Sammler-
         # Region der CZ-Sprach-Achse umfasst die weltweit bedeutenden Fundstellen
         # der Boehmischen Masse: Jachymov (Joachimsthal - Type-Locality fuer
@@ -377,7 +417,11 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ASCII-Grundform beschraenkt, analog zur PL-Achse mit ``brak daty``
         # ohne PL-eigene Diakritika. Consumer .lower()t den Input vor dem
         # Check, wie im Bestand konventionalisiert).
-        "neznamy", "neznama", "nezname", "bez data", "neuvedeno",
+        "neznamy",
+        "neznama",
+        "nezname",
+        "bez data",
+        "neuvedeno",
         "datum nezname",
         # Slowenisch (SL) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ. Sammler-
         # Region der SL-Sprach-Achse umfasst die weltweit bedeutende Quecksilber-
@@ -463,7 +507,11 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ``č``/``š``/``ž``, aber keiner der ausgewaehlten Marker enthaelt
         # diese Zeichen - die SL-Ortho ist damit direkt ASCII-tauglich, ohne
         # den CZ-Fallback-Konventions-Kommentar zu benoetigen).
-        "neznan", "neznana", "brez datuma", "datum neznan", "ni datuma",
+        "neznan",
+        "neznana",
+        "brez datuma",
+        "datum neznan",
+        "ni datuma",
         # Slowakisch (SK) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SL.
         # Sammler-Region der SK-Sprach-Achse umfasst die Slowakischen Erzgebirge
         # (Slovenske rudohorie) mit den historisch weltbedeutenden Fundstellen
@@ -569,7 +617,9 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Grundform beschraenkt, analog zur CZ- und PL-Achse. Consumer
         # .lower()t den Input vor dem Check, wie im Bestand konventionali-
         # siert).
-        "bez datumu", "datum neznamy", "neuvedeny",
+        "bez datumu",
+        "datum neznamy",
+        "neuvedeny",
         # Wissenschaftliche Bibliografie-/Katalogisierungs-Konventionen:
         # ``n.d.`` (englisch "no date" / lateinisch "non datum") ist die
         # ISBD/AACR2/RDA-Bibliothekars-Standard-Abkuerzung fuer "kein Datum
@@ -585,7 +635,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # die katalogisierte Notation unveraendert. Punkt-Form (``n.d.``) und
         # Punkt-Whitespace-Form (``n. d.``) parallel zu ``k.a.``/``k. a.`` /
         # ``n.a.``/``n. a.``.
-        "n.d.", "n. d.", "s.d.", "s. d.",
+        "n.d.",
+        "n. d.",
+        "s.d.",
+        "s. d.",
         # ``o.D.`` / ``o. D.`` (ohne Datum) ist die DE-Bibliothekars-/
         # Katalog-Standard-Abkuerzung fuer "kein Datum ermittelbar" und die
         # direkte DE-Pendant-Kurzform zur EN-``n.d.``/lateinischen ``s.d.``-
@@ -598,7 +651,8 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ``s.d.``/``s. d.`` / ``k.a.``/``k. a.`` / ``n.a.``/``n. a.``.
         # Kollisionsfrei zu allen bestehenden Datums-Formen: keine gueltige
         # Kurzform beginnt mit isoliertem ``o`` gefolgt von Punkt.
-        "o.d.", "o. d.",
+        "o.d.",
+        "o. d.",
         # ``o.J.`` / ``o. J.`` (ohne Jahr) ist die DE-Bibliothekars-/Katalog-
         # Standard-Abkuerzung fuer "kein Jahr ermittelbar" und die direkte
         # DE-Pendant-Kurzform zur lateinischen ``s.a.``-Notation (sine anno).
@@ -623,7 +677,8 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ``s.d.``/``s. d.``. Kollisionsfrei zu allen bestehenden Datums-
         # Formen: keine gueltige Datums-Kurzform beginnt mit isoliertem
         # ``o`` gefolgt von Punkt-J.
-        "o.j.", "o. j.",
+        "o.j.",
+        "o. j.",
         # ``s.a.`` / ``s. a.`` (lateinisch "sine anno" - ohne Jahr) ist die
         # kontinental-europaeische Bibliothekars-/Katalog-Standard-Abkuerzung
         # fuer "kein Jahr ermittelbar" und das direkte lateinische Pendant
@@ -667,7 +722,8 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Datums-Formen: keine gueltige Datums-Kurzform beginnt mit isoliertem
         # ``s`` gefolgt von Punkt-A; die bestehende ``s.d.``-Sister-Kurzform
         # ist trivialerweise disjunkt, weil A und D distinkte Buchstaben sind.
-        "s.a.", "s. a.",
+        "s.a.",
+        "s. a.",
         # Ungarisch (HU) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SL/SK.
         # Sammler-Region Rudabanya (Siderit/Baryt/Fluorit), Recsk (Enargit/
         # Kupfer-Pyrit), Nagybanya/Baia Mare (Sulfid-Erz), Kremnica-Grenzregion
@@ -748,8 +804,12 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # damit bewusst auf die ASCII-Grundform beschraenkt, analog zur
         # CZ-/SK-/PL-Achse. Consumer .lower()t den Input vor dem Check,
         # wie im Bestand konventionalisiert).
-        "ismeretlen", "datum ismeretlen", "keltezetlen",
-        "datum nelkul", "nincs datum", "nincs adat",
+        "ismeretlen",
+        "datum ismeretlen",
+        "keltezetlen",
+        "datum nelkul",
+        "nincs datum",
+        "nincs adat",
         # Rumaenisch (RO) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SL/SK/HU.
         # Sammler-Region Baia Mare / Cavnic / Herja / Nistru (Sulfid-Erz-Region
         # der Ost-Karpaten mit Vivianit/Pyrit/Galenit/Sphalerit/Realgar-Auripigment-
@@ -814,8 +874,12 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Menge folgt der ASCII-Grundform, analog zur HU-/CZ-/SK-/PL-Achse.
         # Consumer .lower()t den Input vor dem Check, wie im Bestand
         # konventionalisiert).
-        "necunoscut", "necunoscuta", "data necunoscuta",
-        "nedatat", "nedatata", "fara data",
+        "necunoscut",
+        "necunoscuta",
+        "data necunoscuta",
+        "nedatat",
+        "nedatata",
+        "fara data",
         # Daenisch (DA) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SK/SL/HU/RO.
         # Sammler-Region der DA-Sprach-Achse umfasst Bornholm (dansk granit-
         # Steinbrueche mit Feldspat-/Muskovit-/Beryll-Pegmatiten und historischen
@@ -889,7 +953,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ``data desconhecida``/``sem data``/``data necunoscuta``/``fara
         # data``). Alle Marker sind lowercase (Consumer .lower()t den Input
         # vor dem Check, wie im Bestand konventionalisiert).
-        "ukendt", "ingen dato", "uden dato", "dato ukendt",
+        "ukendt",
+        "ingen dato",
+        "uden dato",
+        "dato ukendt",
         # Norwegisch (NO/nb + nn) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/
         # CZ/SK/SL/HU/RO/DA. Sammler-Region der NO-Sprach-Achse umfasst
         # Kongsberg (Sub-Silber-Erz-Type-Locality mit weltberuehmten Native-
@@ -951,8 +1018,12 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # digen String-Formen sind disjunkt. Alle Marker sind lowercase
         # (Consumer .lower()t den Input vor dem Check, wie im Bestand
         # konventionalisiert).
-        "ukjent", "ukjend", "uten dato", "utan dato",
-        "dato ukjent", "dato ukjend",
+        "ukjent",
+        "ukjend",
+        "uten dato",
+        "utan dato",
+        "dato ukjent",
+        "dato ukjend",
         # Schwedisch (SV) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SK/SL/HU/
         # RO/DA/NO. Sammler-Region der SV-Sprach-Achse umfasst Laangban (Type-
         # Locality fuer ueber 70 Mineralien der Mangan-Fe-Skarn-Provinz mit
@@ -1088,8 +1159,12 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Menge ist damit bewusst auf die ASCII-Grundform beschraenkt,
         # analog zur CZ-/SK-/PL-/HU-/RO-Achse. Consumer .lower()t den
         # Input vor dem Check, wie im Bestand konventionalisiert).
-        "okand", "okant", "inget datum", "utan datum",
-        "datum okant", "odaterat",
+        "okand",
+        "okant",
+        "inget datum",
+        "utan datum",
+        "datum okant",
+        "odaterat",
         # Finnisch (FI) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SK/SL/HU/
         # RO/DA/NO/SV. Sammler-Region der FI-Sprach-Achse umfasst Ylaemaa
         # (Type-Locality fuer Spektroliitti/Spectrolite - schillerndes
@@ -1212,7 +1287,9 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Diakritika notiert (analog zur SV-/CZ-/SK-/PL-/HU-/RO-Achse;
         # Consumer .lower()t den Input vor dem Check, wie im Bestand
         # konventionalisiert).
-        "tuntematon", "ei paivamaaraa", "ilman paivamaaraa",
+        "tuntematon",
+        "ei paivamaaraa",
+        "ilman paivamaaraa",
         "paivamaara tuntematon",
         # Estnisch (ET) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SK/SL/HU/
         # RO/DA/NO/SV/FI. Sammler-Region der ET-Sprach-Achse umfasst die
@@ -1283,7 +1360,10 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # CP1257-/UTF-8-Notiz-Ketten regelmaessig zu a/o/o/u reduziert,
         # analog zur FI-/SV-/CZ-/SK-/PL-/HU-/RO-Diakritika-Fallback-
         # Konvention).
-        "teadmata", "ilma kuupaevata", "kuupaev teadmata", "andmed puuduvad",
+        "teadmata",
+        "ilma kuupaevata",
+        "kuupaev teadmata",
+        "andmed puuduvad",
         # Lettisch (LV) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SK/SL/HU/
         # RO/DA/NO/SV/FI/ET. Sammler-Region der LV-Sprach-Achse umfasst die
         # baltische Amber-/Bernstein-Provinz (Kurland-/Kurzeme-Kueste mit
@@ -1382,7 +1462,11 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # Fallback der Windows-CP1257-/UTF-8-Notiz-Ketten regelmaessig zu
         # a/e/i/u/s/z/c/k/g/l/n reduziert, analog zur ET/FI/SV/CZ/SK/PL/HU/
         # RO-Diakritika-Fallback-Konvention).
-        "nezinams", "nezinama", "bez datuma", "datums nezinams", "nav datu",
+        "nezinams",
+        "nezinama",
+        "bez datuma",
+        "datums nezinams",
+        "nav datu",
         # Litauisch (LT) - Aequivalente zu DE/EN/FR/IT/ES/PT/NL/PL/CZ/SK/SL/HU/
         # RO/DA/NO/SV/FI/ET/LV. Sammler-Region der LT-Sprach-Achse umfasst die
         # baltische Amber-/Bernstein-Provinz mit der westlitauischen Palanga-/
@@ -1490,7 +1574,11 @@ DATE_NO_DATA_MARKERS: frozenset[str] = frozenset(
         # ASCII-Fallback der Windows-CP1257-/UTF-8-Notiz-Ketten regelmaessig
         # zu z/s/c/a/e/u/u/e/i reduziert, analog zur ET/FI/SV/CZ/SK/PL/HU/
         # RO/LV-Diakritika-Fallback-Konvention).
-        "nezinomas", "nezinoma", "be datos", "data nezinoma", "nera duomenu",
+        "nezinomas",
+        "nezinoma",
+        "be datos",
+        "data nezinoma",
+        "nera duomenu",
     }
 )
 
@@ -2442,9 +2530,7 @@ _TRAILING_PUNCT = re.compile(r"[.,;:!?]+\s*$")
 # eigenstaendige strukturelle Form ist und nicht erst durch Satzzeichen-
 # Vorstufe gefiltert werden muss.
 # Strip + Rekursion analog _TRAILING_TIME/_TRAILING_PUNCT.
-_TRAILING_PAREN_REMARK = re.compile(
-    r"\s*[\(\[\{][^\(\)\[\]\{\}]*[\)\]\}]\s*$"
-)
+_TRAILING_PAREN_REMARK = re.compile(r"\s*[\(\[\{][^\(\)\[\]\{\}]*[\)\]\}]\s*$")
 # Zuordnung Closer -> Opener fuer den Balanced-Bracket-Strip. Nur die drei
 # Standard-Klammer-Paare (runde/eckige/geschwungene) werden erkannt; wenn
 # der Input eine gemischte Kombination enthaelt (``[Foto)``, ``(Foto]``),
@@ -2491,6 +2577,8 @@ def _strip_trailing_balanced_bracket(s: str) -> str | None:
             if depth == 0:
                 return stripped[:i].rstrip()
     return None
+
+
 # Trailing Aera-Marker (DE/EN/Latein) nach dem Datum: "1985 n. Chr.",
 # "1985 nach Christus", "500 v. Chr.", "500 vor Christus", "1985 AD",
 # "1985 A.D.", "1985 CE", "1985 C.E.", "500 BC", "500 B.C.", "500 BCE",
@@ -2587,21 +2675,21 @@ def _strip_trailing_balanced_bracket(s: str) -> str | None:
 # u.Z.-Reihenfolge (Praefix-Vermeidung).
 _TRAILING_ERA_MARKER = re.compile(
     r"\s+(?:"
-    r"n\.?\s*chr\.?"           # n. Chr. / n.Chr. / n Chr. / nChr.
-    r"|nach\s+christus"        # nach Christus (Vollform)
-    r"|v\.?\s*chr\.?"          # v. Chr. / v.Chr. / v Chr. / vChr.
-    r"|vor\s+christus"         # vor Christus (Vollform)
-    r"|anno\s+domini"          # Anno Domini (Latein-Vollform von A.D.)
-    r"|a\.?\s*d\.?"            # AD / A.D. / A. D. / A D
-    r"|b\.?\s*c\.?\s*e\.?"     # BCE / B.C.E. / B. C. E. (vor BC-Muster!)
-    r"|b\.?\s*c\.?"            # BC / B.C. / B. C. / B C
-    r"|c\.?\s*e\.?"            # CE / C.E. / C. E. / C E
-    r"|v\.?\s*u\.?\s*z\.?"     # v. u. Z. / v.u.Z. / vuZ (vor u.Z.-Muster!)
+    r"n\.?\s*chr\.?"  # n. Chr. / n.Chr. / n Chr. / nChr.
+    r"|nach\s+christus"  # nach Christus (Vollform)
+    r"|v\.?\s*chr\.?"  # v. Chr. / v.Chr. / v Chr. / vChr.
+    r"|vor\s+christus"  # vor Christus (Vollform)
+    r"|anno\s+domini"  # Anno Domini (Latein-Vollform von A.D.)
+    r"|a\.?\s*d\.?"  # AD / A.D. / A. D. / A D
+    r"|b\.?\s*c\.?\s*e\.?"  # BCE / B.C.E. / B. C. E. (vor BC-Muster!)
+    r"|b\.?\s*c\.?"  # BC / B.C. / B. C. / B C
+    r"|c\.?\s*e\.?"  # CE / C.E. / C. E. / C E
+    r"|v\.?\s*u\.?\s*z\.?"  # v. u. Z. / v.u.Z. / vuZ (vor u.Z.-Muster!)
     r"|vor\s+unserer\s+zeitrechnung"  # vor unserer Zeitrechnung (Vollform)
-    r"|u\.?\s*z\.?"            # u. Z. / u.Z. / u Z / uZ
+    r"|u\.?\s*z\.?"  # u. Z. / u.Z. / u Z / uZ
     r"|unserer\s+zeitrechnung"  # unserer Zeitrechnung (Vollform)
     r")\s*$",
-    re.IGNORECASE
+    re.IGNORECASE,
 )
 # Leading Aera-Marker (DE/EN/Latein) vor dem Datum: "AD 1985", "A.D. 1985",
 # "CE 1985", "n. Chr. 1985", "nach Christus 1985", "v. Chr. 500", "BCE 500".
@@ -2639,17 +2727,17 @@ _TRAILING_ERA_MARKER = re.compile(
 # Alternation (spezifischer zuerst).
 _LEADING_ERA_MARKER = re.compile(
     r"^(?:"
-    r"n\.?\s*chr\.?"           # n. Chr. / n.Chr. / n Chr. / nChr.
-    r"|nach\s+christus"        # nach Christus (Vollform)
-    r"|v\.?\s*chr\.?"          # v. Chr. / v.Chr. / v Chr. / vChr.
-    r"|vor\s+christus"         # vor Christus (Vollform)
-    r"|anno\s+domini"          # Anno Domini (Latein-Vollform von A.D.)
-    r"|a\.?\s*d\.?"            # AD / A.D. / A. D. / A D
-    r"|b\.?\s*c\.?\s*e\.?"     # BCE / B.C.E. / B. C. E. (vor BC-Muster!)
-    r"|b\.?\s*c\.?"            # BC / B.C. / B. C. / B C
-    r"|c\.?\s*e\.?"            # CE / C.E. / C. E. / C E
+    r"n\.?\s*chr\.?"  # n. Chr. / n.Chr. / n Chr. / nChr.
+    r"|nach\s+christus"  # nach Christus (Vollform)
+    r"|v\.?\s*chr\.?"  # v. Chr. / v.Chr. / v Chr. / vChr.
+    r"|vor\s+christus"  # vor Christus (Vollform)
+    r"|anno\s+domini"  # Anno Domini (Latein-Vollform von A.D.)
+    r"|a\.?\s*d\.?"  # AD / A.D. / A. D. / A D
+    r"|b\.?\s*c\.?\s*e\.?"  # BCE / B.C.E. / B. C. E. (vor BC-Muster!)
+    r"|b\.?\s*c\.?"  # BC / B.C. / B. C. / B C
+    r"|c\.?\s*e\.?"  # CE / C.E. / C. E. / C E
     r")\s+",
-    re.IGNORECASE
+    re.IGNORECASE,
 )
 # Trailing Annaeherungs-Suffix (DE/EN) - spiegelt :data:`_APPROX_PREFIX` auf die
 # Suffix-Achse: waehrend die Leading-Form ("ca. 1985", "circa 2020") die im
@@ -2833,10 +2921,17 @@ _TRAILING_FOLLOWING_SUFFIX = re.compile(
 # Single-Char-Identicals (ASCII '/' /'`'), die nur eine Doppelung als oeffnend+
 # schliessend sind, und zur German-Form (U+201E + U+201C als „...“).
 _BRACKET_PAIRS: tuple[tuple[str, str], ...] = (
-    ("(", ")"), ("[", "]"), ("{", "}"),
-    ('"', '"'), ("'", "'"), ("`", "`"),
-    ("«", "»"), ("‹", "›"),
-    ("„", "\""), ("„", "“"), ("‚", "‘"),
+    ("(", ")"),
+    ("[", "]"),
+    ("{", "}"),
+    ('"', '"'),
+    ("'", "'"),
+    ("`", "`"),
+    ("«", "»"),
+    ("‹", "›"),
+    ("„", '"'),
+    ("„", "“"),
+    ("‚", "‘"),
     # Englisch typografisch ("..."): U+201C "left double" + U+201D "right double"
     ("“", "”"),
     # Englisch typografisch einzel ('...'): U+2018 "left single" + U+2019 "right single"
@@ -2859,18 +2954,42 @@ _ISO_DATETIME = re.compile(
 # Identische Kuerzel (Jan/Feb/Mar/Apr/Jun/Jul/Aug/Sep/Nov) decken beide Sprachen ab;
 # die englisch-spezifischen Eintraege sind May/Oct/Dec sowie die vollen Formen.
 _MONTH_NAMES: dict[str, int] = {
-    "januar": 1, "january": 1, "jan": 1,
-    "februar": 2, "february": 2, "feb": 2,
-    "maerz": 3, "marz": 3, "march": 3, "mar": 3, "mrz": 3,
-    "april": 4, "apr": 4,
-    "mai": 5, "may": 5,
-    "juni": 6, "june": 6, "jun": 6,
-    "juli": 7, "july": 7, "jul": 7,
-    "august": 8, "aug": 8,
-    "september": 9, "sep": 9, "sept": 9,
-    "oktober": 10, "october": 10, "okt": 10, "oct": 10,
-    "november": 11, "nov": 11,
-    "dezember": 12, "december": 12, "dez": 12, "dec": 12,
+    "januar": 1,
+    "january": 1,
+    "jan": 1,
+    "februar": 2,
+    "february": 2,
+    "feb": 2,
+    "maerz": 3,
+    "marz": 3,
+    "march": 3,
+    "mar": 3,
+    "mrz": 3,
+    "april": 4,
+    "apr": 4,
+    "mai": 5,
+    "may": 5,
+    "juni": 6,
+    "june": 6,
+    "jun": 6,
+    "juli": 7,
+    "july": 7,
+    "jul": 7,
+    "august": 8,
+    "aug": 8,
+    "september": 9,
+    "sep": 9,
+    "sept": 9,
+    "oktober": 10,
+    "october": 10,
+    "okt": 10,
+    "oct": 10,
+    "november": 11,
+    "nov": 11,
+    "dezember": 12,
+    "december": 12,
+    "dez": 12,
+    "dec": 12,
     # Italienische Monatsnamen (Ticino / italienische Schweiz sowie geerbte
     # Sammler-Notizen aus italienischen Alpen-/Dolomiten-Fundorten) - alle
     # ASCII, keine Akzente in italienischen Monatsnamen (im Gegensatz zu
@@ -2882,18 +3001,26 @@ _MONTH_NAMES: dict[str, int] = {
     # Rumantsch (Bundesamts-Statistik: ~0.5% Bevoelkerungsanteil, deutlich
     # kleiner als IT) wird nicht abgedeckt, weil Sammler-Notizen aus dem
     # Buendner Oberland fast durchgaengig DE-Sprachig gepflegt sind.
-    "gennaio": 1, "gen": 1,
+    "gennaio": 1,
+    "gen": 1,
     "febbraio": 2,
     "marzo": 3,
     "aprile": 4,
-    "maggio": 5, "mag": 5,
-    "giugno": 6, "giu": 6,
-    "luglio": 7, "lug": 7,
-    "agosto": 8, "ago": 8,
-    "settembre": 9, "sett": 9,
-    "ottobre": 10, "ott": 10,
+    "maggio": 5,
+    "mag": 5,
+    "giugno": 6,
+    "giu": 6,
+    "luglio": 7,
+    "lug": 7,
+    "agosto": 8,
+    "ago": 8,
+    "settembre": 9,
+    "sett": 9,
+    "ottobre": 10,
+    "ott": 10,
     "novembre": 11,
-    "dicembre": 12, "dic": 12,
+    "dicembre": 12,
+    "dic": 12,
     # Franzoesische Monatsnamen (Suisse romande - Wallis/Waadt/Genf/Neuenburg/
     # Freiburg, ~23% Bevoelkerungsanteil laut BFS und damit deutlich groesser
     # als die italienischsprachige Sparte) sowie geerbte Sammler-Notizen aus
@@ -2906,13 +3033,19 @@ _MONTH_NAMES: dict[str, int] = {
     # frei zum DE/EN/IT-Bestand: identische Schreibweisen (mai/novembre) mappen
     # auf denselben Monat wie DE/IT; abweichende Formen sind FR-eigenstaendig
     # (janvier/fevrier/mars/avril/juin/juillet/aout/septembre/octobre/decembre).
-    "janvier": 1, "janv": 1,
-    "fevrier": 2, "fevr": 2, "fev": 2,
+    "janvier": 1,
+    "janv": 1,
+    "fevrier": 2,
+    "fevr": 2,
+    "fev": 2,
     "mars": 3,
-    "avril": 4, "avr": 4,
+    "avril": 4,
+    "avr": 4,
     # "mai" bereits im DE-Block eingetragen (identische FR/DE-Schreibweise).
     "juin": 6,
-    "juillet": 7, "juil": 7, "juill": 7,
+    "juillet": 7,
+    "juil": 7,
+    "juill": 7,
     "aout": 8,
     "septembre": 9,
     "octobre": 10,
@@ -2934,15 +3067,18 @@ _MONTH_NAMES: dict[str, int] = {
     # (RAE-akzeptiert seit 1985) und tritt in geerbten Sammler-Notizen aus
     # suedamerikanischen Fundstellen (Cerro Rico Potosi Bolivien, Chuquicamata
     # Chile, La Rinconada Peru) verbreitet auf.
-    "enero": 1, "ene": 1,
+    "enero": 1,
+    "ene": 1,
     "febrero": 2,
     # "marzo" bereits im IT-Block eingetragen (identische ES/IT-Schreibweise).
-    "abril": 4, "abr": 4,
+    "abril": 4,
+    "abr": 4,
     "mayo": 5,
     "junio": 6,
     "julio": 7,
     # "agosto"/"ago" bereits im IT-Block eingetragen (identische ES/IT-Schreibweise).
-    "septiembre": 9, "setiembre": 9,
+    "septiembre": 9,
+    "setiembre": 9,
     "octubre": 10,
     "noviembre": 11,
     "diciembre": 12,
@@ -2984,8 +3120,10 @@ _MONTH_NAMES: dict[str, int] = {
     "junho": 6,
     "julho": 7,
     # "agosto" bereits im IT-Block eingetragen (identische PT/IT/ES-Schreibweise).
-    "setembro": 9, "set": 9,
-    "outubro": 10, "out": 10,
+    "setembro": 9,
+    "set": 9,
+    "outubro": 10,
+    "out": 10,
     # "novembre" bereits im IT-Block eingetragen; PT schreibt "novembro"
     # (ohne trailing -e). Beide sind separate Dict-Keys auf denselben Monat.
     "novembro": 11,
@@ -3001,8 +3139,18 @@ _MONTH_NAMES: dict[str, int] = {
     # Einbuchstabige Eintraege (i/v/x) sind formal mehrdeutig (Pronomen "I",
     # Tippfehler), greifen aber nur in Datum-Strukturen mit Tag + 4-Ziffer-Jahr
     # bzw. Monat + 4-Ziffer-Jahr - dort ist Datums-Semantik eindeutig.
-    "i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6,
-    "vii": 7, "viii": 8, "ix": 9, "x": 10, "xi": 11, "xii": 12,
+    "i": 1,
+    "ii": 2,
+    "iii": 3,
+    "iv": 4,
+    "v": 5,
+    "vi": 6,
+    "vii": 7,
+    "viii": 8,
+    "ix": 9,
+    "x": 10,
+    "xi": 11,
+    "xii": 12,
 }
 # "13. Juni 2024" / "13 Juni 2024" / "13.Juni.2024" / "13/Jun/2024" / "13-Jun-2024"
 # Separator zwischen den Teilen: Punkt, Slash, Bindestrich, Komma oder reines Whitespace.
@@ -3422,9 +3570,14 @@ _YEAR_MONTH_NAME_DAY = re.compile(
 # Konvention: meteorologischer Saison-Start im genannten Jahr (Maerz/Juni/Sep/Dez).
 # Winter wird auf Dezember desselben Jahres gelegt.
 _SEASON_MONTHS: dict[str, int] = {
-    "fruehling": 3, "fruehjahr": 3, "spring": 3,
-    "sommer": 6, "summer": 6,
-    "herbst": 9, "autumn": 9, "fall": 9,
+    "fruehling": 3,
+    "fruehjahr": 3,
+    "spring": 3,
+    "sommer": 6,
+    "summer": 6,
+    "herbst": 9,
+    "autumn": 9,
+    "fall": 9,
     "winter": 12,
     # DE-Kompositum-Formen "Frueh<Saison>"/"Spaet<Saison>" der drei innerhalb
     # eines Kalenderjahres liegenden Saisons (Fruehling/Fruehjahr, Sommer,
@@ -3452,12 +3605,22 @@ _SEASON_MONTHS: dict[str, int] = {
     # 2024" koennte Februar 2024 (Ende Winter 2023/24) oder Februar 2025
     # (Ende Winter 2024/25) meinen. Fuer die drei Ganzjahres-internen
     # Saisons ist die Zuordnung eindeutig.
-    "fruehfruehling": 3, "fruehfruehjahr": 3, "earlyspring": 3,
-    "spaetfruehling": 5, "spaetfruehjahr": 5, "latespring": 5,
-    "fruehsommer": 6, "earlysummer": 6,
-    "spaetsommer": 8, "latesummer": 8,
-    "fruehherbst": 9, "earlyautumn": 9, "earlyfall": 9,
-    "spaetherbst": 11, "lateautumn": 11, "latefall": 11,
+    "fruehfruehling": 3,
+    "fruehfruehjahr": 3,
+    "earlyspring": 3,
+    "spaetfruehling": 5,
+    "spaetfruehjahr": 5,
+    "latespring": 5,
+    "fruehsommer": 6,
+    "earlysummer": 6,
+    "spaetsommer": 8,
+    "latesummer": 8,
+    "fruehherbst": 9,
+    "earlyautumn": 9,
+    "earlyfall": 9,
+    "spaetherbst": 11,
+    "lateautumn": 11,
+    "latefall": 11,
     # Franzoesische Saison-Namen (Suisse romande, Chamonix/Wallis/Val
     # d'Anniviers-Sammlungen) - printemps=Fruehling, ete=Sommer (mit e-acute
     # in Standard-FR-Schreibweise "été"), automne=Herbst, hiver=Winter. Die
@@ -3469,7 +3632,10 @@ _SEASON_MONTHS: dict[str, int] = {
     # "fin<X>" (FR-Aequivalent zu Frueh/Spaet) sind seltener und werden nicht
     # separat gefuehrt - Sammler-Notizen aus der Romandie verwenden ueberwiegend
     # die nackte Saison-Notation.
-    "printemps": 3, "ete": 6, "automne": 9, "hiver": 12,
+    "printemps": 3,
+    "ete": 6,
+    "automne": 9,
+    "hiver": 12,
     # Italienische Saison-Namen (Ticino / italienische Schweiz sowie geerbte
     # Sammler-Notizen aus italienischen Alpen-/Dolomiten-Fundorten) -
     # primavera=Fruehling, estate=Sommer, autunno=Herbst, inverno=Winter.
@@ -3494,7 +3660,10 @@ _SEASON_MONTHS: dict[str, int] = {
     # Ambiguitaet der bereits akzeptierten "spring"/"fall"-Notationen (die
     # ebenfalls Nicht-Season-Bedeutungen tragen koennen) und wird in
     # Sammler-Notizen fast durchgaengig als Saison verstanden.
-    "primavera": 3, "estate": 6, "autunno": 9, "inverno": 12,
+    "primavera": 3,
+    "estate": 6,
+    "autunno": 9,
+    "inverno": 12,
     # Spanische Saison-Namen (Sammler-Region Andalusien/Almeria/La Union sowie
     # geerbte Sammler-Notizen aus lateinamerikanischen Fundstellen: Cerro Rico
     # Potosi Bolivien, Chuquicamata Chile, La Rinconada Peru) - symmetrische
@@ -3511,7 +3680,9 @@ _SEASON_MONTHS: dict[str, int] = {
     # ASCII-Notation "otono 2024" (aus DBs mit nur-ASCII-Feldern) auf denselben
     # Dict-Key ``otono`` mappen - spiegelt die identische Behandlung von FR
     # ``été``->``ete`` und ES-Monatsnamen mit Diakritika im gleichen NFKD-Pfad.
-    "verano": 6, "otono": 9, "invierno": 12,
+    "verano": 6,
+    "otono": 9,
+    "invierno": 12,
     # Portugiesische Saison-Namen (Sammler-Region Portugal mit den Wolframit-/
     # Quarz-Fundstellen Panasqueira/Beira Baixa sowie brasilianische Pegmatit-
     # Region Minas Gerais/Bahia/Espirito Santo, aus der Sammler-Notizen und
@@ -3541,7 +3712,8 @@ _SEASON_MONTHS: dict[str, int] = {
     # spezifisch (differenziert vom ES-Post-Strip-Key "otono" mit ES-
     # Anfangsvokal o, PT hat den Diphthong-Anfang ou-) - separate Dict-Keys
     # auf denselben Monatswert 09.
-    "verao": 6, "outono": 9,
+    "verao": 6,
+    "outono": 9,
 }
 # Praepositions-Alternante ``\s+(?:von|of)\s+`` zwischen Saison-Wort und Jahr
 # deckt die natuerlichsprachige DE-/EN-Prosa-Form ab: ``Sommer von 2024`` /
@@ -3991,6 +4163,8 @@ def _easter_sunday(year: int) -> tuple[int, int]:
     month = (h + ll - 7 * m + 114) // 31
     day = ((h + ll - 7 * m + 114) % 31) + 1
     return month, day
+
+
 # Feiertag-Name (ein oder mehrere Woerter, keine Ziffern) + Trenner + Jahr.
 # Die Zeichenklasse deckt Multi-Wort-Formen ("Heilige Drei Koenige"), Apostrophe
 # (ASCII ``'``, typografisch ``’``/``‘`` aus Word-Autoformat), Punkte
@@ -4203,8 +4377,14 @@ _HALFYEAR_LONG_YEAR_FIRST = re.compile(
 # "Sunday of Advent" ebenfalls. Praepositions-Alternante ``\s+(?:von|of)\s+``
 # spiegelt _QUARTER_LONG / _HALFYEAR_LONG.
 _ADVENT_ORDINAL_WORDS: dict[str, int] = {
-    "erster": 1, "zweiter": 2, "dritter": 3, "vierter": 4,
-    "first": 1, "second": 2, "third": 3, "fourth": 4,
+    "erster": 1,
+    "zweiter": 2,
+    "dritter": 3,
+    "vierter": 4,
+    "first": 1,
+    "second": 2,
+    "third": 3,
+    "fourth": 4,
 }
 _ADVENT_YEAR = re.compile(
     r"^\s*"
@@ -4261,9 +4441,7 @@ def _advent_index_from_match(numeric: str | None, word: str | None) -> int | Non
 # NASA-/wissenschaftlichen Exporten und Astro-Sammler-Notizen ("Julianischer Tag");
 # auch in einigen Log-Stempeln (Dateisysteme/Batch-Verarbeitung) als compact 7-Ziffer-Form.
 # Vor _YEAR_MONTH geprueft, damit "2024-001" nicht als YYYY-MM mit Monat 001 versucht wird.
-_ISO_ORDINAL_DATE = re.compile(
-    r"^\s*(\d{4})-?(\d{3})\s*$"
-)
+_ISO_ORDINAL_DATE = re.compile(r"^\s*(\d{4})-?(\d{3})\s*$")
 
 # Compact YYYYMM-Form (6 Ziffern, keine Trenner): "202406" -> 2024-06-01,
 # "199912" -> 1999-12-01. Sehr verbreitet in Datei-/Ordner-Namen aus Foto-/
@@ -4305,9 +4483,7 @@ _ISO_ORDINAL_DATE = re.compile(
 # der Kollektions-Domaene) und "170006" transparent auf None. Die 2999-
 # Obergrenze filtert "300006" analog. Der Monats-Check 1..12 filtert
 # "202400" (Monat 0), "202413" (Monat 13) und "202499" (Monat 99) auf None.
-_COMPACT_YEAR_MONTH = re.compile(
-    r"^\s*(\d{4})(\d{2})\s*$"
-)
+_COMPACT_YEAR_MONTH = re.compile(r"^\s*(\d{4})(\d{2})\s*$")
 
 # DE-Kompakt-Datum mit zweistelligem Jahr: "13.06.24", "1.6.24", "13/06/24",
 # "13-06-24". Verbreitet in handschriftlichen Sammler-Notizen, aus Kassen-/
@@ -4343,9 +4519,7 @@ _COMPACT_YEAR_MONTH = re.compile(
 # US-Interpretation (MM.DD.YY, MM/DD/YY, MM-DD-YY werden weiter nicht
 # unterstuetzt - die DE-Konvention ist im Schweizer Sammlungs-Kontext
 # dominant, US-Kompakt-Formen ohne Trenner-Symmetrie waeren mehrdeutig).
-_DAY_MONTH_2Y = re.compile(
-    r"^\s*(\d{1,2})([./-])(\d{1,2})\2(\d{2})\s*$"
-)
+_DAY_MONTH_2Y = re.compile(r"^\s*(\d{1,2})([./-])(\d{1,2})\2(\d{2})\s*$")
 
 # DD-Monatsname-YY mit zweistelligem Jahr: "01-Jun-99", "13-Juni-24",
 # "13. Juni 24", "13/Jun/24", "13.Jun.24", "5 Jun 24", "01-JAN-24".
@@ -4528,9 +4702,12 @@ _KW_YEAR_FIRST = re.compile(
 # "mid-2024" ist verbreitet). Wird vor _SEASON_YEAR geprueft, damit die
 # Schluesselwoerter nicht als unbekannter Saison-Name auf None fallen.
 _RELATIVE_MONTHS: dict[str, int] = {
-    "anfang": 1, "early": 1,
-    "mitte": 7, "mid": 7,
-    "ende": 12, "late": 12,
+    "anfang": 1,
+    "early": 1,
+    "mitte": 7,
+    "mid": 7,
+    "ende": 12,
+    "late": 12,
 }
 # Praepositions-Alternante ``\s+(?:von|of)\s+`` zwischen Positions-Wort und
 # Jahr deckt die natuerlichsprachige DE-/EN-Prosa-Form ``Anfang von 2024`` /
@@ -4586,9 +4763,13 @@ _RELATIVE_YEAR = re.compile(
 # Pattern Vorrang), aber vor _SEASON_YEAR - sonst wuerde die kanonische Saison-
 # Aufloesung greifen wollen und via unbekannten Saison-Namen auf None fallen.
 _YEAR_COMPOUND_POSITION_MONTHS: dict[str, int] = {
-    "anfang": 1, "beginn": 1, "start": 1,
+    "anfang": 1,
+    "beginn": 1,
+    "start": 1,
     "mitte": 7,
-    "ende": 12, "schluss": 12, "ausklang": 12,
+    "ende": 12,
+    "schluss": 12,
+    "ausklang": 12,
 }
 # Praepositions-Alternante ``\s+(?:von|of)\s+`` zwischen Kompositum und Jahr
 # deckt die natuerlichsprachige DE-Prosa-Form ``Jahresanfang von 2024`` /
@@ -4689,9 +4870,12 @@ _RELATIVE_MONTH_YEAR = re.compile(
 # _RELATIVE_YEAR verbietet es implizit durch $) und disjunkt zu _DECADE
 # (das ohne Schluesselwort-Praefix matched).
 _RELATIVE_DECADE_OFFSETS: dict[str, int] = {
-    "anfang": 0, "early": 0,
-    "mitte": 5, "mid": 5,
-    "ende": 9, "late": 9,
+    "anfang": 0,
+    "early": 0,
+    "mitte": 5,
+    "mid": 5,
+    "ende": 9,
+    "late": 9,
 }
 # DE-Adjektiv-Praefix-Formen ("frueh(e|en|er|em|es)" / "spaet(e|en|er|em|es)"
 # samt Umlaut-Varianten "frueh"/"spaet" und "früh"/"spät") auf die Dekaden-
@@ -4713,8 +4897,10 @@ _RELATIVE_DECADE_OFFSETS: dict[str, int] = {
 # aeltere ASCII-only-Notizen und Import aus Terminal-Tools mit 7-bit-
 # Codepage transliterieren zu ue/ae.
 _RELATIVE_DECADE_ADJECTIVE_OFFSETS: tuple[tuple[str, int], ...] = (
-    ("früh", 0), ("frueh", 0),
-    ("spät", 9), ("spaet", 9),
+    ("früh", 0),
+    ("frueh", 0),
+    ("spät", 9),
+    ("spaet", 9),
 )
 # ``(?:der\s+)?`` deckt die DE-Genitiv-Artikel-Fueller-Form ab, die in
 # ganzen Saetzen der Standard ist: ``Anfang der 1980er (Jahre)``, ``Ende der
@@ -4793,6 +4979,7 @@ def _relative_decade_offset(raw: str) -> int | None:
             return offset
     return None
 
+
 # Jahrhundert-Notation (DE/EN) - in geerbten Sammlungs-Notizen die uebliche
 # Grobdatierung fuer Museums-Eingaenge und Provenienz-Vermerke ("Fund aus dem
 # 19. Jahrhundert", "acquired in the 20th century"). Bisher fielen alle Formen
@@ -4844,11 +5031,36 @@ _CENTURY_EN = re.compile(
 # zurueckgewiesen (spiegelt die Arabisch-Notation "18. Jahrhundert" -> None,
 # konsistent mit der bestehenden Ungueltig-Semantik).
 _ROMAN_CENTURY_VALUES: dict[str, int] = {
-    "I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7,
-    "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12, "XIII": 13,
-    "XIV": 14, "XV": 15, "XVI": 16, "XVII": 17, "XVIII": 18, "XIX": 19,
-    "XX": 20, "XXI": 21, "XXII": 22, "XXIII": 23, "XXIV": 24, "XXV": 25,
-    "XXVI": 26, "XXVII": 27, "XXVIII": 28, "XXIX": 29, "XXX": 30,
+    "I": 1,
+    "II": 2,
+    "III": 3,
+    "IV": 4,
+    "V": 5,
+    "VI": 6,
+    "VII": 7,
+    "VIII": 8,
+    "IX": 9,
+    "X": 10,
+    "XI": 11,
+    "XII": 12,
+    "XIII": 13,
+    "XIV": 14,
+    "XV": 15,
+    "XVI": 16,
+    "XVII": 17,
+    "XVIII": 18,
+    "XIX": 19,
+    "XX": 20,
+    "XXI": 21,
+    "XXII": 22,
+    "XXIII": 23,
+    "XXIV": 24,
+    "XXV": 25,
+    "XXVI": 26,
+    "XXVII": 27,
+    "XXVIII": 28,
+    "XXIX": 29,
+    "XXX": 30,
 }
 # DE-Vollform ("XIX. Jahrhundert") und alle bereits fuer _CENTURY_DE gelisteten
 # Kurzformen (Jhdt./Jhrdt./Jh. etc.). Die Roemisch-Zeichen-Klasse ``[IVXLCM]``
@@ -4970,9 +5182,12 @@ _CENTURY_RANGE_ROMAN_EN = re.compile(
 # nicht vorkommt und die DE-Form eine reichere Kurzform-Menge (Jhdt./Jhrdt./
 # Jh.) mitbringt.
 _RELATIVE_CENTURY_OFFSETS: dict[str, int] = {
-    "anfang": 0, "early": 0,
-    "mitte": 50, "mid": 50,
-    "ende": 99, "late": 99,
+    "anfang": 0,
+    "early": 0,
+    "mitte": 50,
+    "mid": 50,
+    "ende": 99,
+    "late": 99,
 }
 _RELATIVE_CENTURY_DE = re.compile(
     r"^\s*(Anfang|Mitte|Ende|early|mid|late)[-\s]+"
@@ -5015,8 +5230,7 @@ def _normalize_month_name(name: str) -> int | None:
     # (historische DE-Schreibweise), damit der Filter sie nicht auf a/o/u
     # zusammenfaltet - Reihenfolge ist wesentlich.
     key = "".join(
-        c for c in unicodedata.normalize("NFKD", key)
-        if not unicodedata.combining(c)
+        c for c in unicodedata.normalize("NFKD", key) if not unicodedata.combining(c)
     )
     return _MONTH_NAMES.get(key)
 
@@ -5024,8 +5238,7 @@ def _normalize_month_name(name: str) -> int | None:
 def _normalize_season_name(name: str) -> int | None:
     key = name.strip().lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
     key = "".join(
-        c for c in unicodedata.normalize("NFKD", key)
-        if not unicodedata.combining(c)
+        c for c in unicodedata.normalize("NFKD", key) if not unicodedata.combining(c)
     )
     return _SEASON_MONTHS.get(key)
 
@@ -5071,12 +5284,10 @@ def _holiday_key(name: str) -> str:
     """
     key = name.strip().lower()
     key = (
-        key.replace("ä", "ae").replace("ö", "oe")
-        .replace("ü", "ue").replace("ß", "ss")
+        key.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
     )
     key = "".join(
-        c for c in unicodedata.normalize("NFKD", key)
-        if not unicodedata.combining(c)
+        c for c in unicodedata.normalize("NFKD", key) if not unicodedata.combining(c)
     )
     return re.sub(r"[\s.\-'’‘`]+", "", key)
 
@@ -5106,6 +5317,8 @@ def _variable_holiday_iso(name: str, year: int) -> str | None:
     e_month, e_day = _easter_sunday(year)
     d = datetime.date(year, e_month, e_day) + datetime.timedelta(days=offset)
     return d.isoformat()
+
+
 # DMS: 46°30'15" N  /  7° 30' 0'' O  /  46°30'15.5"S
 #
 # Prime-Zeichen fuer Minuten (Einfach-Prime): ASCII-Apostroph ``'`` (U+0027),
@@ -6715,8 +6928,13 @@ _DIRECTION_WORD = re.compile(
     re.IGNORECASE,
 )
 _DIRECTION_LETTER: dict[str, str] = {
-    "n": "N", "north": "N", "nord": "N", "norden": "N", "norte": "N",
-    "s": "S", "south": "S",
+    "n": "N",
+    "north": "N",
+    "nord": "N",
+    "norden": "N",
+    "norte": "N",
+    "s": "S",
+    "south": "S",
     # ``sud`` (ohne ``e``/Umlaut) ist die nackte FR-/IT-Schreibweise (Suisse
     # romande, Ticino, Val d'Aosta) und die englisch-nahe Kompaktform, die auch
     # in gemischt-sprachigen Sammler-Notizen und in Excel-CSV-Exporten aus
@@ -6727,7 +6945,11 @@ _DIRECTION_LETTER: dict[str, str] = {
     # Rueckgabe (Original-Wort) fiel und der bare FR-/IT-``Sud``-Wortstamm nicht
     # zur ``S``-Direction-Letter reduziert wurde. Silenter Vorzeichen-Verlust
     # aller FR-/IT-Foto-Captions/GPS-Logs mit bare ``Sud``-Praefix.
-    "sued": "S", "sueden": "S", "süd": "S", "süden": "S", "sud": "S",
+    "sued": "S",
+    "sueden": "S",
+    "süd": "S",
+    "süden": "S",
+    "sud": "S",
     # ``sur`` ist die ES-Vollform fuer Sued (Andalusien/Lateinamerika-Sammler-
     # Notizen). Kein Konflikt mit anderen Sprachen: DE ``sued``, FR/IT ``sud``,
     # EN ``south`` haben abweichende Wortstaemme.
@@ -6742,7 +6964,9 @@ _DIRECTION_LETTER: dict[str, str] = {
     # verlangt tight direction + number couple, sodass die Praeposition
     # ausserhalb von Koordinaten-Notation kein Falsch-Match erzeugt.
     "sul": "S",
-    "e": "E", "east": "E", "est": "E",
+    "e": "E",
+    "east": "E",
+    "est": "E",
     # ``este`` ist die ES-Vollform fuer Ost (spiegelt die ES-``sur``-Erweiterung
     # auf die Ost-Achse). Der Lookup-Schluessel ist noetig, weil das bestehende
     # ``est``-Pattern (FR/IT) an der Wort-Grenze nach dem ``t`` scheitert und
@@ -6761,7 +6985,9 @@ _DIRECTION_LETTER: dict[str, str] = {
     # nachfolgenden DMS/_DECIMAL_PAIR/_PREFIX_PAIR-Matching verloren gehen
     # laesst. Spiegelt die PT-``sul``-Erweiterung auf die Ost-Achse.
     "leste": "E",
-    "o": "O", "ost": "O", "osten": "O",
+    "o": "O",
+    "ost": "O",
+    "osten": "O",
     # ``oost`` und ``oosten`` sind die NL/BE-Vollformen fuer Ost
     # (niederlaendisch/flaemisch). Auf NL-Landkarten ist der Ein-Buchstaben-
     # Marker traditionell ``O`` (analog zur DE-Konvention), sodass beide
@@ -6770,17 +6996,24 @@ _DIRECTION_LETTER: dict[str, str] = {
     # zu ``E`` (beide positiv/Ost-Halbkugel), sodass die Abbildung sowohl
     # fuer NL-Etiketten mit alter ``E``-Konvention als auch mit ``O``-
     # Konvention konsistente Vorzeichen erzeugt.
-    "oost": "O", "oosten": "O",
-    "w": "W", "west": "W", "westen": "W", "ouest": "W", "ovest": "W",
+    "oost": "O",
+    "oosten": "O",
+    "w": "W",
+    "west": "W",
+    "westen": "W",
+    "ouest": "W",
+    "ovest": "W",
     # ``oeste`` ist die ES-Vollform fuer West (spiegelt die ES-``norte``/
     # ``sur``/``este``-Erweiterungen auf die West-Achse).
     "oeste": "W",
     # ``noord`` und ``noorden`` sind die NL/BE-Vollformen fuer Nord.
     # Spiegelt die ``oost``/``oosten``-Erweiterung auf die Nord-Achse.
-    "noord": "N", "noorden": "N",
+    "noord": "N",
+    "noorden": "N",
     # ``zuid`` und ``zuiden`` sind die NL/BE-Vollformen fuer Sued.
     # Spiegelt die ``oost``/``oosten``-Erweiterung auf die Sued-Achse.
-    "zuid": "S", "zuiden": "S",
+    "zuid": "S",
+    "zuiden": "S",
     # CZ-Vollformen der Himmelsrichtungen (tschechisch) in ASCII-Fallback-
     # Form ohne Diakritika: ``sever`` (N), ``jih`` (S), ``vychod`` (E),
     # ``zapad`` (W). Sammler-Notizen aus Boehmischer Masse (Jachymov,
@@ -6796,7 +7029,10 @@ _DIRECTION_LETTER: dict[str, str] = {
     # ``W`` ist konsistent zu allen anderen Sprach-Reihen im Lookup.
     # Spiegelt die CZ-Erweiterung in :data:`DATE_NO_DATA_MARKERS` auf die
     # Direction-Wort-Achse.
-    "sever": "N", "jih": "S", "vychod": "E", "zapad": "W",
+    "sever": "N",
+    "jih": "S",
+    "vychod": "E",
+    "zapad": "W",
     # LV-Vollformen der Himmelsrichtungen (lettisch, baltisch/indo-europaeisch)
     # in ASCII-Fallback-Form ohne Diakritika: ``ziemeli`` (N, aus ``ziema``
     # "Winter"), ``dienvidi`` (S, aus ``diena`` "Tag" + ``vidus`` "Mitte" -
@@ -6815,7 +7051,10 @@ _DIRECTION_LETTER: dict[str, str] = {
     # Sued -> ``S``, Ost -> ``E`` und West -> ``W`` ist konsistent zu allen
     # anderen Sprach-Reihen im Lookup. Spiegelt die LV-Erweiterung in
     # :data:`DATE_NO_DATA_MARKERS` auf die Direction-Wort-Achse.
-    "ziemeli": "N", "dienvidi": "S", "austrumi": "E", "rietumi": "W",
+    "ziemeli": "N",
+    "dienvidi": "S",
+    "austrumi": "E",
+    "rietumi": "W",
     # LT-Vollformen der Himmelsrichtungen (litauisch, baltisch/indo-europaeisch)
     # in ASCII-Fallback-Form ohne Diakritika: ``siaure`` (N, aus ``siaurus``
     # "eng/schmal"), ``pietus`` (S, "Mittags-Sonne"-Richtung), ``rytai`` (E,
@@ -6831,7 +7070,10 @@ _DIRECTION_LETTER: dict[str, str] = {
     # ``N``/``S``/``E``/``W``-Letter (analog zur LV-Achse). Spiegelt die
     # LT-Erweiterung in :data:`DATE_NO_DATA_MARKERS` auf die Direction-Wort-
     # Achse und schliesst die vollstaendige Baltisch-Sprach-Achse (LV+LT).
-    "siaure": "N", "pietus": "S", "rytai": "E", "vakarai": "W",
+    "siaure": "N",
+    "pietus": "S",
+    "rytai": "E",
+    "vakarai": "W",
     # PL-Vollformen der Himmelsrichtungen (polnisch, west-slawisch/indo-
     # europaeisch) in ASCII-Fallback-Form ohne Diakritika: ``polnoc`` (N, aus
     # urslav.``*polnoktь`` "Mitternacht"), ``poludnie`` (S, aus urslav.
@@ -6850,7 +7092,10 @@ _DIRECTION_LETTER: dict[str, str] = {
     # Erweiterung in :data:`DATE_NO_DATA_MARKERS` auf die Direction-Wort-
     # Achse und schliesst die vollstaendige West-Slawische-Sprach-Achse
     # (PL+CZ) analog zur bereits abgeschlossenen Baltisch-Sprach-Achse (LV+LT).
-    "polnoc": "N", "poludnie": "S", "wschod": "E", "zachod": "W",
+    "polnoc": "N",
+    "poludnie": "S",
+    "wschod": "E",
+    "zachod": "W",
     # SL-Vollformen der Himmelsrichtungen (slowenisch, sued-slawisch/indo-
     # europaeisch) in ASCII-Fallback-Form ohne Diakritika: ``jug`` (S, aus
     # urslav.``*jugъ`` "warm/Sued" - direkte Wurzel-Erhaltung ohne den
@@ -6871,7 +7116,9 @@ _DIRECTION_LETTER: dict[str, str] = {
     # Achse). Spiegelt die SL-Erweiterung in :data:`DATE_NO_DATA_MARKERS`
     # (neznan/neznana/brez datuma/datum neznan/ni datuma, 66837ba) auf die
     # Direction-Wort-Achse und schliesst die Sued-Slawische-Sprach-Achse.
-    "jug": "S", "vzhod": "E", "zahod": "W",
+    "jug": "S",
+    "vzhod": "E",
+    "zahod": "W",
     # EE-Vollformen der Himmelsrichtungen (estnisch, finno-ugrisch - erste
     # Non-Indo-Europaeische Sprach-Familie im Regex) in ASCII-Fallback-Form
     # ohne Diakritika: ``pohi`` (N, aus ``pohi`` "Nord/Boden", Nominativ),
@@ -6899,7 +7146,11 @@ _DIRECTION_LETTER: dict[str, str] = {
     # unbekannt waeren. Spiegelt die EE-Erweiterung in :data:`DATE_NO_DATA_MARKERS`
     # (teadmata/ilma kuupaevata/kuupaev teadmata/andmed puuduvad) auf die
     # Direction-Wort-Achse und oeffnet die Finno-Ugrische-Sprach-Achse.
-    "pohi": "N", "pohja": "N", "louna": "S", "ida": "E", "laane": "W",
+    "pohi": "N",
+    "pohja": "N",
+    "louna": "S",
+    "ida": "E",
+    "laane": "W",
     # FI-Vollformen der Himmelsrichtungen (finnisch, finno-ugrisch - zweite
     # Non-Indo-Europaeische Sprach-Familie nach EE-Estnisch) in ASCII-Fallback-
     # Form ohne Diakritika: ``pohjoinen`` (N, Nominativ mit FI-``-nen``-
@@ -6931,7 +7182,10 @@ _DIRECTION_LETTER: dict[str, str] = {
     # tuntematon/ei paivamaaraa) auf die Direction-Wort-Achse und schliesst
     # damit die Finno-Ugrische-Sprach-Achse (FI+EE) auf der Direction-Wort-
     # Achse.
-    "pohjoinen": "N", "etela": "S", "ita": "E", "lansi": "W",
+    "pohjoinen": "N",
+    "etela": "S",
+    "ita": "E",
+    "lansi": "W",
     # SV-Vollformen der Himmelsrichtungen (schwedisch, nord-germanisch)
     # in ASCII-Fallback-Form ohne Diakritika: ``norr`` (N), ``syd`` (S,
     # Nordisch-gemeinsam auch in DA/NO), ``soder`` (S, ASCII von SV
@@ -6955,7 +7209,11 @@ _DIRECTION_LETTER: dict[str, str] = {
     # SV-Erweiterung in :data:`DATE_NO_DATA_MARKERS` (okand/okant/inget
     # datum/utan datum/datum okant/odaterat) auf die Direction-Wort-
     # Achse und oeffnet die Nord-Germanische-Sprach-Achse.
-    "norr": "N", "syd": "S", "soder": "S", "oster": "E", "vaster": "W",
+    "norr": "N",
+    "syd": "S",
+    "soder": "S",
+    "oster": "E",
+    "vaster": "W",
 }
 
 
@@ -6966,9 +7224,11 @@ def _normalize_direction_words(text: str) -> str:
     Foto-Captions oder GPS-Logs ("North 46.5", "Nord 46.5°", "Osten 7.5") wuerden
     sonst nicht matchen. Eingaben ohne Vollnamen bleiben unveraendert.
     """
+
     def _replace(m: re.Match) -> str:
         key = m.group(0).rstrip(".").lower()
         return _DIRECTION_LETTER.get(key, m.group(0))
+
     return _DIRECTION_WORD.sub(_replace, text)
 
 
@@ -7011,9 +7271,9 @@ def _extract_labeled_lat_lon(s: str) -> tuple[float, float] | None | tuple:
 
 
 _TYPOGRAPHIC_DASH_BETWEEN_DIGITS = re.compile(
-    r"(?<=\d)[–—](?=\d)"                                  # 13–06 / 06–2024
-    r"|(?<=\d)[–—](?=[A-Za-zÄÖÜäöüÀ-ÖØ-öø-ÿŒœ])"                     # 13–June, 13–Juni (Oracle-Log)
-    r"|(?<=[A-Za-zÄÖÜäöüÀ-ÖØ-öø-ÿŒœ])[–—](?=\d)"                     # June–2024, JAN–2024 (Oracle-Log)
+    r"(?<=\d)[–—](?=\d)"  # 13–06 / 06–2024
+    r"|(?<=\d)[–—](?=[A-Za-zÄÖÜäöüÀ-ÖØ-öø-ÿŒœ])"  # 13–June, 13–Juni (Oracle-Log)
+    r"|(?<=[A-Za-zÄÖÜäöüÀ-ÖØ-öø-ÿŒœ])[–—](?=\d)"  # June–2024, JAN–2024 (Oracle-Log)
 )
 
 
@@ -7060,7 +7320,7 @@ def parse_iso_date(text) -> str | None:
     # Strip + Rekursion; tiefere Schachtelung loest sich automatisch auf.
     for op, cl in _BRACKET_PAIRS:
         if len(s) >= len(op) + len(cl) and s.startswith(op) and s.endswith(cl):
-            inner = s[len(op):-len(cl)].strip()
+            inner = s[len(op) : -len(cl)].strip()
             if inner and inner != s:
                 return parse_iso_date(inner)
     # Annaeherungspraefix abstreifen ("ca. 1985" → "1985", "circa Juni 2024" → "Juni 2024").
@@ -7414,8 +7674,13 @@ def parse_iso_date(text) -> str | None:
         month2 = _normalize_month_name(month2_raw) if month2_raw else month1
         day2 = int(m.group(4))
         year = int(m.group(5))
-        if (month1 and month2 and 1 <= day1 <= 31 and 1 <= day2 <= 31
-                and 1800 <= year <= 2999):
+        if (
+            month1
+            and month2
+            and 1 <= day1 <= 31
+            and 1 <= day2 <= 31
+            and 1800 <= year <= 2999
+        ):
             try:
                 return datetime.date(year, month1, day1).isoformat()
             except ValueError:
@@ -7435,8 +7700,12 @@ def parse_iso_date(text) -> str | None:
         day2 = int(m.group(2))
         month = int(m.group(3))
         year = int(m.group(4))
-        if (1 <= day1 <= 31 and 1 <= day2 <= 31
-                and 1 <= month <= 12 and 1800 <= year <= 2999):
+        if (
+            1 <= day1 <= 31
+            and 1 <= day2 <= 31
+            and 1 <= month <= 12
+            and 1800 <= year <= 2999
+        ):
             try:
                 return datetime.date(year, month, day1).isoformat()
             except ValueError:
@@ -7453,8 +7722,7 @@ def parse_iso_date(text) -> str | None:
         day1 = int(m.group(1))
         month1 = int(m.group(2))
         year1 = int(m.group(3)) if m.group(3) else int(m.group(6))
-        if (1 <= day1 <= 31 and 1 <= month1 <= 12
-                and 1800 <= year1 <= 2999):
+        if 1 <= day1 <= 31 and 1 <= month1 <= 12 and 1800 <= year1 <= 2999:
             try:
                 return datetime.date(year1, month1, day1).isoformat()
             except ValueError:
@@ -7468,8 +7736,7 @@ def parse_iso_date(text) -> str | None:
         year1 = int(m.group(1))
         month1 = int(m.group(2))
         day1 = int(m.group(3))
-        if (1 <= day1 <= 31 and 1 <= month1 <= 12
-                and 1800 <= year1 <= 2999):
+        if 1 <= day1 <= 31 and 1 <= month1 <= 12 and 1800 <= year1 <= 2999:
             try:
                 return datetime.date(year1, month1, day1).isoformat()
             except ValueError:
@@ -7496,8 +7763,9 @@ def parse_iso_date(text) -> str | None:
                 if month == 12:
                     day = 31
                 else:
-                    day = (datetime.date(year, month + 1, 1)
-                           - datetime.timedelta(days=1)).day
+                    day = (
+                        datetime.date(year, month + 1, 1) - datetime.timedelta(days=1)
+                    ).day
             try:
                 return datetime.date(year, month, day).isoformat()
             except ValueError:
@@ -8023,8 +8291,9 @@ def _is_lat_direction(direction: str | None) -> bool | None:
     return None
 
 
-def _dms_to_decimal(deg: str, minutes: str | None, seconds: str | None,
-                    direction: str) -> float:
+def _dms_to_decimal(
+    deg: str, minutes: str | None, seconds: str | None, direction: str
+) -> float:
     val = _to_float(deg)
     if minutes:
         val += _to_float(minutes) / 60
@@ -8121,11 +8390,13 @@ def parse_coordinates(text) -> tuple[float, float] | None:
     # kollisionsfrei zu ihren ASCII-Aequivalenten, weil weder ``；`` noch
     # ``、`` im Koordinaten-Kontext eine andere Bedeutung als "Trenner"
     # tragen.
-    s = (s.replace("，", ",")
-          .replace("．", ".")
-          .replace("／", "/")
-          .replace("；", ";")
-          .replace("、", ","))
+    s = (
+        s.replace("，", ",")
+        .replace("．", ".")
+        .replace("／", "/")
+        .replace("；", ";")
+        .replace("、", ",")
+    )
     # Non-breaking Whitespace-Varianten auf ASCII-Space normalisieren: NBSP
     # (U+00A0), Narrow-NBSP (U+202F), Thin-Space (U+2009). Alle drei sind
     # semantisch Whitespace, tauchen aber in Sammler-Quellen regelmaessig
@@ -8160,9 +8431,7 @@ def parse_coordinates(text) -> tuple[float, float] | None:
     # Zeichen haben im Koordinaten-Kontext keine andere Bedeutung als der
     # ASCII-Space (kein Sammler notiert eine Zahl-innere Sub-Struktur mit
     # NBSP, die einen semantischen Unterschied zum Space traegt).
-    s = (s.replace(" ", " ")
-          .replace(" ", " ")
-          .replace(" ", " "))
+    s = s.replace(" ", " ").replace(" ", " ").replace(" ", " ")
     # OSM-URL-Hash-Fragment "#map=<zoom>/<lat>/<lon>" vor allen Zahl-Paar-Patterns
     # extrahieren: das erste Slash-getrennte Feld ist der Zoom-Level, nicht die
     # Latitude - _DECIMAL_PAIR wuerde sonst (zoom, lat) statt (lat, lon) greifen
@@ -8442,12 +8711,24 @@ def parse_coordinates(text) -> tuple[float, float] | None:
     # sind und die Reihenfolge semantisch keinen Unterschied macht.
     m = _ISO6709_COMPACT_DMS.match(s)
     if m:
-        s_lat, deg_lat, min_lat, sec_lat = m.group(1), m.group(2), m.group(3), m.group(4)
-        s_lon, deg_lon, min_lon, sec_lon = m.group(5), m.group(6), m.group(7), m.group(8)
-        lat = (_to_float(deg_lat) + _to_float(min_lat) / 60
-               + _to_float(sec_lat) / 3600) * (-1 if s_lat == "-" else 1)
-        lon = (_to_float(deg_lon) + _to_float(min_lon) / 60
-               + _to_float(sec_lon) / 3600) * (-1 if s_lon == "-" else 1)
+        s_lat, deg_lat, min_lat, sec_lat = (
+            m.group(1),
+            m.group(2),
+            m.group(3),
+            m.group(4),
+        )
+        s_lon, deg_lon, min_lon, sec_lon = (
+            m.group(5),
+            m.group(6),
+            m.group(7),
+            m.group(8),
+        )
+        lat = (
+            _to_float(deg_lat) + _to_float(min_lat) / 60 + _to_float(sec_lat) / 3600
+        ) * (-1 if s_lat == "-" else 1)
+        lon = (
+            _to_float(deg_lon) + _to_float(min_lon) / 60 + _to_float(sec_lon) / 3600
+        ) * (-1 if s_lon == "-" else 1)
         return _validate(lat, lon)
 
     # ISO 6709 Compact-DM-Form: "+4630+00745/", "+4630.5+00745.5".
@@ -8459,10 +8740,12 @@ def parse_coordinates(text) -> tuple[float, float] | None:
     if m:
         s_lat, deg_lat, min_lat = m.group(1), m.group(2), m.group(3)
         s_lon, deg_lon, min_lon = m.group(4), m.group(5), m.group(6)
-        lat = (_to_float(deg_lat) + _to_float(min_lat) / 60
-               ) * (-1 if s_lat == "-" else 1)
-        lon = (_to_float(deg_lon) + _to_float(min_lon) / 60
-               ) * (-1 if s_lon == "-" else 1)
+        lat = (_to_float(deg_lat) + _to_float(min_lat) / 60) * (
+            -1 if s_lat == "-" else 1
+        )
+        lon = (_to_float(deg_lon) + _to_float(min_lon) / 60) * (
+            -1 if s_lon == "-" else 1
+        )
         return _validate(lat, lon)
 
     return None

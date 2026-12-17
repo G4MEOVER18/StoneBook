@@ -1,18 +1,32 @@
 """Dashboard: Kennzahlen und Verteilungen der Sammlung."""
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-                               QProgressBar, QScrollArea, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from stonebook.db.repository import ObjectRepo
 from stonebook.gui.theme import ACCENT, ACCENT_HOVER, BG_CARD, TEXT_MUTED
 
-STATUS_LABELS = {"aktiv": "Aktiv", "platzhalter": "Platzhalter", "archiviert": "Archiviert"}
+STATUS_LABELS = {
+    "aktiv": "Aktiv",
+    "platzhalter": "Platzhalter",
+    "archiviert": "Archiviert",
+}
 
 
 def _stat_card(title: str, value: str, subtitle: str = "") -> QWidget:
     card = QGroupBox()
     card.setStyleSheet(
-        f"QGroupBox {{ background-color: {BG_CARD}; border-radius: 10px; padding: 14px; }}")
+        f"QGroupBox {{ background-color: {BG_CARD}; border-radius: 10px; padding: 14px; }}"
+    )
     lay = QVBoxLayout(card)
     t = QLabel(title.upper())
     t.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 11px; font-weight: 600;")
@@ -54,21 +68,52 @@ class DashboardWidget(QWidget):
 
         cards = QGridLayout()
         aktiv = s["status"].get("aktiv", 0)
-        cards.addWidget(_stat_card("Objekte gesamt", str(s["gesamt"]),
-                                   f"{aktiv} aktiv dokumentiert"), 0, 0)
-        cards.addWidget(_stat_card("Mit Bildern", str(s["mit_bildern"]),
-                                   f"{s['bilder_gesamt']} Fotos gesamt"), 0, 1)
-        cards.addWidget(_stat_card("Gemergte Duplikate", str(s["aliase"]),
-                                   "als Alias verknüpft"), 0, 2)
+        cards.addWidget(
+            _stat_card(
+                "Objekte gesamt", str(s["gesamt"]), f"{aktiv} aktiv dokumentiert"
+            ),
+            0,
+            0,
+        )
+        cards.addWidget(
+            _stat_card(
+                "Mit Bildern",
+                str(s["mit_bildern"]),
+                f"{s['bilder_gesamt']} Fotos gesamt",
+            ),
+            0,
+            1,
+        )
+        cards.addWidget(
+            _stat_card("Gemergte Duplikate", str(s["aliase"]), "als Alias verknüpft"),
+            0,
+            2,
+        )
         conf = s["durchschnitt_confidence"]
-        cards.addWidget(_stat_card("Ø Confidence",
-                                   f"{conf} %" if conf is not None else "–",
-                                   "Bestimmungssicherheit"), 1, 0)
-        cards.addWidget(_stat_card("Schätzwert (roh)",
-                                   f"{s['wert_roh_chf']:.0f} CHF", "Summe Rohwerte"), 1, 1)
+        cards.addWidget(
+            _stat_card(
+                "Ø Confidence",
+                f"{conf} %" if conf is not None else "–",
+                "Bestimmungssicherheit",
+            ),
+            1,
+            0,
+        )
+        cards.addWidget(
+            _stat_card(
+                "Schätzwert (roh)", f"{s['wert_roh_chf']:.0f} CHF", "Summe Rohwerte"
+            ),
+            1,
+            1,
+        )
         mineral_count = len(self.objects.distinct_values("Mineral_Primaer"))
-        cards.addWidget(_stat_card("Mineral-Arten", str(mineral_count),
-                                   "verschiedene Hauptminerale"), 1, 2)
+        cards.addWidget(
+            _stat_card(
+                "Mineral-Arten", str(mineral_count), "verschiedene Hauptminerale"
+            ),
+            1,
+            2,
+        )
         self.layout_v.addLayout(cards)
 
         self.layout_v.addWidget(self._status_box(s["status"], s["gesamt"]))
@@ -106,7 +151,8 @@ class DashboardWidget(QWidget):
         bar.setFixedHeight(16)
         bar.setStyleSheet(
             f"QProgressBar {{ background: {BG_CARD}; border-radius: 8px; }}"
-            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: 8px; }}")
+            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: 8px; }}"
+        )
         row.addWidget(bar, 1)
         count = QLabel(str(value))
         count.setMinimumWidth(40)

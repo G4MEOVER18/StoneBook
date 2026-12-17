@@ -1,10 +1,10 @@
 """CLI fuer JSON-Backup-Verwaltung."""
+
 import json
 import time
 from pathlib import Path
 
 import pytest
-
 from stonebook.export.backup_cli import main
 from stonebook.migration.migrate import migrate
 
@@ -21,8 +21,17 @@ def migrated_db(tmp_path_factory):
 def test_write_list_und_restore_round_trip(migrated_db, tmp_path, capsys):
     backup_dir = tmp_path / "backups"
     # 1) write
-    exit_code = main(["write", "--backup-dir", str(backup_dir),
-                      "--db", str(migrated_db), "--keep", "3"])
+    exit_code = main(
+        [
+            "write",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(migrated_db),
+            "--keep",
+            "3",
+        ]
+    )
     assert exit_code == 0
     written = Path(capsys.readouterr().out.strip())
     assert written.is_file()
@@ -45,8 +54,16 @@ def test_write_list_und_restore_round_trip(migrated_db, tmp_path, capsys):
 
 def test_write_no_compress(migrated_db, tmp_path, capsys):
     backup_dir = tmp_path / "no_gz"
-    exit_code = main(["write", "--backup-dir", str(backup_dir),
-                      "--db", str(migrated_db), "--no-compress"])
+    exit_code = main(
+        [
+            "write",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(migrated_db),
+            "--no-compress",
+        ]
+    )
     assert exit_code == 0
     p = Path(capsys.readouterr().out.strip())
     assert p.suffix == ".json"
@@ -54,12 +71,16 @@ def test_write_no_compress(migrated_db, tmp_path, capsys):
 
 def test_inspect_zeigt_counts(migrated_db, tmp_path, capsys):
     backup_dir = tmp_path / "i"
-    main(["write", "--backup-dir", str(backup_dir),
-          "--db", str(migrated_db)])
+    main(["write", "--backup-dir", str(backup_dir), "--db", str(migrated_db)])
     written = Path(capsys.readouterr().out.strip())
     main(["inspect", str(written)])
     info = json.loads(capsys.readouterr().out)
-    assert info["counts"] == {"objects": 546, "images": 63, "aliases": 54, "ki_analysen": 0}
+    assert info["counts"] == {
+        "objects": 546,
+        "images": 63,
+        "aliases": 54,
+        "ki_analysen": 0,
+    }
     assert "meta" in info
 
 
@@ -82,8 +103,7 @@ def test_prune_loescht_alte_backups(migrated_db, tmp_path, capsys):
 
 def test_restore_fordert_force_bei_existierender_db(migrated_db, tmp_path, capsys):
     backup_dir = tmp_path / "f"
-    main(["write", "--backup-dir", str(backup_dir),
-          "--db", str(migrated_db)])
+    main(["write", "--backup-dir", str(backup_dir), "--db", str(migrated_db)])
     backup = Path(capsys.readouterr().out.strip())
 
     existing = tmp_path / "existing.sqlite3"
@@ -117,8 +137,9 @@ def test_prune_age_loescht_alte_backups(tmp_path, capsys):
     today = time.strftime("%Y%m%d")
     jung = backup_dir / f"stonebook_backup_{today}_120000.json.gz"
     jung.write_bytes(b"")
-    exit_code = main(["prune-age", "--backup-dir", str(backup_dir),
-                      "--max-age-days", "30"])
+    exit_code = main(
+        ["prune-age", "--backup-dir", str(backup_dir), "--max-age-days", "30"]
+    )
     assert exit_code == 0
     out = capsys.readouterr().out
     assert "19700101" in out
@@ -136,16 +157,27 @@ def test_prune_gfs_taegliche_woechentliche_monatliche_verduennung(tmp_path, caps
     --weekly 0 --monthly 0 laesst nur die drei jungsten Dateien uebrig.
     """
     import datetime as dt
+
     backup_dir = tmp_path / "gfs"
     backup_dir.mkdir()
     today = dt.date.today()
     for days_back in range(100):
         stamp = today - dt.timedelta(days=days_back)
-        p = (backup_dir /
-             f"stonebook_backup_{stamp.strftime('%Y%m%d')}_120000.json.gz")
+        p = backup_dir / f"stonebook_backup_{stamp.strftime('%Y%m%d')}_120000.json.gz"
         p.write_bytes(b"")
-    exit_code = main(["prune-gfs", "--backup-dir", str(backup_dir),
-                      "--daily", "3", "--weekly", "0", "--monthly", "0"])
+    exit_code = main(
+        [
+            "prune-gfs",
+            "--backup-dir",
+            str(backup_dir),
+            "--daily",
+            "3",
+            "--weekly",
+            "0",
+            "--monthly",
+            "0",
+        ]
+    )
     assert exit_code == 0
     remaining = sorted(backup_dir.iterdir())
     assert len(remaining) == 3
@@ -161,15 +193,26 @@ def test_prune_gfs_ignoriert_fremde_dateien(tmp_path, capsys):
 
     Spiegelt :func:`test_prune_age_ignoriert_fremde_dateien`.
     """
-    import datetime as dt
+
     backup_dir = tmp_path / "gfsf"
     backup_dir.mkdir()
     alt = backup_dir / "stonebook_backup_19700101_000000.json.gz"
     alt.write_bytes(b"")
     fremd = backup_dir / "notes.md"
     fremd.write_text("nicht angetastet", encoding="utf-8")
-    exit_code = main(["prune-gfs", "--backup-dir", str(backup_dir),
-                      "--daily", "0", "--weekly", "0", "--monthly", "0"])
+    exit_code = main(
+        [
+            "prune-gfs",
+            "--backup-dir",
+            str(backup_dir),
+            "--daily",
+            "0",
+            "--weekly",
+            "0",
+            "--monthly",
+            "0",
+        ]
+    )
     assert exit_code == 0
     assert alt.exists() is False
     assert fremd.exists() is True
@@ -185,17 +228,28 @@ def test_gfs_preview_listet_prune_kandidaten_ohne_zu_loeschen(tmp_path, capsys):
     werden nur ausgegeben. Exit-Code 1 bei Fund (spiegelt stale/excess).
     """
     import datetime as dt
+
     backup_dir = tmp_path / "gfsp"
     backup_dir.mkdir()
     today = dt.date.today()
     for days_back in range(10):
         stamp = today - dt.timedelta(days=days_back)
-        p = (backup_dir /
-             f"stonebook_backup_{stamp.strftime('%Y%m%d')}_120000.json.gz")
+        p = backup_dir / f"stonebook_backup_{stamp.strftime('%Y%m%d')}_120000.json.gz"
         p.write_bytes(b"")
 
-    exit_code = main(["gfs-preview", "--backup-dir", str(backup_dir),
-                      "--daily", "3", "--weekly", "0", "--monthly", "0"])
+    exit_code = main(
+        [
+            "gfs-preview",
+            "--backup-dir",
+            str(backup_dir),
+            "--daily",
+            "3",
+            "--weekly",
+            "0",
+            "--monthly",
+            "0",
+        ]
+    )
 
     assert exit_code == 1
     out = capsys.readouterr().out
@@ -220,15 +274,26 @@ def test_gfs_preview_ohne_kandidaten_exit_0(tmp_path, capsys):
     :func:`test_excess_ohne_kandidaten_exit_0` auf die Bucket-Achse.
     """
     import datetime as dt
+
     backup_dir = tmp_path / "gfspf"
     backup_dir.mkdir()
     today = dt.date.today()
-    p = (backup_dir /
-         f"stonebook_backup_{today.strftime('%Y%m%d')}_120000.json.gz")
+    p = backup_dir / f"stonebook_backup_{today.strftime('%Y%m%d')}_120000.json.gz"
     p.write_bytes(b"")
 
-    exit_code = main(["gfs-preview", "--backup-dir", str(backup_dir),
-                      "--daily", "7", "--weekly", "4", "--monthly", "12"])
+    exit_code = main(
+        [
+            "gfs-preview",
+            "--backup-dir",
+            str(backup_dir),
+            "--daily",
+            "7",
+            "--weekly",
+            "4",
+            "--monthly",
+            "12",
+        ]
+    )
 
     assert exit_code == 0
     assert capsys.readouterr().out == ""
@@ -248,8 +313,19 @@ def test_gfs_preview_ignoriert_fremde_dateien(tmp_path, capsys):
     fremd = backup_dir / "notes.md"
     fremd.write_text("nicht angetastet", encoding="utf-8")
 
-    exit_code = main(["gfs-preview", "--backup-dir", str(backup_dir),
-                      "--daily", "0", "--weekly", "0", "--monthly", "0"])
+    exit_code = main(
+        [
+            "gfs-preview",
+            "--backup-dir",
+            str(backup_dir),
+            "--daily",
+            "0",
+            "--weekly",
+            "0",
+            "--monthly",
+            "0",
+        ]
+    )
 
     assert exit_code == 1
     out = capsys.readouterr().out
@@ -272,8 +348,9 @@ def test_prune_age_ignoriert_fremde_dateien(tmp_path, capsys):
     alt.write_bytes(b"")
     fremd = backup_dir / "notes.md"
     fremd.write_text("nicht angetastet", encoding="utf-8")
-    exit_code = main(["prune-age", "--backup-dir", str(backup_dir),
-                      "--max-age-days", "30"])
+    exit_code = main(
+        ["prune-age", "--backup-dir", str(backup_dir), "--max-age-days", "30"]
+    )
     assert exit_code == 0
     assert alt.exists() is False
     assert fremd.exists() is True
@@ -295,8 +372,7 @@ def test_stale_listet_alte_backups_ohne_zu_loeschen(tmp_path, capsys):
     jung = backup_dir / f"stonebook_backup_{today}_120000.json.gz"
     jung.write_bytes(b"")
 
-    exit_code = main(["stale", "--backup-dir", str(backup_dir),
-                      "--max-age-days", "30"])
+    exit_code = main(["stale", "--backup-dir", str(backup_dir), "--max-age-days", "30"])
 
     assert exit_code == 1
     out = capsys.readouterr().out
@@ -319,8 +395,7 @@ def test_stale_ohne_kandidaten_exit_0(tmp_path, capsys):
     jung = backup_dir / f"stonebook_backup_{today}_120000.json.gz"
     jung.write_bytes(b"")
 
-    exit_code = main(["stale", "--backup-dir", str(backup_dir),
-                      "--max-age-days", "30"])
+    exit_code = main(["stale", "--backup-dir", str(backup_dir), "--max-age-days", "30"])
 
     assert exit_code == 0
     assert capsys.readouterr().out == ""
@@ -339,16 +414,19 @@ def test_excess_listet_alte_backups_ohne_zu_loeschen(tmp_path, capsys):
     """
     backup_dir = tmp_path / "e"
     backup_dir.mkdir()
-    stamps = ["19700101_000000", "20200101_000000",
-              "20230101_000000", "20240101_000000"]
+    stamps = [
+        "19700101_000000",
+        "20200101_000000",
+        "20230101_000000",
+        "20240101_000000",
+    ]
     paths = []
     for s in stamps:
         p = backup_dir / f"stonebook_backup_{s}.json.gz"
         p.write_bytes(b"")
         paths.append(p)
 
-    exit_code = main(["excess", "--backup-dir", str(backup_dir),
-                      "--keep", "2"])
+    exit_code = main(["excess", "--backup-dir", str(backup_dir), "--keep", "2"])
 
     assert exit_code == 1
     out = capsys.readouterr().out
@@ -371,8 +449,7 @@ def test_excess_ohne_kandidaten_exit_0(tmp_path, capsys):
     for s in ("20230101_000000", "20240101_000000"):
         (backup_dir / f"stonebook_backup_{s}.json.gz").write_bytes(b"")
 
-    exit_code = main(["excess", "--backup-dir", str(backup_dir),
-                      "--keep", "5"])
+    exit_code = main(["excess", "--backup-dir", str(backup_dir), "--keep", "5"])
 
     assert exit_code == 0
     assert capsys.readouterr().out == ""
@@ -395,8 +472,7 @@ def test_excess_ignoriert_fremde_dateien(tmp_path, capsys):
     fremd = backup_dir / "README.txt"
     fremd.write_text("nicht ein Backup", encoding="utf-8")
 
-    exit_code = main(["excess", "--backup-dir", str(backup_dir),
-                      "--keep", "1"])
+    exit_code = main(["excess", "--backup-dir", str(backup_dir), "--keep", "1"])
 
     assert exit_code == 1
     out = capsys.readouterr().out
@@ -407,9 +483,15 @@ def test_excess_ignoriert_fremde_dateien(tmp_path, capsys):
 
 
 def test_write_fehlende_db_exit_2(tmp_path, capsys):
-    exit_code = main(["write",
-                      "--backup-dir", str(tmp_path / "x"),
-                      "--db", str(tmp_path / "fehlt.sqlite3")])
+    exit_code = main(
+        [
+            "write",
+            "--backup-dir",
+            str(tmp_path / "x"),
+            "--db",
+            str(tmp_path / "fehlt.sqlite3"),
+        ]
+    )
     assert exit_code == 2
     err = capsys.readouterr().err
     assert "DB-Datei fehlt" in err
@@ -487,20 +569,38 @@ def test_restore_latest_waehlt_juengstes_backup(migrated_db, tmp_path, capsys):
     """
     backup_dir = tmp_path / "backups"
     # Zwei Backups schreiben; das juengste soll gewaehlt werden.
-    main(["write", "--backup-dir", str(backup_dir),
-          "--db", str(migrated_db), "--keep", "5"])
+    main(
+        [
+            "write",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(migrated_db),
+            "--keep",
+            "5",
+        ]
+    )
     _ = capsys.readouterr()  # Pfad-Ausgabe verwerfen
     # Zweites Backup mit spaeterer Zeit (write_rotated_backup ohne now nutzt
     # datetime.now(), das minimal spaeter ist als das erste Backup)
     time.sleep(1.1)
-    main(["write", "--backup-dir", str(backup_dir),
-          "--db", str(migrated_db), "--keep", "5"])
+    main(
+        [
+            "write",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(migrated_db),
+            "--keep",
+            "5",
+        ]
+    )
     zweites = Path(capsys.readouterr().out.strip())
 
     new_db = tmp_path / "restored.sqlite3"
-    exit_code = main(["restore-latest",
-                      "--backup-dir", str(backup_dir),
-                      "--db", str(new_db)])
+    exit_code = main(
+        ["restore-latest", "--backup-dir", str(backup_dir), "--db", str(new_db)]
+    )
     assert exit_code == 0
     captured = capsys.readouterr()
     counts = json.loads(captured.out)
@@ -522,15 +622,23 @@ def test_restore_latest_leerer_ordner_exit_2(tmp_path, capsys):
     """
     backup_dir = tmp_path / "leer"
     backup_dir.mkdir()
-    exit_code = main(["restore-latest",
-                      "--backup-dir", str(backup_dir),
-                      "--db", str(tmp_path / "neu.sqlite3")])
+    exit_code = main(
+        [
+            "restore-latest",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(tmp_path / "neu.sqlite3"),
+        ]
+    )
     assert exit_code == 2
     err = capsys.readouterr().err
     assert "Kein Backup" in err
 
 
-def test_restore_latest_fordert_force_bei_existierender_db(migrated_db, tmp_path, capsys):
+def test_restore_latest_fordert_force_bei_existierender_db(
+    migrated_db, tmp_path, capsys
+):
     """restore-latest ueberschreibt keine existierende Ziel-DB ohne --force.
 
     Spiegelt :func:`test_restore_fordert_force_bei_existierender_db` auf
@@ -541,22 +649,28 @@ def test_restore_latest_fordert_force_bei_existierender_db(migrated_db, tmp_path
     (spiegelt ``restore --force``).
     """
     backup_dir = tmp_path / "fr"
-    main(["write", "--backup-dir", str(backup_dir),
-          "--db", str(migrated_db)])
+    main(["write", "--backup-dir", str(backup_dir), "--db", str(migrated_db)])
     _ = capsys.readouterr()
 
     existing = tmp_path / "existing.sqlite3"
     existing.write_bytes(b"placeholder")
-    exit_code = main(["restore-latest",
-                      "--backup-dir", str(backup_dir),
-                      "--db", str(existing)])
+    exit_code = main(
+        ["restore-latest", "--backup-dir", str(backup_dir), "--db", str(existing)]
+    )
     assert exit_code == 2
     err = capsys.readouterr().err
     assert "existiert" in err
 
-    exit_code = main(["restore-latest",
-                      "--backup-dir", str(backup_dir),
-                      "--db", str(existing), "--force"])
+    exit_code = main(
+        [
+            "restore-latest",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(existing),
+            "--force",
+        ]
+    )
     assert exit_code == 0
     counts = json.loads(capsys.readouterr().out)
     assert counts["objects"] == 546
@@ -817,8 +931,16 @@ def test_restore_toleriert_utf8_bom_prefix(migrated_db, tmp_path, capsys):
     gueltiges JSON", nach dem Fix normaler Restore.
     """
     backup_dir = tmp_path / "backup_bom"
-    exit_code = main(["write", "--backup-dir", str(backup_dir),
-                      "--db", str(migrated_db), "--no-compress"])
+    exit_code = main(
+        [
+            "write",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(migrated_db),
+            "--no-compress",
+        ]
+    )
     assert exit_code == 0
     written = Path(capsys.readouterr().out.strip())
     assert written.suffix == ".json"
@@ -849,8 +971,9 @@ def test_restore_toleriert_utf8_bom_prefix_gzip(migrated_db, tmp_path, capsys):
     import gzip as _gzip
 
     backup_dir = tmp_path / "backup_bom_gz"
-    exit_code = main(["write", "--backup-dir", str(backup_dir),
-                      "--db", str(migrated_db)])
+    exit_code = main(
+        ["write", "--backup-dir", str(backup_dir), "--db", str(migrated_db)]
+    )
     assert exit_code == 0
     written = Path(capsys.readouterr().out.strip())
     assert written.suffix == ".gz"
@@ -868,8 +991,7 @@ def test_restore_toleriert_utf8_bom_prefix_gzip(migrated_db, tmp_path, capsys):
     assert counts == {"objects": 546, "images": 63, "aliases": 54, "ki_analysen": 0}
 
 
-def test_inspect_und_validate_tolerieren_utf8_bom_prefix(
-        migrated_db, tmp_path, capsys):
+def test_inspect_und_validate_tolerieren_utf8_bom_prefix(migrated_db, tmp_path, capsys):
     """``inspect`` und ``validate`` bleiben stabil, wenn die Datei ein BOM hat.
 
     Spiegelt :func:`test_restore_toleriert_utf8_bom_prefix` auf die
@@ -879,8 +1001,16 @@ def test_inspect_und_validate_tolerieren_utf8_bom_prefix(
     JSON`` abbrechen, obwohl die Datei semantisch korrekt ist.
     """
     backup_dir = tmp_path / "inspect_bom"
-    exit_code = main(["write", "--backup-dir", str(backup_dir),
-                      "--db", str(migrated_db), "--no-compress"])
+    exit_code = main(
+        [
+            "write",
+            "--backup-dir",
+            str(backup_dir),
+            "--db",
+            str(migrated_db),
+            "--no-compress",
+        ]
+    )
     assert exit_code == 0
     written = Path(capsys.readouterr().out.strip())
     _prepend_utf8_bom(written)

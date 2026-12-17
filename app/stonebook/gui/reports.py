@@ -1,9 +1,16 @@
 """Berichte-Tab: vorhandene DOCX im Objektordner + Bericht erzeugen."""
+
 import os
 from pathlib import Path
 
-from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QMessageBox,
-                               QPushButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QListWidget,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 class ReportsWidget(QWidget):
@@ -16,7 +23,8 @@ class ReportsWidget(QWidget):
         lay = QVBoxLayout(self)
         self.list = QListWidget()
         self.list.itemDoubleClicked.connect(
-            lambda item: os.startfile(str(self._obj_dir() / item.text())))
+            lambda item: os.startfile(str(self._obj_dir() / item.text()))
+        )
         lay.addWidget(self.list, 1)
 
         btns = QHBoxLayout()
@@ -41,6 +49,7 @@ class ReportsWidget(QWidget):
         if not self.obj_id:
             return
         from stonebook.export.docx_export import export_docx
+
         try:
             out = export_docx(self.conn, self.root, self.obj_id)
         except Exception as e:
@@ -48,7 +57,10 @@ class ReportsWidget(QWidget):
             return
         self.load_object(self.obj_id)
         res = QMessageBox.question(
-            self, "StoneBook", f"Bericht erzeugt:\n{out.name}\n\nJetzt öffnen?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            self,
+            "StoneBook",
+            f"Bericht erzeugt:\n{out.name}\n\nJetzt öffnen?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
         if res == QMessageBox.StandardButton.Yes:
             os.startfile(str(out))

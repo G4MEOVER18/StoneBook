@@ -1,4 +1,5 @@
 """Tool-Use-Schema für die strukturierte KI-Analyse-Antwort."""
+
 from stonebook.fields import DATA_FIELDS, NUMERIC_TYPES
 
 # Felder, die die KI nicht befüllen soll (Pfade, Fundkontext)
@@ -27,7 +28,9 @@ def build_tool() -> dict:
             "required": ["wert", "confidence_prozent"],
         }
     properties["gesamt_confidence"] = {
-        "type": "integer", "minimum": 0, "maximum": 100,
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
         "description": "Gesamt-Sicherheit der Bestimmung in Prozent",
     }
     properties["zusammenfassung"] = {
@@ -37,7 +40,7 @@ def build_tool() -> dict:
     return {
         "name": "analyse_ergebnis",
         "description": "Strukturiertes Ergebnis der mineralogischen Analyse. "
-                       "Felder ohne belastbare Aussage mit wert=null zurückgeben.",
+        "Felder ohne belastbare Aussage mit wert=null zurückgeben.",
         "input_schema": {
             "type": "object",
             "properties": properties,
@@ -49,7 +52,10 @@ def build_tool() -> dict:
 def field_definitions_text() -> str:
     lines = []
     for fdef in AI_FIELDS:
-        extra = f" Mögliche Werte: {', '.join(v for v in fdef.enum_values if v)}." \
-            if fdef.enum_values else ""
+        extra = (
+            f" Mögliche Werte: {', '.join(v for v in fdef.enum_values if v)}."
+            if fdef.enum_values
+            else ""
+        )
         lines.append(f"- {fdef.name} ({fdef.ftype}): {fdef.description}{extra}")
     return "\n".join(lines)

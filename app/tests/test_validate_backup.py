@@ -5,17 +5,20 @@ referenzielle Probleme (orphan FK, doppelte IDs, leere IDs), die beim
 import_json erst durch SQLite-FK-Verstoesse auffallen wuerden - dann ist
 aber die Ziel-DB schon geleert.
 """
+
 import gzip
 import json
 from pathlib import Path
 
 import pytest
-
-from stonebook.export.backup_cli import main
-from stonebook.export.json_export import (export_json, validate_backup,
-                                          write_rotated_backup)
-from stonebook.migration.migrate import migrate
 from stonebook.db.database import connect
+from stonebook.export.backup_cli import main
+from stonebook.export.json_export import (
+    export_json,
+    validate_backup,
+    write_rotated_backup,
+)
+from stonebook.migration.migrate import migrate
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -46,15 +49,18 @@ def test_sauberes_backup_ist_valide(clean_backup):
 
 def test_doppelte_obj_id_wird_erkannt(tmp_path):
     p = tmp_path / "dup.json"
-    _write_payload(p, {
-        "objects": [
-            {"obj_id": "OBJ_0001", "Name": "Erstes"},
-            {"obj_id": "OBJ_0001", "Name": "Zweites"},
-        ],
-        "images": [],
-        "aliases": [],
-        "ki_analysen": [],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [
+                {"obj_id": "OBJ_0001", "Name": "Erstes"},
+                {"obj_id": "OBJ_0001", "Name": "Zweites"},
+            ],
+            "images": [],
+            "aliases": [],
+            "ki_analysen": [],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     assert any("doppelte obj_id" in e and "OBJ_0001" in e for e in info["errors"])
@@ -62,13 +68,16 @@ def test_doppelte_obj_id_wird_erkannt(tmp_path):
 
 def test_leere_obj_id_wird_erkannt(tmp_path):
     p = tmp_path / "leer.json"
-    _write_payload(p, {
-        "objects": [
-            {"obj_id": "", "Name": "Leer"},
-            {"obj_id": None, "Name": "None"},
-            {"Name": "Fehlt"},
-        ],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [
+                {"obj_id": "", "Name": "Leer"},
+                {"obj_id": None, "Name": "None"},
+                {"Name": "Fehlt"},
+            ],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     msgs = "\n".join(info["errors"])
@@ -79,16 +88,21 @@ def test_leere_obj_id_wird_erkannt(tmp_path):
 
 def test_orphan_image_wird_erkannt(tmp_path):
     p = tmp_path / "orphan.json"
-    _write_payload(p, {
-        "objects": [{"obj_id": "OBJ_0001"}],
-        "images": [
-            {"obj_id": "OBJ_0001", "kategorie": "Uebersicht",
-             "rel_path": "a.jpg"},
-            {"obj_id": "OBJ_9999", "kategorie": "Uebersicht",
-             "rel_path": "b.jpg"},  # orphan
-        ],
-        "aliases": [],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "images": [
+                {"obj_id": "OBJ_0001", "kategorie": "Uebersicht", "rel_path": "a.jpg"},
+                {
+                    "obj_id": "OBJ_9999",
+                    "kategorie": "Uebersicht",
+                    "rel_path": "b.jpg",
+                },  # orphan
+            ],
+            "aliases": [],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     msgs = "\n".join(info["errors"])
@@ -98,13 +112,16 @@ def test_orphan_image_wird_erkannt(tmp_path):
 
 def test_orphan_alias_wird_erkannt(tmp_path):
     p = tmp_path / "orphan_alias.json"
-    _write_payload(p, {
-        "objects": [{"obj_id": "OBJ_0001"}],
-        "aliases": [
-            {"alias_id": "OBJ_0002", "canonical_id": "OBJ_0001"},
-            {"alias_id": "OBJ_0003", "canonical_id": "OBJ_9999"},
-        ],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "aliases": [
+                {"alias_id": "OBJ_0002", "canonical_id": "OBJ_0001"},
+                {"alias_id": "OBJ_0003", "canonical_id": "OBJ_9999"},
+            ],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     msgs = "\n".join(info["errors"])
@@ -114,16 +131,19 @@ def test_orphan_alias_wird_erkannt(tmp_path):
 def test_alias_kollidiert_mit_obj_id(tmp_path):
     """alias_id darf nicht gleichzeitig als kanonisches Objekt existieren."""
     p = tmp_path / "kollision.json"
-    _write_payload(p, {
-        "objects": [
-            {"obj_id": "OBJ_0001"},
-            {"obj_id": "OBJ_0002"},
-        ],
-        "aliases": [
-            # OBJ_0002 ist sowohl Alias als auch eigenstaendiges Objekt
-            {"alias_id": "OBJ_0002", "canonical_id": "OBJ_0001"},
-        ],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [
+                {"obj_id": "OBJ_0001"},
+                {"obj_id": "OBJ_0002"},
+            ],
+            "aliases": [
+                # OBJ_0002 ist sowohl Alias als auch eigenstaendiges Objekt
+                {"alias_id": "OBJ_0002", "canonical_id": "OBJ_0001"},
+            ],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     assert any("kollidiert" in e and "OBJ_0002" in e for e in info["errors"])
@@ -131,13 +151,16 @@ def test_alias_kollidiert_mit_obj_id(tmp_path):
 
 def test_leere_alias_felder(tmp_path):
     p = tmp_path / "leer_alias.json"
-    _write_payload(p, {
-        "objects": [{"obj_id": "OBJ_0001"}],
-        "aliases": [
-            {"alias_id": "", "canonical_id": "OBJ_0001"},
-            {"alias_id": "OBJ_0002", "canonical_id": None},
-        ],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "aliases": [
+                {"alias_id": "", "canonical_id": "OBJ_0001"},
+                {"alias_id": "OBJ_0002", "canonical_id": None},
+            ],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     msgs = "\n".join(info["errors"])
@@ -147,13 +170,16 @@ def test_leere_alias_felder(tmp_path):
 
 def test_orphan_ki_analyse_wird_erkannt(tmp_path):
     p = tmp_path / "orphan_ki.json"
-    _write_payload(p, {
-        "objects": [{"obj_id": "OBJ_0001"}],
-        "ki_analysen": [
-            {"obj_id": "OBJ_0001", "modell": "test", "antwort_json": "{}"},
-            {"obj_id": "OBJ_9999", "modell": "test", "antwort_json": "{}"},
-        ],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "ki_analysen": [
+                {"obj_id": "OBJ_0001", "modell": "test", "antwort_json": "{}"},
+                {"obj_id": "OBJ_9999", "modell": "test", "antwort_json": "{}"},
+            ],
+        },
+    )
     info = validate_backup(p)
     assert info["ok"] is False
     msgs = "\n".join(info["errors"])
@@ -165,8 +191,7 @@ def test_validate_akzeptiert_gzipped_backup(tmp_path):
     p = tmp_path / "kleines.json.gz"
     payload = {
         "objects": [{"obj_id": "OBJ_0001"}],
-        "images": [{"obj_id": "OBJ_0001", "kategorie": "X",
-                    "rel_path": "x.jpg"}],
+        "images": [{"obj_id": "OBJ_0001", "kategorie": "X", "rel_path": "x.jpg"}],
         "aliases": [],
     }
     with gzip.open(p, "wt", encoding="utf-8") as f:
@@ -193,10 +218,13 @@ def test_cli_validate_exit_0_bei_sauber(clean_backup, capsys):
 
 def test_cli_validate_exit_1_bei_fehler(tmp_path, capsys):
     p = tmp_path / "kaputt.json"
-    _write_payload(p, {
-        "objects": [{"obj_id": "OBJ_0001"}],
-        "images": [{"obj_id": "OBJ_X", "kategorie": "X", "rel_path": "x.jpg"}],
-    })
+    _write_payload(
+        p,
+        {
+            "objects": [{"obj_id": "OBJ_0001"}],
+            "images": [{"obj_id": "OBJ_X", "kategorie": "X", "rel_path": "x.jpg"}],
+        },
+    )
     code = main(["validate", str(p)])
     assert code == 1
     info = json.loads(capsys.readouterr().out)

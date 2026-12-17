@@ -1,16 +1,27 @@
 """DB-Wartung: vacuum, Groesse, quick_check, foreign_key_check, Orphan-Cleanup."""
+
 from stonebook.db.database import open_db
-from stonebook.db.maintenance import (analyze, database_size_bytes,
-                                      db_file_bytes, deep_check,
-                                      delete_dangling_aliases,
-                                      delete_orphan_images,
-                                      delete_orphan_ki_analysen,
-                                      foreign_key_check,
-                                      fragmentierungs_quote_prozent,
-                                      free_bytes, free_page_count,
-                                      fts_integrity_check, fts_optimize,
-                                      fts_rebuild, optimize, page_count,
-                                      quick_check, used_bytes, vacuum)
+from stonebook.db.maintenance import (
+    analyze,
+    database_size_bytes,
+    db_file_bytes,
+    deep_check,
+    delete_dangling_aliases,
+    delete_orphan_images,
+    delete_orphan_ki_analysen,
+    foreign_key_check,
+    fragmentierungs_quote_prozent,
+    free_bytes,
+    free_page_count,
+    fts_integrity_check,
+    fts_optimize,
+    fts_rebuild,
+    optimize,
+    page_count,
+    quick_check,
+    used_bytes,
+    vacuum,
+)
 from stonebook.db.repository import ObjectRepo
 
 
@@ -38,8 +49,11 @@ def test_vacuum_verkleinert_db_nach_loesch(tmp_path):
     try:
         # Genug Objekte anlegen, damit nach dem Loeschen Free-Pages anfallen
         for i in range(1, 401):
-            repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50,
-                        Reaktionshinweis="Wartungs-Test " * 50)
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Name {i}" * 50,
+                Reaktionshinweis="Wartungs-Test " * 50,
+            )
         bytes_voll = database_size_bytes(c)
         # Alles loeschen → Free-Pages
         c.execute("DELETE FROM objects")
@@ -111,8 +125,8 @@ def test_page_count_ist_hoechstens_gleich_und_nie_kleiner_free_page_count(tmp_pa
             repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50)
         # Nach Loesch-Zyklus liegt Freilist > 0.
         c.execute(
-            "DELETE FROM objects "
-            "WHERE substr(obj_id, -1) IN ('0','1','2','3','4')")
+            "DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')"
+        )
         c.commit()
         assert free_page_count(c) > 0
         assert page_count(c) >= free_page_count(c)
@@ -150,8 +164,11 @@ def test_free_bytes_stimmt_mit_free_page_count_mal_page_size(tmp_path):
     repo = ObjectRepo(c)
     try:
         for i in range(1, 401):
-            repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50,
-                        Reaktionshinweis="Wartungs-Test " * 50)
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Name {i}" * 50,
+                Reaktionshinweis="Wartungs-Test " * 50,
+            )
         c.execute("DELETE FROM objects")
         c.commit()
         page_size = int(c.execute("PRAGMA page_size").fetchone()[0])
@@ -179,7 +196,9 @@ def test_free_bytes_ist_hoechstens_database_size_bytes(tmp_path):
     try:
         for i in range(1, 201):
             repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50)
-        c.execute("DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')")
+        c.execute(
+            "DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')"
+        )
         c.commit()
         assert free_bytes(c) <= database_size_bytes(c)
     finally:
@@ -214,8 +233,11 @@ def test_used_bytes_ist_total_minus_free(tmp_path):
     repo = ObjectRepo(c)
     try:
         for i in range(1, 401):
-            repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50,
-                        Reaktionshinweis="Wartungs-Test " * 50)
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Name {i}" * 50,
+                Reaktionshinweis="Wartungs-Test " * 50,
+            )
         c.execute("DELETE FROM objects")
         c.commit()
         assert free_bytes(c) > 0
@@ -241,7 +263,9 @@ def test_used_bytes_nach_vacuum_stabil_gegen_fragmentierung(tmp_path):
     try:
         for i in range(1, 201):
             repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50)
-        c.execute("DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')")
+        c.execute(
+            "DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')"
+        )
         c.commit()
         assert free_bytes(c) > 0  # Fragmentierung nach Delete-Zyklus
         vacuum(c)
@@ -288,8 +312,11 @@ def test_fragmentierungs_quote_prozent_ist_free_geteilt_durch_total_mal_100(tmp_
     repo = ObjectRepo(c)
     try:
         for i in range(1, 401):
-            repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50,
-                        Reaktionshinweis="Wartungs-Test " * 50)
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Name {i}" * 50,
+                Reaktionshinweis="Wartungs-Test " * 50,
+            )
         c.execute("DELETE FROM objects")
         c.commit()
         assert free_bytes(c) > 0
@@ -321,7 +348,9 @@ def test_fragmentierungs_quote_prozent_nach_vacuum_null(tmp_path):
     try:
         for i in range(1, 201):
             repo.create(f"OBJ_{i:04d}", Name=f"Name {i}" * 50)
-        c.execute("DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')")
+        c.execute(
+            "DELETE FROM objects WHERE substr(obj_id, -1) IN ('0','1','2','3','4')"
+        )
         c.commit()
         assert fragmentierungs_quote_prozent(c) > 0
         vacuum(c)
@@ -360,9 +389,12 @@ def test_deep_check_idempotent(tmp_path):
         first = deep_check(c)
         second = deep_check(c)
         assert first == second == []
-        assert c.execute(
-            "SELECT Name FROM objects WHERE obj_id='OBJ_0001'"
-        ).fetchone()["Name"] == "Test"
+        assert (
+            c.execute("SELECT Name FROM objects WHERE obj_id='OBJ_0001'").fetchone()[
+                "Name"
+            ]
+            == "Test"
+        )
     finally:
         c.close()
 
@@ -417,19 +449,26 @@ def test_foreign_key_check_idempotent(tmp_path):
         second = foreign_key_check(c)
         assert first == second == []
         # Daten ueberleben
-        assert c.execute(
-            "SELECT Name FROM objects WHERE obj_id='OBJ_0001'"
-        ).fetchone()["Name"] == "Test"
+        assert (
+            c.execute("SELECT Name FROM objects WHERE obj_id='OBJ_0001'").fetchone()[
+                "Name"
+            ]
+            == "Test"
+        )
     finally:
         c.close()
 
 
-def _insert_orphan_image(c, obj_id="OBJ_0099_ghost", rel_path="objects/OBJ_0099/foto.jpg"):
+def _insert_orphan_image(
+    c, obj_id="OBJ_0099_ghost", rel_path="objects/OBJ_0099/foto.jpg"
+):
     """Erzeugt ein verwaistes Bild ueber den FK-OFF-Pfad (Simulation von Korrekt-DB-Editierung)."""
     c.commit()
     c.execute("PRAGMA foreign_keys = OFF")
-    c.execute("INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?, ?, ?)",
-              (obj_id, "Kamera", rel_path))
+    c.execute(
+        "INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?, ?, ?)",
+        (obj_id, "Kamera", rel_path),
+    )
     c.commit()
     c.execute("PRAGMA foreign_keys = ON")
 
@@ -437,9 +476,11 @@ def _insert_orphan_image(c, obj_id="OBJ_0099_ghost", rel_path="objects/OBJ_0099/
 def _insert_orphan_ki_analyse(c, obj_id="OBJ_0099_ghost"):
     c.commit()
     c.execute("PRAGMA foreign_keys = OFF")
-    c.execute("INSERT INTO ki_analysen (obj_id, zeitpunkt, modell, antwort_json) "
-              "VALUES (?, ?, ?, ?)",
-              (obj_id, "2025-01-01 00:00:00", "claude-sonnet-4-6", "{}"))
+    c.execute(
+        "INSERT INTO ki_analysen (obj_id, zeitpunkt, modell, antwort_json) "
+        "VALUES (?, ?, ?, ?)",
+        (obj_id, "2025-01-01 00:00:00", "claude-sonnet-4-6", "{}"),
+    )
     c.commit()
     c.execute("PRAGMA foreign_keys = ON")
 
@@ -447,9 +488,10 @@ def _insert_orphan_ki_analyse(c, obj_id="OBJ_0099_ghost"):
 def _insert_dangling_alias(c, alias_id="OBJ_9999", canonical_id="OBJ_0099_ghost"):
     c.commit()
     c.execute("PRAGMA foreign_keys = OFF")
-    c.execute("INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
-              "VALUES (?, ?, ?)",
-              (alias_id, canonical_id, "test"))
+    c.execute(
+        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) VALUES (?, ?, ?)",
+        (alias_id, canonical_id, "test"),
+    )
     c.commit()
     c.execute("PRAGMA foreign_keys = ON")
 
@@ -459,8 +501,10 @@ def test_delete_orphan_images_entfernt_nur_orphans(tmp_path):
     repo = ObjectRepo(c)
     try:
         repo.create("OBJ_0001")
-        c.execute("INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?, ?, ?)",
-                  ("OBJ_0001", "Kamera", "objects/OBJ_0001/x.jpg"))
+        c.execute(
+            "INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?, ?, ?)",
+            ("OBJ_0001", "Kamera", "objects/OBJ_0001/x.jpg"),
+        )
         c.commit()
         _insert_orphan_image(c)
         deleted = delete_orphan_images(c)
@@ -484,9 +528,11 @@ def test_delete_orphan_ki_analysen_entfernt_nur_orphans(tmp_path):
     repo = ObjectRepo(c)
     try:
         repo.create("OBJ_0001")
-        c.execute("INSERT INTO ki_analysen (obj_id, zeitpunkt, modell, antwort_json) "
-                  "VALUES (?, ?, ?, ?)",
-                  ("OBJ_0001", "2025-01-01 00:00:00", "claude-sonnet-4-6", "{}"))
+        c.execute(
+            "INSERT INTO ki_analysen (obj_id, zeitpunkt, modell, antwort_json) "
+            "VALUES (?, ?, ?, ?)",
+            ("OBJ_0001", "2025-01-01 00:00:00", "claude-sonnet-4-6", "{}"),
+        )
         c.commit()
         _insert_orphan_ki_analyse(c)
         deleted = delete_orphan_ki_analysen(c)
@@ -502,8 +548,11 @@ def test_delete_dangling_aliases_entfernt_nur_dangling(tmp_path):
     try:
         repo.create("OBJ_0001")
         # Gueltiger Alias auf existierendes Objekt
-        c.execute("INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
-                  "VALUES (?, ?, ?)", ("OBJ_0002", "OBJ_0001", "merge"))
+        c.execute(
+            "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
+            "VALUES (?, ?, ?)",
+            ("OBJ_0002", "OBJ_0001", "merge"),
+        )
         c.commit()
         _insert_dangling_alias(c)
         deleted = delete_dangling_aliases(c)
@@ -532,15 +581,21 @@ def test_analyze_erzeugt_sqlite_stat1_eintraege(tmp_path):
     try:
         # Mehrere Objekte, damit der Planner ueberhaupt Index-Verteilungen sammelt
         for i in range(1, 21):
-            repo.create(f"OBJ_{i:04d}", Name=f"Stueck {i}",
-                        Mineral_Primaer="Quarz" if i % 2 else "Calcit")
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Stueck {i}",
+                Mineral_Primaer="Quarz" if i % 2 else "Calcit",
+            )
         n = analyze(c)
         # ANALYZE muss mindestens einen Stat-Eintrag pro genutztem Index liefern
         assert n > 0
         # sqlite_stat1 ist materialisiert
-        assert c.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'"
-        ).fetchone() is not None
+        assert (
+            c.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'"
+            ).fetchone()
+            is not None
+        )
         # Daten ueberleben unangetastet
         assert c.execute("SELECT COUNT(*) FROM objects").fetchone()[0] == 20
     finally:
@@ -599,8 +654,11 @@ def test_optimize_konsistent_mit_analyze(tmp_path):
     repo = ObjectRepo(c)
     try:
         for i in range(1, 21):
-            repo.create(f"OBJ_{i:04d}", Name=f"Stueck {i}",
-                        Mineral_Primaer="Quarz" if i % 2 else "Calcit")
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Stueck {i}",
+                Mineral_Primaer="Quarz" if i % 2 else "Calcit",
+            )
         analyze_count = analyze(c)
         optimize_count = optimize(c)
         assert optimize_count == analyze_count
@@ -644,9 +702,12 @@ def test_fts_integrity_check_nach_inserts_ok(tmp_path):
     repo = ObjectRepo(c)
     try:
         for i in range(1, 11):
-            repo.create(f"OBJ_{i:04d}", Name=f"Stueck {i}",
-                        Mineral_Primaer="Quarz" if i % 2 else "Calcit",
-                        notizen="Test-Beschreibung")
+            repo.create(
+                f"OBJ_{i:04d}",
+                Name=f"Stueck {i}",
+                Mineral_Primaer="Quarz" if i % 2 else "Calcit",
+                notizen="Test-Beschreibung",
+            )
         assert fts_integrity_check(c) == []
         # Daten ueberleben unangetastet
         assert c.execute("SELECT COUNT(*) FROM objects").fetchone()[0] == 10
@@ -740,8 +801,7 @@ def test_fts_rebuild_zaehler_passt_zu_objects(tmp_path):
             repo.create(f"OBJ_{i:04d}", Mineral_Primaer="Quarz")
         n = fts_rebuild(c)
         assert n == 7
-        assert c.execute(
-            "SELECT COUNT(*) FROM objects_fts").fetchone()[0] == n
+        assert c.execute("SELECT COUNT(*) FROM objects_fts").fetchone()[0] == n
     finally:
         c.close()
 
@@ -755,8 +815,11 @@ def test_vacuum_quick_check_idempotent(tmp_path):
         vacuum(c)
         assert quick_check(c) == []
         # Daten ueberleben
-        assert c.execute(
-            "SELECT Name FROM objects WHERE obj_id='OBJ_0001'"
-        ).fetchone()["Name"] == "Test"
+        assert (
+            c.execute("SELECT Name FROM objects WHERE obj_id='OBJ_0001'").fetchone()[
+                "Name"
+            ]
+            == "Test"
+        )
     finally:
         c.close()

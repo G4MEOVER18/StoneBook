@@ -1,13 +1,15 @@
 """Generische Feld-Editoren für die 43 Standardfelder."""
+
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QDoubleValidator, QIntValidator
-from PySide6.QtWidgets import QComboBox, QLineEdit, QPlainTextEdit, QWidget, QHBoxLayout
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLineEdit, QPlainTextEdit, QWidget
 
 from stonebook.fields import FieldDef
 
 
 class FieldEditor(QWidget):
     """Wrapper um den passenden Qt-Editor; value() liefert DB-taugliche Werte."""
+
     changed = Signal()
 
     def __init__(self, fdef: FieldDef, parent=None):

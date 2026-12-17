@@ -8,6 +8,7 @@ Beispiele:
     python -m stonebook.export.docx_cli --all --dry-run
     python -m stonebook.export.docx_cli OBJ_0043     # ohne --out-dir: objects/<id>/
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,12 +29,20 @@ def _collect_obj_ids(conn, args: argparse.Namespace) -> list[str]:
     ``--status`` gewinnen weiter gegenueber der ID-Liste.
     """
     if args.all:
-        return [r[0] for r in conn.execute(
-            "SELECT obj_id FROM objects ORDER BY obj_id").fetchall()]
+        return [
+            r[0]
+            for r in conn.execute(
+                "SELECT obj_id FROM objects ORDER BY obj_id"
+            ).fetchall()
+        ]
     if args.status:
-        return [r[0] for r in conn.execute(
-            "SELECT obj_id FROM objects WHERE status = ? ORDER BY obj_id",
-            (args.status,)).fetchall()]
+        return [
+            r[0]
+            for r in conn.execute(
+                "SELECT obj_id FROM objects WHERE status = ? ORDER BY obj_id",
+                (args.status,),
+            ).fetchall()
+        ]
     raw_ids: list[str] = []
     if args.ids_from_file is not None:
         file_ids = read_ids_from_file(args.ids_from_file)
@@ -61,41 +70,76 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         prog="python -m stonebook.export.docx_cli",
         description="DOCX-Analyseberichte fuer ein oder mehrere Objekte erzeugen.",
     )
-    p.add_argument("obj_ids", nargs="*",
-                   help="Objekt-IDs (OBJ_0001, OBJ-1, 'Objekt 1', '1' ...). "
-                        "Leer lassen, wenn --status / --all / --ids-from-file gesetzt ist.")
-    p.add_argument("--db", type=Path, default=None,
-                   help="Pfad zur SQLite-DB (Default: <repo>/data/db/stonebook.sqlite3).")
-    p.add_argument("--root", type=Path, default=None,
-                   help="Repo-Root mit objects/ und data/ (Default: aus --db abgeleitet).")
-    p.add_argument("--out-dir", type=Path, default=None,
-                   help="Zielordner fuer alle Berichte. Ohne --out-dir landet jeder Bericht "
-                        "unter objects/<obj_id>/ wie beim Einzelexport.")
+    p.add_argument(
+        "obj_ids",
+        nargs="*",
+        help="Objekt-IDs (OBJ_0001, OBJ-1, 'Objekt 1', '1' ...). "
+        "Leer lassen, wenn --status / --all / --ids-from-file gesetzt ist.",
+    )
+    p.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help="Pfad zur SQLite-DB (Default: <repo>/data/db/stonebook.sqlite3).",
+    )
+    p.add_argument(
+        "--root",
+        type=Path,
+        default=None,
+        help="Repo-Root mit objects/ und data/ (Default: aus --db abgeleitet).",
+    )
+    p.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Zielordner fuer alle Berichte. Ohne --out-dir landet jeder Bericht "
+        "unter objects/<obj_id>/ wie beim Einzelexport.",
+    )
     group = p.add_mutually_exclusive_group()
-    group.add_argument("--all", action="store_true",
-                       help="Alle Objekte exportieren.")
-    group.add_argument("--status", default=None,
-                       help="Nur Objekte mit diesem Lebenszyklus-Status (z.B. 'aktiv').")
-    p.add_argument("--ids-from-file", type=Path, default=None, metavar="PATH",
-                   help="Textdatei mit einer Objekt-ID pro Zeile ('#'-Kommentare "
-                        "und Leerzeilen erlaubt). Wird mit positionalen IDs "
-                        "vereinigt (Datei zuerst); von --all/--status ueberschrieben.")
-    p.add_argument("--dry-run", action="store_true",
-                   help="Nur die ausgewaehlten IDs auf stdout ausgeben, keine "
-                        "DOCX-Dateien schreiben.")
-    p.add_argument("--continue-on-error", action="store_true",
-                   help="Bei Einzelfehlern weiterfahren statt abzubrechen.")
-    p.add_argument("--quiet", action="store_true",
-                   help="Keine pro-Objekt-Zeile auf stdout.")
+    group.add_argument("--all", action="store_true", help="Alle Objekte exportieren.")
+    group.add_argument(
+        "--status",
+        default=None,
+        help="Nur Objekte mit diesem Lebenszyklus-Status (z.B. 'aktiv').",
+    )
+    p.add_argument(
+        "--ids-from-file",
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help="Textdatei mit einer Objekt-ID pro Zeile ('#'-Kommentare "
+        "und Leerzeilen erlaubt). Wird mit positionalen IDs "
+        "vereinigt (Datei zuerst); von --all/--status ueberschrieben.",
+    )
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Nur die ausgewaehlten IDs auf stdout ausgeben, keine "
+        "DOCX-Dateien schreiben.",
+    )
+    p.add_argument(
+        "--continue-on-error",
+        action="store_true",
+        help="Bei Einzelfehlern weiterfahren statt abzubrechen.",
+    )
+    p.add_argument(
+        "--quiet", action="store_true", help="Keine pro-Objekt-Zeile auf stdout."
+    )
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_arg_parser().parse_args(argv)
-    if (not args.obj_ids and not args.all and not args.status
-            and args.ids_from_file is None):
-        print("Bitte Objekt-IDs angeben oder --status / --all / --ids-from-file setzen.",
-              file=sys.stderr)
+    if (
+        not args.obj_ids
+        and not args.all
+        and not args.status
+        and args.ids_from_file is None
+    ):
+        print(
+            "Bitte Objekt-IDs angeben oder --status / --all / --ids-from-file setzen.",
+            file=sys.stderr,
+        )
         return 2
     # --status wird gegen VALID_STATUSES validiert, damit ein Tippfehler
     # ("aktief" statt "aktiv") nicht still eine leere Selektion erzeugt
@@ -111,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"Ungueltiger --status: {args.status!r} "
             f"(erwartet einen aus {sorted(VALID_STATUSES)})",
-            file=sys.stderr)
+            file=sys.stderr,
+        )
         return 2
 
     db_file = args.db if args.db else default_db_file()
@@ -153,7 +198,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[{done}/{total}] {obj_id}")
 
         written = export_docx_batch(
-            conn, root, obj_ids,
+            conn,
+            root,
+            obj_ids,
             out_dir=args.out_dir,
             progress=_progress,
             continue_on_error=args.continue_on_error,
@@ -163,8 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         conn.close()
 
     if not args.quiet:
-        print(f"Geschrieben: {len(written)} / {len(obj_ids)} "
-              f"({len(errors)} Fehler)")
+        print(f"Geschrieben: {len(written)} / {len(obj_ids)} ({len(errors)} Fehler)")
     return 1 if errors else 0
 
 

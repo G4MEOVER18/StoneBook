@@ -1,4 +1,5 @@
 """CSV-Export: alle Standardfelder in Feldwörterbuch-Reihenfolge (Excel-tauglich)."""
+
 import csv
 import sqlite3
 from dataclasses import dataclass, field
@@ -18,8 +19,9 @@ COLUMNS = [f.name for f in FIELDS]  # beginnt mit ID
 _IMPORT_EXTRA = {"status", "notizen"}
 
 
-def export_csv(conn, path: Path, obj_ids: list[str] | None = None,
-               status: str | None = None) -> int:
+def export_csv(
+    conn, path: Path, obj_ids: list[str] | None = None, status: str | None = None
+) -> int:
     """Schreibt alle Standardfelder + status/notizen als CSV.
 
     ``obj_ids`` schraenkt auf die genannten IDs ein; ``status`` (z.B. ``'aktiv'``)
@@ -107,9 +109,14 @@ class ImportReport:
         }
 
 
-def import_csv(conn: sqlite3.Connection, path: Path, *,
-               create_missing: bool = True, merge_only: bool = False,
-               dry_run: bool = False) -> ImportReport:
+def import_csv(
+    conn: sqlite3.Connection,
+    path: Path,
+    *,
+    create_missing: bool = True,
+    merge_only: bool = False,
+    dry_run: bool = False,
+) -> ImportReport:
     """Liest eine Standard-CSV (Format von :func:`export_csv`) zurück in die DB.
 
     Bestehende Objekte werden mit den nicht-leeren Spalten aktualisiert

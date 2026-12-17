@@ -1,13 +1,25 @@
 """Bildergalerie pro Objekt: Kategorie-Tabs, Thumbnails, Vollbild-Ansicht."""
+
 import shutil
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout,
-                               QLabel, QListWidget, QListWidgetItem,
-                               QMessageBox, QPushButton, QScrollArea,
-                               QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from stonebook import config
 from stonebook.db.repository import ImageRepo, ObjectRepo
@@ -41,13 +53,16 @@ class ImageViewer(QDialog):
         scaled = self._pix.scaled(
             self._pix.size() * self._scale,
             Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation)
+            Qt.TransformationMode.SmoothTransformation,
+        )
         self.label.setPixmap(scaled)
         self.label.resize(scaled.size())
 
     def wheelEvent(self, event):
         delta = event.angleDelta().y()
-        self._scale = max(0.1, min(8.0, self._scale * (1.15 if delta > 0 else 1 / 1.15)))
+        self._scale = max(
+            0.1, min(8.0, self._scale * (1.15 if delta > 0 else 1 / 1.15))
+        )
         self._apply()
 
 
@@ -62,9 +77,12 @@ def thumbnail_for(root: Path, rel_path: str, sha256: str) -> QPixmap:
     pix = QPixmap(str(src))
     if pix.isNull():
         return pix
-    thumb = pix.scaled(THUMB_SIZE, THUMB_SIZE,
-                       Qt.AspectRatioMode.KeepAspectRatio,
-                       Qt.TransformationMode.SmoothTransformation)
+    thumb = pix.scaled(
+        THUMB_SIZE,
+        THUMB_SIZE,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
     thumb.save(str(cache), "JPG", 85)
     return thumb
 
@@ -82,14 +100,17 @@ class CategoryGallery(QWidget):
         self.list.setResizeMode(QListWidget.ResizeMode.Adjust)
         self.list.setSpacing(8)
         self.list.itemDoubleClicked.connect(
-            lambda item: self.imageActivated.emit(item.data(Qt.ItemDataRole.UserRole)))
+            lambda item: self.imageActivated.emit(item.data(Qt.ItemDataRole.UserRole))
+        )
         lay.addWidget(self.list)
 
     def set_images(self, root: Path, rows) -> None:
         self.list.clear()
         for r in rows:
-            item = QListWidgetItem(QIcon(thumbnail_for(root, r["rel_path"], r["sha256"])),
-                                   r["dateiname"] or Path(r["rel_path"]).name)
+            item = QListWidgetItem(
+                QIcon(thumbnail_for(root, r["rel_path"], r["sha256"])),
+                r["dateiname"] or Path(r["rel_path"]).name,
+            )
             item.setData(Qt.ItemDataRole.UserRole, r["rel_path"])
             if r["herkunft_obj_id"]:
                 item.setToolTip(f"Ursprünglich {r['herkunft_obj_id']}")
@@ -120,7 +141,9 @@ class GalleryWidget(QWidget):
 
         btns = QHBoxLayout()
         self.cat_combo = QComboBox()
-        self.cat_combo.addItems([CATEGORY_LABELS[c] for c in IMAGE_CATEGORIES if c != "Sonstige"])
+        self.cat_combo.addItems(
+            [CATEGORY_LABELS[c] for c in IMAGE_CATEGORIES if c != "Sonstige"]
+        )
         btns.addWidget(self.cat_combo)
         add_btn = QPushButton("Bilder hinzufügen …")
         add_btn.clicked.connect(self._add_images)
@@ -140,7 +163,9 @@ class GalleryWidget(QWidget):
             counts[cat] = len(rows)
         for i, cat in enumerate(IMAGE_CATEGORIES):
             label = CATEGORY_LABELS[cat]
-            self.tabs.setTabText(i, f"{label} ({counts[cat]})" if counts[cat] else label)
+            self.tabs.setTabText(
+                i, f"{label} ({counts[cat]})" if counts[cat] else label
+            )
         # ersten Tab mit Bildern aktivieren
         for i, cat in enumerate(IMAGE_CATEGORIES):
             if counts[cat]:
@@ -157,8 +182,11 @@ class GalleryWidget(QWidget):
         if not self.obj_id:
             return
         files, _ = QFileDialog.getOpenFileNames(
-            self, "Bilder hinzufügen", "",
-            "Bilder (*.jpg *.jpeg *.jfif *.png *.bmp *.tif *.tiff *.heic *.webp)")
+            self,
+            "Bilder hinzufügen",
+            "",
+            "Bilder (*.jpg *.jpeg *.jfif *.png *.bmp *.tif *.tiff *.heic *.webp)",
+        )
         if not files:
             return
         label = self.cat_combo.currentText()
@@ -169,19 +197,28 @@ class GalleryWidget(QWidget):
             target_dir = target_dir / folder_name
         target_dir.mkdir(parents=True, exist_ok=True)
         from stonebook.migration.image_indexer import _exif_and_size, _sha256
+
         for f in files:
             src = Path(f)
             dest = target_dir / src.name
             if dest.exists():
-                QMessageBox.warning(self, "StoneBook",
-                                    f"{src.name} existiert bereits — übersprungen.")
+                QMessageBox.warning(
+                    self, "StoneBook", f"{src.name} existiert bereits — übersprungen."
+                )
                 continue
             shutil.copy2(src, dest)
             rel = dest.relative_to(self.root).as_posix()
             exif_datum, w, h = _exif_and_size(dest)
-            self.images.add(self.obj_id, cat, rel, dateiname=dest.name,
-                            sha256=_sha256(dest), exif_datum=exif_datum,
-                            breite_px=w, hoehe_px=h)
+            self.images.add(
+                self.obj_id,
+                cat,
+                rel,
+                dateiname=dest.name,
+                sha256=_sha256(dest),
+                exif_datum=exif_datum,
+                breite_px=w,
+                hoehe_px=h,
+            )
         self.objects.refresh_status(self.obj_id)
         self.load_object(self.obj_id)
 
@@ -190,7 +227,9 @@ class GalleryWidget(QWidget):
             return
         rel = self.galleries[self._current_category()].selected_rel_path()
         if not rel:
-            QMessageBox.information(self, "StoneBook", "Bitte zuerst ein Bild auswählen.")
+            QMessageBox.information(
+                self, "StoneBook", "Bitte zuerst ein Bild auswählen."
+            )
             return
         self.objects.update_fields(self.obj_id, {"Foto_Uebersicht": rel})
         QMessageBox.information(self, "StoneBook", f"Übersichtsfoto gesetzt:\n{rel}")

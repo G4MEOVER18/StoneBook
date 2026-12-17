@@ -1,23 +1,35 @@
 """Neues-Objekt-Assistent: ersetzt das alte MakeObject-Tool."""
+
 import re
 import shutil
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QFormLayout, QHBoxLayout,
-                               QLabel, QLineEdit, QPushButton, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWizard, QWizardPage)
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWizard,
+    QWizardPage,
+)
 
 from stonebook.db.repository import ImageRepo, ObjectRepo
 from stonebook.fields import CATEGORY_FOLDERS, CATEGORY_LABELS, IMAGE_CATEGORIES
 from stonebook.migration.image_indexer import IMG_EXT, _exif_and_size, _sha256
 
 _KEYWORDS = [
-    (re.compile(r"uv[_\- ]?365|365 ?nm", re.I), "UV365"),
-    (re.compile(r"uv[_\- ]?395|395 ?nm", re.I), "UV395"),
-    (re.compile(r"mikro|macro|makro", re.I), "Mikroskop"),
-    (re.compile(r"übersicht|uebersicht|overview|gesamt", re.I), "Uebersicht"),
-    (re.compile(r"sonder|detail|einschluss", re.I), "Sonderaufnahmen"),
+    (re.compile(r"uv[_\- ]?365|365 ?nm", re.IGNORECASE), "UV365"),
+    (re.compile(r"uv[_\- ]?395|395 ?nm", re.IGNORECASE), "UV395"),
+    (re.compile(r"mikro|macro|makro", re.IGNORECASE), "Mikroskop"),
+    (re.compile(r"übersicht|uebersicht|overview|gesamt", re.IGNORECASE), "Uebersicht"),
+    (re.compile(r"sonder|detail|einschluss", re.IGNORECASE), "Sonderaufnahmen"),
 ]
 
 
@@ -49,7 +61,9 @@ class ImagesPage(QWizardPage):
     def __init__(self):
         super().__init__()
         self.setTitle("Bilder zuordnen")
-        self.setSubTitle("Quellordner wählen — Kategorien werden aus Dateinamen vorgeschlagen.")
+        self.setSubTitle(
+            "Quellordner wählen — Kategorien werden aus Dateinamen vorgeschlagen."
+        )
         lay = QVBoxLayout(self)
         row = QHBoxLayout()
         self.src_edit = QLineEdit()
@@ -95,8 +109,10 @@ class ImagesPage(QWizardPage):
                 oldest = datum
         self.exif_datum = (oldest or "")[:10]
         self.exif_label.setText(
-            f"Ältestes EXIF-Datum: {self.exif_datum}" if self.exif_datum
-            else "Keine EXIF-Daten gefunden.")
+            f"Ältestes EXIF-Datum: {self.exif_datum}"
+            if self.exif_datum
+            else "Keine EXIF-Daten gefunden."
+        )
         self.completeChanged.emit()
 
     def entries(self) -> list[tuple[Path, str]]:
@@ -144,7 +160,8 @@ class NewObjectWizard(QWizard):
             f"Funddatum: {datum or '—'}\n"
             f"Bilder: {len(entries)}\n\n"
             f"Beim Abschluss wird objects\\{obj_id}\\ mit den Standard-Unterordnern\n"
-            f"angelegt, die Bilder werden kopiert und in der Datenbank registriert.")
+            f"angelegt, die Bilder werden kopiert und in der Datenbank registriert."
+        )
 
     def accept(self):
         obj_id = self.base_page.id_edit.text().strip()
@@ -169,14 +186,24 @@ class NewObjectWizard(QWizard):
             Funddatum=datum or None,
         )
         for src, cat in self.images_page.entries():
-            target_dir = obj_dir / CATEGORY_FOLDERS[cat] if CATEGORY_FOLDERS[cat] else obj_dir
+            target_dir = (
+                obj_dir / CATEGORY_FOLDERS[cat] if CATEGORY_FOLDERS[cat] else obj_dir
+            )
             dest = target_dir / src.name
             if not dest.exists():
                 shutil.copy2(src, dest)
             rel = dest.relative_to(self.root).as_posix()
             exif_datum, w, h = _exif_and_size(dest)
-            self.images.add(obj_id, cat, rel, dateiname=dest.name, sha256=_sha256(dest),
-                            exif_datum=exif_datum, breite_px=w, hoehe_px=h)
+            self.images.add(
+                obj_id,
+                cat,
+                rel,
+                dateiname=dest.name,
+                sha256=_sha256(dest),
+                exif_datum=exif_datum,
+                breite_px=w,
+                hoehe_px=h,
+            )
         self.objects.refresh_status(obj_id)
         self.created_obj_id = obj_id
         super().accept()

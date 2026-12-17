@@ -1,8 +1,8 @@
 """list_objects: Filter und Sortierung gegen die migrierte DB."""
+
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect
 from stonebook.db.repository import ObjectRepo
 from stonebook.migration.migrate import migrate
@@ -26,8 +26,12 @@ def test_default_sort_obj_id(repo):
 
 
 def test_sort_by_confidence_desc(repo):
-    rows = repo.list_objects(status="aktiv", sort_by="Confidence_Prozent", sort_desc=True)
-    confs = [r["Confidence_Prozent"] for r in rows if r["Confidence_Prozent"] is not None]
+    rows = repo.list_objects(
+        status="aktiv", sort_by="Confidence_Prozent", sort_desc=True
+    )
+    confs = [
+        r["Confidence_Prozent"] for r in rows if r["Confidence_Prozent"] is not None
+    ]
     assert confs == sorted(confs, reverse=True)
 
 
@@ -62,6 +66,7 @@ def test_sort_by_aliase_asc_zero_first(tmp_path):
     stische Reihenfolge fuer Eintraege mit gleicher Merge-Tiefe.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "a.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -115,6 +120,7 @@ def test_sort_by_analysen_asc_zero_first(tmp_path):
     gleicher Analyse-Tiefe.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "a.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -125,7 +131,8 @@ def test_sort_by_analysen_asc_zero_first(tmp_path):
         "VALUES (?, 'claude-test', '{}')",
         [
             # OBJ_0002 hat 2 Analysen (Analyse-Tiefe 2)
-            ("OBJ_0002",), ("OBJ_0002",),
+            ("OBJ_0002",),
+            ("OBJ_0002",),
             # OBJ_0004 hat 1 Analyse (Analyse-Tiefe 1)
             ("OBJ_0004",),
             # OBJ_0001, OBJ_0003 haben 0 Analysen
@@ -150,6 +157,7 @@ def test_sort_invalid_column_raises(repo):
 def test_sort_by_erstellt_am_desc(tmp_path):
     """Sortierung nach Erstellzeit liefert neueste Objekte zuerst."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ea.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
@@ -172,14 +180,15 @@ def test_sort_by_erstellt_am_desc(tmp_path):
 def test_sort_by_haerte_und_dichte(tmp_path):
     """Sortierung nach Mohs-Haerte/Dichte-Untergrenze; NULLs landen am Ende."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hd.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Dichte_min_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 2.5, 2.7),   # Calcit
-            ("OBJ_0002", 7.0, 2.6),   # Quarz
-            ("OBJ_0003", 1.0, 2.3),   # Talk
+            ("OBJ_0001", 2.5, 2.7),  # Calcit
+            ("OBJ_0002", 7.0, 2.6),  # Quarz
+            ("OBJ_0003", 1.0, 2.3),  # Talk
             ("OBJ_0004", None, None),
         ],
     )
@@ -200,14 +209,15 @@ def test_sort_by_haerte_max_und_dichte_max(tmp_path):
     "wer ist robust genug zum Polieren?" (Mohs_Haerte_max-Obergrenze).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hdmax.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_max, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 3.5, 2.8),   # Calcit-Bereich
-            ("OBJ_0002", 7.5, 2.7),   # Quarz mit Obergrenze
-            ("OBJ_0003", 1.5, 2.4),   # Talk
+            ("OBJ_0001", 3.5, 2.8),  # Calcit-Bereich
+            ("OBJ_0002", 7.5, 2.7),  # Quarz mit Obergrenze
+            ("OBJ_0003", 1.5, 2.4),  # Talk
             ("OBJ_0004", None, None),
         ],
     )
@@ -235,6 +245,7 @@ def test_sort_by_mohs_haerte_mitte(tmp_path):
     ans Listenende (NULL-an-Ende-Konvention, spiegelt Volumen_mm3).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mmi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -258,14 +269,22 @@ def test_sort_by_mohs_haerte_mitte(tmp_path):
     # OBJ_0003 (10.0) > OBJ_0002 (7.0) > OBJ_0001 (5.5) > OBJ_0004 (1.5),
     # NULL-Traeger am Ende.
     assert [r["obj_id"] for r in rows[:4]] == [
-        "OBJ_0003", "OBJ_0002", "OBJ_0001", "OBJ_0004"]
+        "OBJ_0003",
+        "OBJ_0002",
+        "OBJ_0001",
+        "OBJ_0004",
+    ]
     assert [r["Mohs_Haerte_Mitte"] for r in rows[:4]] == [10.0, 7.0, 5.5, 1.5]
     assert rows[-1]["obj_id"] == "OBJ_0005"
     assert rows[-1]["Mohs_Haerte_Mitte"] is None
     # Aufsteigend: weichstes Stueck zuerst, NULL weiterhin ans Ende.
     rows = repo.list_objects(sort_by="Mohs_Haerte_Mitte")
     assert [r["obj_id"] for r in rows[:4]] == [
-        "OBJ_0004", "OBJ_0001", "OBJ_0002", "OBJ_0003"]
+        "OBJ_0004",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
     assert rows[-1]["obj_id"] == "OBJ_0005"
     c.close()
 
@@ -282,6 +301,7 @@ def test_sort_by_dichte_mitte(tmp_path):
     Pflege-Konvention (nur min bzw. nur max gesetzt) kennen muss.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "dmi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -306,14 +326,22 @@ def test_sort_by_dichte_mitte(tmp_path):
     # NULL-Traeger am Ende. Float-Vergleich mit Toleranz gegen die uebliche
     # IEEE-754-Rundung (2.6+2.7)/2 = 2.6500000000000004.
     assert [r["obj_id"] for r in rows[:4]] == [
-        "OBJ_0002", "OBJ_0003", "OBJ_0001", "OBJ_0004"]
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0004",
+    ]
     assert [round(r["Dichte_Mitte"], 4) for r in rows[:4]] == [7.5, 5.0, 2.65, 2.1]
     assert rows[-1]["obj_id"] == "OBJ_0005"
     assert rows[-1]["Dichte_Mitte"] is None
     # Aufsteigend: leichtestes Stueck zuerst, NULL weiterhin ans Ende.
     rows = repo.list_objects(sort_by="Dichte_Mitte")
     assert [r["obj_id"] for r in rows[:4]] == [
-        "OBJ_0004", "OBJ_0001", "OBJ_0003", "OBJ_0002"]
+        "OBJ_0004",
+        "OBJ_0001",
+        "OBJ_0003",
+        "OBJ_0002",
+    ]
     assert rows[-1]["obj_id"] == "OBJ_0005"
     c.close()
 
@@ -337,6 +365,7 @@ def test_sort_by_wert_pro_gewicht_chf_g(tmp_path):
     Baumarkt-Quarz-Handstueck (~0.05 CHF/g).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g, Wert_CHF_roh) VALUES (?, ?, ?)",
@@ -359,7 +388,10 @@ def test_sort_by_wert_pro_gewicht_chf_g(tmp_path):
     # OBJ_0002 (100.0) > OBJ_0001 (5.0) > OBJ_0003 (0.1), NULL-Traeger hinten
     assert [r["obj_id"] for r in rows[:3]] == ["OBJ_0002", "OBJ_0001", "OBJ_0003"]
     assert [round(r["Wert_pro_Gewicht_chf_g"], 4) for r in rows[:3]] == [
-        100.0, 5.0, 0.1]
+        100.0,
+        5.0,
+        0.1,
+    ]
     # Beide NULL-Traeger stehen am Ende, Tie-Break lexikographisch auf obj_id
     assert [r["obj_id"] for r in rows[-2:]] == ["OBJ_0004", "OBJ_0005"]
     assert rows[-1]["Wert_pro_Gewicht_chf_g"] is None
@@ -379,6 +411,7 @@ def test_sort_by_wert_pro_gewicht_chf_g_summiert_alle_wertfelder(tmp_path):
     spezifischen Marktwert-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpg2.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g, Wert_CHF_roh, "
@@ -419,6 +452,7 @@ def test_sort_by_wert_pro_volumen_chf_mm3(tmp_path):
     gesamtwert_chf uebernommen: fehlende Einzel-Wert-Felder zaehlen als 0 CHF.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm, "
@@ -446,10 +480,17 @@ def test_sort_by_wert_pro_volumen_chf_mm3(tmp_path):
     # OBJ_0002 (25.0) > OBJ_0001 (0.5) > OBJ_0003 (0.00125), NULL-Traeger hinten
     assert [r["obj_id"] for r in rows[:3]] == ["OBJ_0002", "OBJ_0001", "OBJ_0003"]
     assert [round(r["Wert_pro_Volumen_chf_mm3"], 6) for r in rows[:3]] == [
-        25.0, 0.5, 0.00125]
+        25.0,
+        0.5,
+        0.00125,
+    ]
     # Alle vier NULL-Traeger stehen am Ende, Tie-Break lexikographisch auf obj_id
     assert [r["obj_id"] for r in rows[-4:]] == [
-        "OBJ_0004", "OBJ_0005", "OBJ_0006", "OBJ_0007"]
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
+    ]
     assert rows[-1]["Wert_pro_Volumen_chf_mm3"] is None
     # Aufsteigend: kleinste Dichte zuerst, NULL weiterhin ans Ende
     rows = repo.list_objects(sort_by="Wert_pro_Volumen_chf_mm3")
@@ -467,6 +508,7 @@ def test_sort_by_wert_pro_volumen_chf_mm3_summiert_alle_wertfelder(tmp_path):
     kein Drift zwischen der absoluten und der spezifischen Marktwert-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpv2.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm, "
@@ -500,19 +542,20 @@ def test_wert_pro_volumen_min_max_filter(tmp_path):
     Filter (spiegelt die volumen_-/wert_pro_gewicht_-/mohs_-/dichte_-Konvention).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpvf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm, "
         "Wert_CHF_roh) VALUES (?, ?, ?, ?, ?)",
         [
-            ("OBJ_0001", 10.0, 10.0, 10.0, 500.0),    # 0.5 CHF/mm3 (Sammler-Splitter)
-            ("OBJ_0002", 2.0, 2.0, 2.0, 200.0),        # 25.0 CHF/mm3 (Rubin)
-            ("OBJ_0003", 50.0, 40.0, 20.0, 50.0),      # 0.00125 CHF/mm3 (Handstueck)
-            ("OBJ_0004", None, 10.0, 10.0, 300.0),     # NULL-Dim -> Filter uebergangen
-            ("OBJ_0005", 10.0, None, 10.0, 300.0),     # NULL-Dim -> Filter uebergangen
-            ("OBJ_0006", 10.0, 10.0, None, 300.0),     # NULL-Dim -> Filter uebergangen
-            ("OBJ_0007", 10.0, 10.0, 0.0, 100.0),      # 0-Produkt -> Filter uebergangen
-            ("OBJ_0008", 10.0, 10.0, 10.0, 0.0),       # 0.0 CHF/mm3 (wertloses Stueck)
+            ("OBJ_0001", 10.0, 10.0, 10.0, 500.0),  # 0.5 CHF/mm3 (Sammler-Splitter)
+            ("OBJ_0002", 2.0, 2.0, 2.0, 200.0),  # 25.0 CHF/mm3 (Rubin)
+            ("OBJ_0003", 50.0, 40.0, 20.0, 50.0),  # 0.00125 CHF/mm3 (Handstueck)
+            ("OBJ_0004", None, 10.0, 10.0, 300.0),  # NULL-Dim -> Filter uebergangen
+            ("OBJ_0005", 10.0, None, 10.0, 300.0),  # NULL-Dim -> Filter uebergangen
+            ("OBJ_0006", 10.0, 10.0, None, 300.0),  # NULL-Dim -> Filter uebergangen
+            ("OBJ_0007", 10.0, 10.0, 0.0, 100.0),  # 0-Produkt -> Filter uebergangen
+            ("OBJ_0008", 10.0, 10.0, 10.0, 0.0),  # 0.0 CHF/mm3 (wertloses Stueck)
         ],
     )
     c.commit()
@@ -555,6 +598,7 @@ def test_mohs_mitte_min_max_filter(tmp_path):
     /dichte_-/volumen_-/wert_pro_gewicht_-Konvention).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mmi_filter.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
@@ -601,6 +645,7 @@ def test_dichte_mitte_min_max_filter(tmp_path):
     raus, spiegelt die mohs_mitte_-/volumen_-/wert_pro_gewicht_-Konvention.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "dmi_filter.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
@@ -638,15 +683,16 @@ def test_dichte_mitte_min_max_filter(tmp_path):
 def test_sort_by_dimensionen(tmp_path):
     """Sortierung nach Laenge_mm/Breite_mm/Hoehe_mm fuer Vitrinen-/Schubladen-Auswahl."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "dim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", 120.0, 80.0, 40.0),   # gross flach
-            ("OBJ_0002",  60.0, 50.0, 50.0),   # mittel kompakt
-            ("OBJ_0003",  30.0, 20.0, 80.0),   # klein hoch
-            ("OBJ_0004",  None, None, None),
+            ("OBJ_0001", 120.0, 80.0, 40.0),  # gross flach
+            ("OBJ_0002", 60.0, 50.0, 50.0),  # mittel kompakt
+            ("OBJ_0003", 30.0, 20.0, 80.0),  # klein hoch
+            ("OBJ_0004", None, None, None),
         ],
     )
     c.commit()
@@ -673,16 +719,17 @@ def test_sort_by_volumen_mm3(tmp_path):
     Breite_mm/Hoehe_mm-Sortierung).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vol.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
         "VALUES (?, ?, ?, ?)",
         [
             # Volumen ergibt: 384000 / 150000 / 48000
-            ("OBJ_0001", 120.0, 80.0, 40.0),   # gross flach -> 384000
-            ("OBJ_0002",  60.0, 50.0, 50.0),   # mittel kompakt -> 150000
-            ("OBJ_0003",  30.0, 20.0, 80.0),   # klein hoch -> 48000
-            ("OBJ_0004",  None, None, None),   # NULL -> ans Ende
+            ("OBJ_0001", 120.0, 80.0, 40.0),  # gross flach -> 384000
+            ("OBJ_0002", 60.0, 50.0, 50.0),  # mittel kompakt -> 150000
+            ("OBJ_0003", 30.0, 20.0, 80.0),  # klein hoch -> 48000
+            ("OBJ_0004", None, None, None),  # NULL -> ans Ende
             ("OBJ_0005", 100.0, 100.0, None),  # Teil-NULL -> Produkt NULL -> ans Ende
         ],
     )
@@ -707,14 +754,15 @@ def test_sort_by_seltenheit_und_nachfrage(tmp_path):
     seltenheit_/nachfrage_-Filtern: erst Rarity-Bereich, dann absteigend sortieren.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "rs.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, "
         "Seltenheit_Fundort_1_10, Nachfrage_1_10) VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", 2, 9, 4),    # lokal selten, global haeufig
-            ("OBJ_0002", 5, 5, 7),    # mittel/gefragt
-            ("OBJ_0003", 9, 2, 9),    # global rar, lokal haeufig
+            ("OBJ_0001", 2, 9, 4),  # lokal selten, global haeufig
+            ("OBJ_0002", 5, 5, 7),  # mittel/gefragt
+            ("OBJ_0003", 9, 2, 9),  # global rar, lokal haeufig
             ("OBJ_0004", None, None, None),
         ],
     )
@@ -740,13 +788,14 @@ def test_sort_by_kristallsystem(tmp_path):
     orthorhombisch/tetragonal/trigonal/triklin.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ks.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
         [
-            ("OBJ_0001", "trigonal"),     # Quarz
-            ("OBJ_0002", "kubisch"),      # Pyrit
-            ("OBJ_0003", "amorph"),       # Obsidian
+            ("OBJ_0001", "trigonal"),  # Quarz
+            ("OBJ_0002", "kubisch"),  # Pyrit
+            ("OBJ_0003", "amorph"),  # Obsidian
             ("OBJ_0004", None),
         ],
     )
@@ -770,6 +819,7 @@ def test_sort_by_beste_verwendung(tmp_path):
     Industrie/Sammlung/Schmuck/Talisman.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
@@ -801,6 +851,7 @@ def test_sort_by_glanz(tmp_path):
     metallisch/perlmutt/seidig/wachsig.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gl.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz) VALUES (?, ?)",
@@ -831,6 +882,7 @@ def test_sort_by_transparenz(tmp_path):
     wert_pro_transparenz auf die Sortier-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "tr.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz) VALUES (?, ?)",
@@ -862,6 +914,7 @@ def test_sort_by_magnetismus(tmp_path):
     wert_pro_magnetismus auf die Sortier-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mag.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)",
@@ -894,6 +947,7 @@ def test_sort_by_spaltbarkeit(tmp_path):
     die Sortier-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "sp.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit) VALUES (?, ?)",
@@ -926,6 +980,7 @@ def test_sort_by_bruch(tmp_path):
     wert_pro_bruch auf die Sortier-Achse.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "br.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch) VALUES (?, ?)",
@@ -956,6 +1011,7 @@ def test_sort_by_gesteinsart(tmp_path):
     weil Anbieter ihre Stuecke meist petrologisch sortieren.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ga.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart) VALUES (?, ?)",
@@ -985,6 +1041,7 @@ def test_sort_by_kategorie_und_varietaet(tmp_path):
     eine bestimmte obj_id-Reihenfolge erzeugt.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "kv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie, Varietaet) VALUES (?, ?, ?)",
@@ -1000,10 +1057,20 @@ def test_sort_by_kategorie_und_varietaet(tmp_path):
     # Kategorie aufsteigend: Geroell (OBJ_0003), Handstueck (OBJ_0001, OBJ_0004),
     # Kristall (OBJ_0002). Stabile Zweitsortierung nach obj_id macht die Mitte deterministisch.
     rows = repo.list_objects(sort_by="Kategorie")
-    assert [r["obj_id"] for r in rows] == ["OBJ_0003", "OBJ_0001", "OBJ_0004", "OBJ_0002"]
+    assert [r["obj_id"] for r in rows] == [
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0004",
+        "OBJ_0002",
+    ]
     # Varietaet aufsteigend: Achat (OBJ_0003, OBJ_0004), Bergkristall (OBJ_0002), Jaspis (OBJ_0001).
     rows = repo.list_objects(sort_by="Varietaet")
-    assert [r["obj_id"] for r in rows] == ["OBJ_0003", "OBJ_0004", "OBJ_0002", "OBJ_0001"]
+    assert [r["obj_id"] for r in rows] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0002",
+        "OBJ_0001",
+    ]
     c.close()
 
 
@@ -1022,6 +1089,7 @@ def test_min_confidence_high_eliminates_all_platzhalter(repo):
 def test_max_confidence_filter(tmp_path):
     """max_confidence findet Objekte zum Nachpruefen (NULL-Confidence faellt raus)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -1045,6 +1113,7 @@ def test_max_confidence_filter(tmp_path):
 def test_has_confidence_filter(tmp_path):
     """has_confidence=False findet noch nicht analysierte Objekte."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
@@ -1057,16 +1126,21 @@ def test_has_confidence_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_confidence=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_confidence=False)] \
-        == ["OBJ_0003", "OBJ_0004"]
+    assert [r["obj_id"] for r in repo.list_objects(has_confidence=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_confidence=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     c.close()
 
 
 def test_has_ki_analyse_filter(tmp_path):
     """has_ki_analyse trennt bereits analysierte Objekte von ausstehenden Batches."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hki.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -1085,10 +1159,15 @@ def test_has_ki_analyse_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_ki_analyse=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0005"]
-    assert [r["obj_id"] for r in repo.list_objects(has_ki_analyse=False)] \
-        == ["OBJ_0003", "OBJ_0004"]
+    assert [r["obj_id"] for r in repo.list_objects(has_ki_analyse=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0005",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_ki_analyse=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # None laesst alle durch
     assert len(repo.list_objects(has_ki_analyse=None)) == 5
     c.close()
@@ -1097,6 +1176,7 @@ def test_has_ki_analyse_filter(tmp_path):
 def test_analysen_min_max_filter(tmp_path):
     """analysen_min/max verfeinert has_ki_analyse auf konkrete Lauf-Zahlgrenzen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "amm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -1128,7 +1208,11 @@ def test_analysen_min_max_filter(tmp_path):
     # Grenzfall analysen_min=0: keine Wirkung, alle Objekte
     rows = repo.list_objects(analysen_min=0)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Grenzfall analysen_max=0: nur die Objekte ohne Analyse (== has_ki_analyse=False)
     rows = repo.list_objects(analysen_max=0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
@@ -1147,6 +1231,7 @@ def test_analysen_min_max_filter(tmp_path):
 def test_analysen_min_max_negativ_wirft(tmp_path):
     """Negative Grenzwerte werfen ValueError (Analyse-Anzahl kann nicht negativ sein)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "amn.sqlite3")
     c.commit()
     repo = ObjectRepo(c)
@@ -1160,6 +1245,7 @@ def test_analysen_min_max_negativ_wirft(tmp_path):
 def test_has_ki_analyse_uebernommen_filter(tmp_path):
     """has_ki_analyse_uebernommen findet Objekte mit mind. einem uebernommenen Vorschlag."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hkiu.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -1185,12 +1271,14 @@ def test_has_ki_analyse_uebernommen_filter(tmp_path):
     c.commit()
     repo = ObjectRepo(c)
     # Wahr: OBJ_0001 (eine uebernommene Analyse) und OBJ_0005 (alles uebernommen)
-    assert [r["obj_id"] for r in repo.list_objects(has_ki_analyse_uebernommen=True)] \
-        == ["OBJ_0001", "OBJ_0005"]
+    assert [
+        r["obj_id"] for r in repo.list_objects(has_ki_analyse_uebernommen=True)
+    ] == ["OBJ_0001", "OBJ_0005"]
     # Falsch: OBJ_0002 (analysiert, aber nichts uebernommen), OBJ_0003 (Whitespace zaehlt
     # wie leer), OBJ_0004 (keine Analyse vorhanden = trivially "noch nichts uebernommen")
-    assert [r["obj_id"] for r in repo.list_objects(has_ki_analyse_uebernommen=False)] \
-        == ["OBJ_0002", "OBJ_0003", "OBJ_0004"]
+    assert [
+        r["obj_id"] for r in repo.list_objects(has_ki_analyse_uebernommen=False)
+    ] == ["OBJ_0002", "OBJ_0003", "OBJ_0004"]
     # None laesst alle durch
     assert len(repo.list_objects(has_ki_analyse_uebernommen=None)) == 5
     # Verworfene KI-Vorschlaege: KI-Lauf gemacht, aber nichts uebernommen
@@ -1202,6 +1290,7 @@ def test_has_ki_analyse_uebernommen_filter(tmp_path):
 def test_has_alias_filter(tmp_path):
     """has_alias trennt gemergte Kanon-Objekte von nicht-gemergten Originalen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ha.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -1210,8 +1299,7 @@ def test_has_alias_filter(tmp_path):
     # OBJ_0001 hat zwei Aliase (zwei alte IDs reingefolgt), OBJ_0003 einen.
     # Mehrfach-Eintraege duerfen die Liste nicht duplizieren (EXISTS, nicht JOIN).
     c.executemany(
-        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO aliases (alias_id, canonical_id, merge_quelle) VALUES (?, ?, ?)",
         [
             ("OBJ_0100", "OBJ_0001", "duplikat_gruppen.json"),
             ("OBJ_0101", "OBJ_0001", "manuell"),
@@ -1220,10 +1308,14 @@ def test_has_alias_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_alias=True)] \
-        == ["OBJ_0001", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_alias=False)] \
-        == ["OBJ_0002", "OBJ_0004"]
+    assert [r["obj_id"] for r in repo.list_objects(has_alias=True)] == [
+        "OBJ_0001",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_alias=False)] == [
+        "OBJ_0002",
+        "OBJ_0004",
+    ]
     # None laesst alle durch
     assert len(repo.list_objects(has_alias=None)) == 4
     c.close()
@@ -1232,6 +1324,7 @@ def test_has_alias_filter(tmp_path):
 def test_aliase_min_max_filter(tmp_path):
     """aliase_min/max verfeinert has_alias auf konkrete Merge-Tiefe-Grenzen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "aliamm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -1265,7 +1358,11 @@ def test_aliase_min_max_filter(tmp_path):
     # Grenzfall aliase_min=0: keine Wirkung, alle Objekte
     rows = repo.list_objects(aliase_min=0)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Grenzfall aliase_max=0: nur nicht-gemergte Originale (== has_alias=False)
     rows = repo.list_objects(aliase_max=0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
@@ -1287,6 +1384,7 @@ def test_aliase_min_max_filter(tmp_path):
 def test_aliase_min_max_negativ_wirft(tmp_path):
     """Negative Grenzwerte werfen ValueError (Alias-Anzahl kann nicht negativ sein)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "alian.sqlite3")
     c.commit()
     repo = ObjectRepo(c)
@@ -1300,20 +1398,23 @@ def test_aliase_min_max_negativ_wirft(tmp_path):
 def test_has_ki_analyse_kombinierbar_mit_has_confidence(tmp_path):
     """KI-analysiert ohne Confidence-Wert: noch nicht uebernommener Vorschlag."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hki_combo.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Confidence_Prozent) VALUES (?, ?)",
         [
-            ("OBJ_0001", 80),     # KI-analysiert + Confidence gesetzt
-            ("OBJ_0002", None),   # KI-analysiert, aber Confidence noch leer
-            ("OBJ_0003", 90),     # Confidence gesetzt, aber ohne KI-Lauf (manuell)
-            ("OBJ_0004", None),   # weder noch
+            ("OBJ_0001", 80),  # KI-analysiert + Confidence gesetzt
+            ("OBJ_0002", None),  # KI-analysiert, aber Confidence noch leer
+            ("OBJ_0003", 90),  # Confidence gesetzt, aber ohne KI-Lauf (manuell)
+            ("OBJ_0004", None),  # weder noch
         ],
     )
     c.executemany(
         "INSERT INTO ki_analysen (obj_id, modell, antwort_json) VALUES (?, ?, ?)",
-        [("OBJ_0001", "claude-sonnet-4-6", "{}"),
-         ("OBJ_0002", "claude-sonnet-4-6", "{}")],
+        [
+            ("OBJ_0001", "claude-sonnet-4-6", "{}"),
+            ("OBJ_0002", "claude-sonnet-4-6", "{}"),
+        ],
     )
     c.commit()
     repo = ObjectRepo(c)
@@ -1329,6 +1430,7 @@ def test_has_ki_analyse_kombinierbar_mit_has_confidence(tmp_path):
 def test_has_mineral_filter(tmp_path):
     """has_mineral findet noch nicht mineralogisch identifizierte Objekte."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer) VALUES (?, ?)",
@@ -1336,16 +1438,21 @@ def test_has_mineral_filter(tmp_path):
             ("OBJ_0001", "Quarz"),
             ("OBJ_0002", "Calcit"),
             ("OBJ_0003", None),
-            ("OBJ_0004", ""),       # leer zaehlt wie None
-            ("OBJ_0005", "   "),    # nur Whitespace zaehlt wie None
+            ("OBJ_0004", ""),  # leer zaehlt wie None
+            ("OBJ_0005", "   "),  # nur Whitespace zaehlt wie None
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_mineral=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_mineral=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_mineral=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_mineral=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     # None laesst alle durch
     assert len(repo.list_objects(has_mineral=None)) == 5
     c.close()
@@ -1363,6 +1470,7 @@ def test_has_kategorie_filter(tmp_path):
     Kategorien-Auswahl). Whitespace zaehlt wie leer.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hk.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie) VALUES (?, ?)",
@@ -1377,15 +1485,20 @@ def test_has_kategorie_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_kategorie=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_kategorie=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_kategorie=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_kategorie=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_kategorie=None)) == 6
     # Kombinierbar mit kategorie_in (Schnittmenge): dokumentiert UND
     # konkret aus {Handstueck, Kristall}, ohne Mineral-Korn-Stueck OBJ_0003.
-    rows = repo.list_objects(has_kategorie=True,
-                             kategorie_in=["Handstück", "Kristall"])
+    rows = repo.list_objects(has_kategorie=True, kategorie_in=["Handstück", "Kristall"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -1393,6 +1506,7 @@ def test_has_kategorie_filter(tmp_path):
 def test_has_pruefempfehlungen_filter(tmp_path):
     """has_pruefempfehlungen findet Objekte mit offenen Bestaetigungstests."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hp.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Pruefempfehlungen) VALUES (?, ?)",
@@ -1406,10 +1520,15 @@ def test_has_pruefempfehlungen_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_pruefempfehlungen=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_pruefempfehlungen=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_pruefempfehlungen=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_pruefempfehlungen=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_pruefempfehlungen=None)) == 5
     c.close()
 
@@ -1417,6 +1536,7 @@ def test_has_pruefempfehlungen_filter(tmp_path):
 def test_has_gewicht_filter(tmp_path):
     """has_gewicht trennt gewogene Objekte von ungewogenen; 0/negativ zaehlt wie 'ohne'."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -1424,16 +1544,24 @@ def test_has_gewicht_filter(tmp_path):
             ("OBJ_0001", 125.5),
             ("OBJ_0002", 0.1),
             ("OBJ_0003", None),
-            ("OBJ_0004", 0.0),     # 0 zaehlt wie 'nicht gewogen'
-            ("OBJ_0005", -1.0),    # negative Werte ebenso (defensiv; sollte nicht auftreten)
+            ("OBJ_0004", 0.0),  # 0 zaehlt wie 'nicht gewogen'
+            (
+                "OBJ_0005",
+                -1.0,
+            ),  # negative Werte ebenso (defensiv; sollte nicht auftreten)
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_gewicht=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_gewicht=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_gewicht=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_gewicht=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     # None laesst alle durch
     assert len(repo.list_objects(has_gewicht=None)) == 5
     c.close()
@@ -1442,25 +1570,31 @@ def test_has_gewicht_filter(tmp_path):
 def test_has_wert_filter(tmp_path):
     """has_wert nutzt die Summe aller CHF-Wertfelder (analog statistics.objekte_mit_wert)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hw.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh, Wert_CHF_poliert, "
         "Wert_CHF_Schmuck, Marktwert_Industrie, Wissenschaftlicher_Wert_CHF) "
         "VALUES (?, ?, ?, ?, ?, ?)",
         [
-            ("OBJ_0001", 100.0, None, None, None, None),     # rein roh
-            ("OBJ_0002", None, 50.0, 200.0, None, None),     # zwei Felder gesetzt
-            ("OBJ_0003", None, None, None, None, None),      # gar nichts
-            ("OBJ_0004", 0.0, 0.0, 0.0, 0.0, 0.0),           # alles 0 zaehlt wie 'ohne Wert'
-            ("OBJ_0005", None, None, None, 10.5, None),      # nur Industrie
+            ("OBJ_0001", 100.0, None, None, None, None),  # rein roh
+            ("OBJ_0002", None, 50.0, 200.0, None, None),  # zwei Felder gesetzt
+            ("OBJ_0003", None, None, None, None, None),  # gar nichts
+            ("OBJ_0004", 0.0, 0.0, 0.0, 0.0, 0.0),  # alles 0 zaehlt wie 'ohne Wert'
+            ("OBJ_0005", None, None, None, 10.5, None),  # nur Industrie
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_wert=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0005"]
-    assert [r["obj_id"] for r in repo.list_objects(has_wert=False)] \
-        == ["OBJ_0003", "OBJ_0004"]
+    assert [r["obj_id"] for r in repo.list_objects(has_wert=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0005",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_wert=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # None laesst alle durch
     assert len(repo.list_objects(has_wert=None)) == 5
     c.close()
@@ -1469,6 +1603,7 @@ def test_has_wert_filter(tmp_path):
 def test_has_notizen_filter(tmp_path):
     """has_notizen unterscheidet dokumentierte von undokumentierten Objekten."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hn.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, notizen) VALUES (?, ?)",
@@ -1476,16 +1611,21 @@ def test_has_notizen_filter(tmp_path):
             ("OBJ_0001", "Fund am Sitterufer 2024"),
             ("OBJ_0002", "Vermutlich Pyrit-Einschluss"),
             ("OBJ_0003", None),
-            ("OBJ_0004", ""),         # leer zaehlt wie None
-            ("OBJ_0005", "   "),      # nur Whitespace zaehlt wie None
+            ("OBJ_0004", ""),  # leer zaehlt wie None
+            ("OBJ_0005", "   "),  # nur Whitespace zaehlt wie None
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_notizen=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_notizen=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_notizen=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_notizen=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_notizen=None)) == 5
     c.close()
 
@@ -1493,23 +1633,29 @@ def test_has_notizen_filter(tmp_path):
 def test_has_uv_reaktion_filter(tmp_path):
     """has_uv_reaktion: dokumentierte Fluoreszenz im 365- oder 254-nm-Feld."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "huv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, UV_365nm, UV_254nm) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "blau", None),          # nur 365 nm dokumentiert
-            ("OBJ_0002", None, "schwach gruen"), # nur 254 nm dokumentiert
-            ("OBJ_0003", "keine", "keine"),      # beide dokumentiert (Inhalt egal)
-            ("OBJ_0004", None, None),            # nichts dokumentiert
-            ("OBJ_0005", "", "   "),             # leer/Whitespace zaehlt wie None
+            ("OBJ_0001", "blau", None),  # nur 365 nm dokumentiert
+            ("OBJ_0002", None, "schwach gruen"),  # nur 254 nm dokumentiert
+            ("OBJ_0003", "keine", "keine"),  # beide dokumentiert (Inhalt egal)
+            ("OBJ_0004", None, None),  # nichts dokumentiert
+            ("OBJ_0005", "", "   "),  # leer/Whitespace zaehlt wie None
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_uv_reaktion=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_uv_reaktion=False)] \
-        == ["OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_uv_reaktion=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_uv_reaktion=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_uv_reaktion=None)) == 5
     c.close()
 
@@ -1517,6 +1663,7 @@ def test_has_uv_reaktion_filter(tmp_path):
 def test_has_uv_reaktion_kombinierbar_mit_uv395_bild(tmp_path):
     """UV-Bild ohne dokumentierte Reaktion: typischer Pflege-Hinweis."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "huv2.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, UV_365nm) VALUES (?, ?)",
@@ -1539,23 +1686,29 @@ def test_has_uv_reaktion_kombinierbar_mit_uv395_bild(tmp_path):
 def test_has_strichfarbe_filter(tmp_path):
     """has_strichfarbe: dokumentierter Strichtest (klassische Diagnose-Probe)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hsf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Strichfarbe) VALUES (?, ?)",
         [
-            ("OBJ_0001", "rot"),         # Haematit
-            ("OBJ_0002", "schwarz"),     # Magnetit
-            ("OBJ_0003", "weiss"),       # Quarz (Strich farblos/weiss)
+            ("OBJ_0001", "rot"),  # Haematit
+            ("OBJ_0002", "schwarz"),  # Magnetit
+            ("OBJ_0003", "weiss"),  # Quarz (Strich farblos/weiss)
             ("OBJ_0004", None),
             ("OBJ_0005", "   "),
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_strichfarbe=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_strichfarbe=False)] \
-        == ["OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_strichfarbe=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_strichfarbe=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_strichfarbe=None)) == 5
     c.close()
 
@@ -1563,23 +1716,29 @@ def test_has_strichfarbe_filter(tmp_path):
 def test_has_hcl_reaktion_filter(tmp_path):
     """has_hcl_reaktion: dokumentierter Salzsaeure-Test (Karbonat-Diagnostik)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hhcl.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, HCl_Reaktion) VALUES (?, ?)",
         [
-            ("OBJ_0001", "stark kalt"),     # Calcit
-            ("OBJ_0002", "schwach warm"),   # Dolomit
-            ("OBJ_0003", "keine"),          # Quarz (Nicht-Karbonat dokumentiert)
+            ("OBJ_0001", "stark kalt"),  # Calcit
+            ("OBJ_0002", "schwach warm"),  # Dolomit
+            ("OBJ_0003", "keine"),  # Quarz (Nicht-Karbonat dokumentiert)
             ("OBJ_0004", None),
             ("OBJ_0005", "   "),
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_hcl_reaktion=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_hcl_reaktion=False)] \
-        == ["OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_hcl_reaktion=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_hcl_reaktion=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_hcl_reaktion=None)) == 5
     c.close()
 
@@ -1587,22 +1746,25 @@ def test_has_hcl_reaktion_filter(tmp_path):
 def test_has_mohs_filter(tmp_path):
     """has_mohs: dokumentierte Mohs-Haerte (eines der beiden Bereichsfelder reicht)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hmohs.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 6.5, 7.0),    # voller Bereich Quarz
-            ("OBJ_0002", 5.0, None),   # nur Untergrenze
-            ("OBJ_0003", None, 9.0),   # nur Obergrenze (Korund-Verdacht)
+            ("OBJ_0001", 6.5, 7.0),  # voller Bereich Quarz
+            ("OBJ_0002", 5.0, None),  # nur Untergrenze
+            ("OBJ_0003", None, 9.0),  # nur Obergrenze (Korund-Verdacht)
             ("OBJ_0004", None, None),  # nichts dokumentiert
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_mohs=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_mohs=False)] \
-        == ["OBJ_0004"]
+    assert [r["obj_id"] for r in repo.list_objects(has_mohs=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_mohs=False)] == ["OBJ_0004"]
     assert len(repo.list_objects(has_mohs=None)) == 4
     c.close()
 
@@ -1610,22 +1772,25 @@ def test_has_mohs_filter(tmp_path):
 def test_has_dichte_filter(tmp_path):
     """has_dichte: dokumentierte Dichte (eines der beiden Bereichsfelder reicht)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hdichte.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", 2.65, 2.65),  # Quarz, voller Bereich
-            ("OBJ_0002", 2.7, None),   # nur Untergrenze
-            ("OBJ_0003", None, 5.0),   # nur Obergrenze (Erz-Verdacht)
+            ("OBJ_0002", 2.7, None),  # nur Untergrenze
+            ("OBJ_0003", None, 5.0),  # nur Obergrenze (Erz-Verdacht)
             ("OBJ_0004", None, None),  # nichts dokumentiert
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_dichte=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_dichte=False)] \
-        == ["OBJ_0004"]
+    assert [r["obj_id"] for r in repo.list_objects(has_dichte=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_dichte=False)] == ["OBJ_0004"]
     assert len(repo.list_objects(has_dichte=None)) == 4
     c.close()
 
@@ -1633,6 +1798,7 @@ def test_has_dichte_filter(tmp_path):
 def test_has_farbe_filter(tmp_path):
     """has_farbe: dokumentierte Farbe (Farbe_beobachtet) - primaeres Beschreibungsfeld."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Farbe_beobachtet) VALUES (?, ?)",
@@ -1646,10 +1812,15 @@ def test_has_farbe_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_farbe=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_farbe=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_farbe=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_farbe=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_farbe=None)) == 5
     c.close()
 
@@ -1665,13 +1836,14 @@ def test_has_bruch_filter(tmp_path):
     bruch_in-Mengenfilter und zur Bruch-Sortier-Spalte.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hbr.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch) VALUES (?, ?)",
         [
-            ("OBJ_0001", "muschelig"),   # Quarz/Obsidian (scharfe Kanten)
-            ("OBJ_0002", "splittrig"),   # noch scharfere Kanten
-            ("OBJ_0003", "faserig"),     # Aktinolith
+            ("OBJ_0001", "muschelig"),  # Quarz/Obsidian (scharfe Kanten)
+            ("OBJ_0002", "splittrig"),  # noch scharfere Kanten
+            ("OBJ_0003", "faserig"),  # Aktinolith
             ("OBJ_0004", None),
             ("OBJ_0005", ""),
             ("OBJ_0006", "   "),
@@ -1679,10 +1851,16 @@ def test_has_bruch_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_bruch=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_bruch=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_bruch=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_bruch=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_bruch=None)) == 6
     # Kombinierbar mit bruch_in-Mengenfilter (Schnittmenge): dokumentiert UND
     # scharfkantig (muschelig/splittrig), ohne faserige Aktinolith-Stuecke.
@@ -1702,13 +1880,14 @@ def test_has_magnetismus_filter(tmp_path):
     Ilmenit-Trennung).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hmg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)",
         [
-            ("OBJ_0001", "ja"),         # Magnetit/Pyrrhotin
-            ("OBJ_0002", "schwach"),    # Haematit/Ilmenit
-            ("OBJ_0003", "nein"),       # Quarz/Calcit
+            ("OBJ_0001", "ja"),  # Magnetit/Pyrrhotin
+            ("OBJ_0002", "schwach"),  # Haematit/Ilmenit
+            ("OBJ_0003", "nein"),  # Quarz/Calcit
             ("OBJ_0004", None),
             ("OBJ_0005", ""),
             ("OBJ_0006", "   "),
@@ -1716,15 +1895,20 @@ def test_has_magnetismus_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_magnetismus=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_magnetismus=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_magnetismus=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_magnetismus=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_magnetismus=None)) == 6
     # Kombinierbar mit magnetismus_in (Schnittmenge): dokumentiert UND
     # reagierend (ja/schwach), ohne die inerten Quarz-/Calcit-Stuecke.
-    rows = repo.list_objects(has_magnetismus=True,
-                             magnetismus_in=["ja", "schwach"])
+    rows = repo.list_objects(has_magnetismus=True, magnetismus_in=["ja", "schwach"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -1739,13 +1923,14 @@ def test_has_spaltbarkeit_filter(tmp_path):
     ist - Werkzeug-Setup-Achse vor Praeparier-/Polier-Sitzungen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hsp.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit) VALUES (?, ?)",
         [
-            ("OBJ_0001", "vollkommen"),   # Calcit/Glimmer
-            ("OBJ_0002", "gut"),          # Fluorit
-            ("OBJ_0003", "keine"),        # Quarz/Obsidian
+            ("OBJ_0001", "vollkommen"),  # Calcit/Glimmer
+            ("OBJ_0002", "gut"),  # Fluorit
+            ("OBJ_0003", "keine"),  # Quarz/Obsidian
             ("OBJ_0004", None),
             ("OBJ_0005", ""),
             ("OBJ_0006", "   "),
@@ -1753,15 +1938,22 @@ def test_has_spaltbarkeit_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_spaltbarkeit=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_spaltbarkeit=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_spaltbarkeit=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_spaltbarkeit=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_spaltbarkeit=None)) == 6
     # Kombinierbar mit spaltbarkeit_in (Schnittmenge): dokumentiert UND sauber
     # spaltbar (vollkommen/gut), ohne zaehe Quarz-Brocken (keine).
-    rows = repo.list_objects(has_spaltbarkeit=True,
-                             spaltbarkeit_in=["vollkommen", "gut"])
+    rows = repo.list_objects(
+        has_spaltbarkeit=True, spaltbarkeit_in=["vollkommen", "gut"]
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -1777,13 +1969,14 @@ def test_has_glanz_filter(tmp_path):
     unmittelbar sichtbar ist und keinen Test (Hammer/Saeure/Magnet) braucht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hgl.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz) VALUES (?, ?)",
         [
-            ("OBJ_0001", "glasig"),     # Quarz/Calcit
-            ("OBJ_0002", "metallisch"), # Galenit/Pyrit
-            ("OBJ_0003", "matt"),       # Erdige Mineralien
+            ("OBJ_0001", "glasig"),  # Quarz/Calcit
+            ("OBJ_0002", "metallisch"),  # Galenit/Pyrit
+            ("OBJ_0003", "matt"),  # Erdige Mineralien
             ("OBJ_0004", None),
             ("OBJ_0005", ""),
             ("OBJ_0006", "   "),
@@ -1791,10 +1984,16 @@ def test_has_glanz_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_glanz=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_glanz=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_glanz=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_glanz=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_glanz=None)) == 6
     # Kombinierbar mit glanz_in (Schnittmenge): dokumentiert UND glasig/metallisch
     # fuer die zwei "schwierigen" Foto-Setups (Spiegelungs- vs. Reflex-Lichtfuehrung).
@@ -1813,13 +2012,14 @@ def test_has_transparenz_filter(tmp_path):
     Stuecke ohne Transparenz-Eintrag fuer die Foto-Vorbereitung.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "htr.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz) VALUES (?, ?)",
         [
-            ("OBJ_0001", "durchsichtig"),    # Bergkristall
+            ("OBJ_0001", "durchsichtig"),  # Bergkristall
             ("OBJ_0002", "durchscheinend"),  # Milchquarz/Calcit
-            ("OBJ_0003", "opak"),            # Granit/Sandstein
+            ("OBJ_0003", "opak"),  # Granit/Sandstein
             ("OBJ_0004", None),
             ("OBJ_0005", ""),
             ("OBJ_0006", "   "),
@@ -1827,16 +2027,23 @@ def test_has_transparenz_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_transparenz=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_transparenz=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_transparenz=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_transparenz=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_transparenz=None)) == 6
     # Kombinierbar mit transparenz_in (Schnittmenge): dokumentiert UND Licht-
     # durchlassend (durchsichtig/durchscheinend) fuer Backlight-Foto-Setup,
     # ohne die opaken Stuecke (die direkte Front-Beleuchtung brauchen).
-    rows = repo.list_objects(has_transparenz=True,
-                             transparenz_in=["durchsichtig", "durchscheinend"])
+    rows = repo.list_objects(
+        has_transparenz=True, transparenz_in=["durchsichtig", "durchscheinend"]
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -1851,6 +2058,7 @@ def test_has_beste_verwendung_filter(tmp_path):
     Rueckstaenden oft die letzte Felddatenachse, die ausgefuellt wird.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hbv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
@@ -1865,15 +2073,22 @@ def test_has_beste_verwendung_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_beste_verwendung=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_beste_verwendung=False)] \
-        == ["OBJ_0004", "OBJ_0005", "OBJ_0006"]
+    assert [r["obj_id"] for r in repo.list_objects(has_beste_verwendung=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_beste_verwendung=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+    ]
     assert len(repo.list_objects(has_beste_verwendung=None)) == 6
     # Kombinierbar mit beste_verwendung_in (Schnittmenge): dokumentiert UND
     # Sammler-orientiert (Schmuck/Sammlung), ohne Forschungs-Stuecke.
-    rows = repo.list_objects(has_beste_verwendung=True,
-                             beste_verwendung_in=["Schmuck", "Sammlung"])
+    rows = repo.list_objects(
+        has_beste_verwendung=True, beste_verwendung_in=["Schmuck", "Sammlung"]
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -1881,23 +2096,29 @@ def test_has_beste_verwendung_filter(tmp_path):
 def test_has_kristallsystem_filter(tmp_path):
     """has_kristallsystem: dokumentierter Symmetrietyp (kristallographische Hauptachse)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hks.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
         [
-            ("OBJ_0001", "trigonal"),     # Quarz
-            ("OBJ_0002", "kubisch"),      # Pyrit
-            ("OBJ_0003", "amorph"),       # Obsidian
+            ("OBJ_0001", "trigonal"),  # Quarz
+            ("OBJ_0002", "kubisch"),  # Pyrit
+            ("OBJ_0003", "amorph"),  # Obsidian
             ("OBJ_0004", None),
             ("OBJ_0005", ""),
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_kristallsystem=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
-    assert [r["obj_id"] for r in repo.list_objects(has_kristallsystem=False)] \
-        == ["OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_kristallsystem=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_kristallsystem=False)] == [
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_kristallsystem=None)) == 5
     c.close()
 
@@ -1905,6 +2126,7 @@ def test_has_kristallsystem_filter(tmp_path):
 def test_has_varietaet_filter(tmp_path):
     """has_varietaet: dokumentierte Varietaet (mineralogische Sub-Klassifizierung)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hv.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet) VALUES (?, ?)",
@@ -1918,10 +2140,15 @@ def test_has_varietaet_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_varietaet=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_varietaet=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_varietaet=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_varietaet=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_varietaet=None)) == 5
     c.close()
 
@@ -1929,6 +2156,7 @@ def test_has_varietaet_filter(tmp_path):
 def test_has_reaktionshinweis_filter(tmp_path):
     """has_reaktionshinweis: dokumentierter Reaktions-Kommentar (Begleit-Notiz)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hrh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Reaktionshinweis) VALUES (?, ?)",
@@ -1942,10 +2170,15 @@ def test_has_reaktionshinweis_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_reaktionshinweis=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_reaktionshinweis=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_reaktionshinweis=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_reaktionshinweis=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_reaktionshinweis=None)) == 5
     c.close()
 
@@ -1953,6 +2186,7 @@ def test_has_reaktionshinweis_filter(tmp_path):
 def test_has_gesteinsart_filter(tmp_path):
     """has_gesteinsart: dokumentierte Gesteinsart (petrologische Klassifizierung)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hga.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart) VALUES (?, ?)",
@@ -1966,10 +2200,15 @@ def test_has_gesteinsart_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_gesteinsart=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_gesteinsart=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_gesteinsart=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_gesteinsart=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_gesteinsart=None)) == 5
     c.close()
 
@@ -1977,6 +2216,7 @@ def test_has_gesteinsart_filter(tmp_path):
 def test_has_fundort_filter(tmp_path):
     """has_fundort: dokumentierter Fundort (Standort-Achse der Sammlung)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hfo.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -1990,10 +2230,15 @@ def test_has_fundort_filter(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_fundort=True)] \
-        == ["OBJ_0001", "OBJ_0002"]
-    assert [r["obj_id"] for r in repo.list_objects(has_fundort=False)] \
-        == ["OBJ_0003", "OBJ_0004", "OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_fundort=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_fundort=False)] == [
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     assert len(repo.list_objects(has_fundort=None)) == 5
     c.close()
 
@@ -2001,23 +2246,29 @@ def test_has_fundort_filter(tmp_path):
 def test_has_dimensionen_filter(tmp_path):
     """has_dimensionen: mindestens eine der drei Achsen (Laenge/Breite/Hoehe) gemessen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hd.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", 100.0, 50.0, 30.0),   # alle drei
-            ("OBJ_0002", 120.0, None, None),   # nur Laenge
-            ("OBJ_0003", None, 80.0, None),    # nur Breite
-            ("OBJ_0004", None, None, 25.0),    # nur Hoehe
-            ("OBJ_0005", None, None, None),    # unvermessenes Stueck
+            ("OBJ_0001", 100.0, 50.0, 30.0),  # alle drei
+            ("OBJ_0002", 120.0, None, None),  # nur Laenge
+            ("OBJ_0003", None, 80.0, None),  # nur Breite
+            ("OBJ_0004", None, None, 25.0),  # nur Hoehe
+            ("OBJ_0005", None, None, None),  # unvermessenes Stueck
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    assert [r["obj_id"] for r in repo.list_objects(has_dimensionen=True)] \
-        == ["OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
-    assert [r["obj_id"] for r in repo.list_objects(has_dimensionen=False)] \
-        == ["OBJ_0005"]
+    assert [r["obj_id"] for r in repo.list_objects(has_dimensionen=True)] == [
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
+    assert [r["obj_id"] for r in repo.list_objects(has_dimensionen=False)] == [
+        "OBJ_0005"
+    ]
     assert len(repo.list_objects(has_dimensionen=None)) == 5
     c.close()
 
@@ -2050,13 +2301,16 @@ def test_has_bilder_false_findet_objekte_ohne_bilder(repo):
 def test_has_bilder_ueberschreibt_only_images(tmp_path):
     """Explizites has_bilder=False schlaegt only_images=True (Default-Konflikt)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hb.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
         [("OBJ_0001",), ("OBJ_0002",)],
     )
-    c.execute("INSERT INTO images (obj_id, kategorie, rel_path) "
-              "VALUES ('OBJ_0001', 'Kamera', 'a.jpg')")
+    c.execute(
+        "INSERT INTO images (obj_id, kategorie, rel_path) "
+        "VALUES ('OBJ_0001', 'Kamera', 'a.jpg')"
+    )
     c.commit()
     repo = ObjectRepo(c)
     rows = repo.list_objects(only_images=True, has_bilder=False)
@@ -2067,6 +2321,7 @@ def test_has_bilder_ueberschreibt_only_images(tmp_path):
 def test_bilder_min_max_filter(tmp_path):
     """bilder_min/bilder_max verfeinert has_bilder auf konkrete Foto-Zahlgrenzen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bmm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -2098,7 +2353,11 @@ def test_bilder_min_max_filter(tmp_path):
     # Grenzfall bilder_min=0: keine Wirkung, alle Objekte
     rows = repo.list_objects(bilder_min=0)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Grenzfall bilder_max=0: nur die 0-Foto-Objekte (== has_bilder=False)
     rows = repo.list_objects(bilder_max=0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
@@ -2117,6 +2376,7 @@ def test_bilder_min_max_filter(tmp_path):
 def test_bilder_min_max_negativ_wirft(tmp_path):
     """Negative Grenzwerte werfen ValueError (Foto-Anzahl kann nicht negativ sein)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bmn.sqlite3")
     c.commit()
     repo = ObjectRepo(c)
@@ -2130,6 +2390,7 @@ def test_bilder_min_max_negativ_wirft(tmp_path):
 def test_funddatum_iso_range_filter(tmp_path):
     """Tagesgenauer Funddatum-Filter ueber ISO-Strings (lexikographisch)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "fd.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
@@ -2157,6 +2418,7 @@ def test_funddatum_iso_range_filter(tmp_path):
 
 def test_funddatum_jahr_range_filter(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "y.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
@@ -2165,8 +2427,8 @@ def test_funddatum_jahr_range_filter(tmp_path):
             ("OBJ_0002", "2020-08-01"),
             ("OBJ_0003", "2022-01-01"),
             ("OBJ_0004", "2024-11-30"),
-            ("OBJ_0005", ""),          # ohne Funddatum → faellt raus
-            ("OBJ_0006", "kein-datum"),# ungueltig → faellt raus
+            ("OBJ_0005", ""),  # ohne Funddatum → faellt raus
+            ("OBJ_0006", "kein-datum"),  # ungueltig → faellt raus
         ],
     )
     c.commit()
@@ -2185,6 +2447,7 @@ def test_funddatum_jahr_range_filter(tmp_path):
 def test_funddatum_jahr_in_filter(tmp_path):
     """funddatum_jahr_in akzeptiert diskrete Jahresmenge ('2018 ODER 2022 ODER 2024')."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "yi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
@@ -2215,11 +2478,15 @@ def test_funddatum_jahr_in_filter(tmp_path):
     rows = repo.list_objects(funddatum_jahr_in=[1999])
     assert rows == []
     # Kombiniert mit Bereichsfilter (Schnittmenge): {2018,2020,2024} ∩ [2020..2023]
-    rows = repo.list_objects(funddatum_jahr_in=[2018, 2020, 2024],
-                              funddatum_jahr_min=2020, funddatum_jahr_max=2023)
+    rows = repo.list_objects(
+        funddatum_jahr_in=[2018, 2020, 2024],
+        funddatum_jahr_min=2020,
+        funddatum_jahr_max=2023,
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Ungueltige Jahresangaben (ausserhalb 1800..2999) -> ValueError
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Jahre"):
         repo.list_objects(funddatum_jahr_in=[2020, 9999])
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Jahre"):
@@ -2230,6 +2497,7 @@ def test_funddatum_jahr_in_filter(tmp_path):
 def test_funddatum_monat_in_filter(tmp_path):
     """funddatum_monat_in waehlt mehrere Monate aus (Berg-Saison Juli ODER August)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "monat_in.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
@@ -2239,7 +2507,7 @@ def test_funddatum_monat_in_filter(tmp_path):
             ("OBJ_0003", "2022-12-10"),  # Dezember (Boerse)
             ("OBJ_0004", "2024-02-01"),  # Februar (Tucson)
             ("OBJ_0005", "2024-03-20"),
-            ("OBJ_0006", "2024"),         # ohne Monatsteil
+            ("OBJ_0006", "2024"),  # ohne Monatsteil
             ("OBJ_0007", None),
         ],
     )
@@ -2265,6 +2533,7 @@ def test_funddatum_monat_in_filter(tmp_path):
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Validierung
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Monate"):
         repo.list_objects(funddatum_monat_in=[7, 13])
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Monate"):
@@ -2282,6 +2551,7 @@ def test_funddatum_wochentag_in_filter(tmp_path):
     2024-07-18 ein Donnerstag, 2024-07-19 ein Freitag.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wt_in.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
@@ -2293,10 +2563,10 @@ def test_funddatum_wochentag_in_filter(tmp_path):
             ("OBJ_0005", "2024-07-19"),  # Fr
             ("OBJ_0006", "2024-07-13"),  # Sa
             ("OBJ_0007", "2024-07-14"),  # So
-            ("OBJ_0008", "2024-07"),      # ohne Tag -> faellt raus
-            ("OBJ_0009", "2024"),          # nur Jahr -> faellt raus
-            ("OBJ_0010", "2024-02-30"),   # ungueltiger Kalender-Tag -> faellt raus
-            ("OBJ_0011", "unbekannt"),    # Freitext -> faellt raus
+            ("OBJ_0008", "2024-07"),  # ohne Tag -> faellt raus
+            ("OBJ_0009", "2024"),  # nur Jahr -> faellt raus
+            ("OBJ_0010", "2024-02-30"),  # ungueltiger Kalender-Tag -> faellt raus
+            ("OBJ_0011", "unbekannt"),  # Freitext -> faellt raus
             ("OBJ_0012", None),
             ("OBJ_0013", ""),
         ],
@@ -2309,7 +2579,12 @@ def test_funddatum_wochentag_in_filter(tmp_path):
     # Nur Werktage (Mo..Fr)
     rows = repo.list_objects(funddatum_wochentag_in=[1, 2, 3, 4, 5])
     assert sorted(r["obj_id"] for r in rows) == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004", "OBJ_0005"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     # Einzelner Wochentag: nur Samstag
     rows = repo.list_objects(funddatum_wochentag_in=[6])
     assert [r["obj_id"] for r in rows] == ["OBJ_0006"]
@@ -2320,11 +2595,11 @@ def test_funddatum_wochentag_in_filter(tmp_path):
     rows = repo.list_objects(funddatum_wochentag_in=[])
     assert len(rows) == 13
     # Kombiniert mit Jahres-Bereich (Schnittmenge)
-    rows = repo.list_objects(funddatum_wochentag_in=[6, 7],
-                              funddatum_jahr_min=2024)
+    rows = repo.list_objects(funddatum_wochentag_in=[6, 7], funddatum_jahr_min=2024)
     assert sorted(r["obj_id"] for r in rows) == ["OBJ_0006", "OBJ_0007"]
     # Validierung: 0 und 8 sind ungueltig (nicht in ISO-Range 1..7)
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Wochentage"):
         repo.list_objects(funddatum_wochentag_in=[0])
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Wochentage"):
@@ -2343,25 +2618,26 @@ def test_funddatum_quartal_in_filter(tmp_path):
     Munich-Show" ohne dass 12 einzelne Monate aufgezaehlt werden muessen.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "quartal_in.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-01-31"),   # Q1 (Rand)
-            ("OBJ_0002", "2024-02-14"),   # Q1
-            ("OBJ_0003", "2024-03-31"),   # Q1 (Rand)
-            ("OBJ_0004", "2023-04-01"),   # Q2 (Rand)
-            ("OBJ_0005", "2023-06-15"),   # Q2 (Rand)
-            ("OBJ_0006", "2022-07-01"),   # Q3
-            ("OBJ_0007", "2022-09-30"),   # Q3 (Rand)
-            ("OBJ_0008", "2021-10-01"),   # Q4 (Rand)
-            ("OBJ_0009", "2021-12-31"),   # Q4 (Rand)
-            ("OBJ_0010", "2020"),         # ohne Monatsteil
-            ("OBJ_0011", None),           # NULL
-            ("OBJ_0012", ""),             # leer
-            ("OBJ_0013", "kein-datum"),   # kaputt
-            ("OBJ_0014", "2024-00-15"),   # Monat 00 - darf NICHT als Q1 zaehlen
-            ("OBJ_0015", "2024-13-15"),   # Monat 13 - darf NICHT als Q5 zaehlen
+            ("OBJ_0001", "2024-01-31"),  # Q1 (Rand)
+            ("OBJ_0002", "2024-02-14"),  # Q1
+            ("OBJ_0003", "2024-03-31"),  # Q1 (Rand)
+            ("OBJ_0004", "2023-04-01"),  # Q2 (Rand)
+            ("OBJ_0005", "2023-06-15"),  # Q2 (Rand)
+            ("OBJ_0006", "2022-07-01"),  # Q3
+            ("OBJ_0007", "2022-09-30"),  # Q3 (Rand)
+            ("OBJ_0008", "2021-10-01"),  # Q4 (Rand)
+            ("OBJ_0009", "2021-12-31"),  # Q4 (Rand)
+            ("OBJ_0010", "2020"),  # ohne Monatsteil
+            ("OBJ_0011", None),  # NULL
+            ("OBJ_0012", ""),  # leer
+            ("OBJ_0013", "kein-datum"),  # kaputt
+            ("OBJ_0014", "2024-00-15"),  # Monat 00 - darf NICHT als Q1 zaehlen
+            ("OBJ_0015", "2024-13-15"),  # Monat 13 - darf NICHT als Q5 zaehlen
         ],
     )
     c.commit()
@@ -2381,18 +2657,32 @@ def test_funddatum_quartal_in_filter(tmp_path):
     # Mengen-Auswahl: Q1 ODER Q4 (Boersen-Kalender Tucson/Munich)
     rows = repo.list_objects(funddatum_quartal_in=[1, 4])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0008", "OBJ_0009",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0008",
+        "OBJ_0009",
     ]
     # Tupel akzeptiert
     rows = repo.list_objects(funddatum_quartal_in=(2, 3))
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0004", "OBJ_0005", "OBJ_0006", "OBJ_0007",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
     ]
     # Alle vier Quartale entspricht "alle Objekte mit gueltigem Monatsteil"
     rows = repo.list_objects(funddatum_quartal_in=[1, 2, 3, 4])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004", "OBJ_0005",
-        "OBJ_0006", "OBJ_0007", "OBJ_0008", "OBJ_0009",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
+        "OBJ_0008",
+        "OBJ_0009",
     ]
     # Leere Liste -> kein Filter (alle 15 Objekte)
     rows = repo.list_objects(funddatum_quartal_in=[])
@@ -2405,6 +2695,7 @@ def test_funddatum_quartal_in_filter(tmp_path):
     assert [r["obj_id"] for r in rows] == ["OBJ_0003"]
     # Validierung
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Quartale"):
         repo.list_objects(funddatum_quartal_in=[1, 5])
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Quartale"):
@@ -2423,22 +2714,23 @@ def test_funddatum_halbjahr_in_filter(tmp_path):
     H1 ODER Herbst-Kampagne H2") und Halbjahres-Buchhaltung.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "halbjahr_in.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-01-15"),   # H1 (Rand-Januar)
-            ("OBJ_0002", "2024-03-20"),   # H1 (Mitte)
-            ("OBJ_0003", "2024-06-30"),   # H1 (Rand-Juni)
-            ("OBJ_0004", "2023-07-01"),   # H2 (Rand-Juli)
-            ("OBJ_0005", "2023-10-15"),   # H2 (Mitte)
-            ("OBJ_0006", "2022-12-31"),   # H2 (Rand-Dezember)
-            ("OBJ_0007", "2021"),         # ohne Monatsteil
-            ("OBJ_0008", None),           # NULL
-            ("OBJ_0009", ""),             # leer
-            ("OBJ_0010", "kein-datum"),   # kaputt
-            ("OBJ_0011", "2024-00-15"),   # Monat 00 - darf NICHT als H1 zaehlen
-            ("OBJ_0012", "2024-13-15"),   # Monat 13 - darf NICHT als H3 zaehlen
+            ("OBJ_0001", "2024-01-15"),  # H1 (Rand-Januar)
+            ("OBJ_0002", "2024-03-20"),  # H1 (Mitte)
+            ("OBJ_0003", "2024-06-30"),  # H1 (Rand-Juni)
+            ("OBJ_0004", "2023-07-01"),  # H2 (Rand-Juli)
+            ("OBJ_0005", "2023-10-15"),  # H2 (Mitte)
+            ("OBJ_0006", "2022-12-31"),  # H2 (Rand-Dezember)
+            ("OBJ_0007", "2021"),  # ohne Monatsteil
+            ("OBJ_0008", None),  # NULL
+            ("OBJ_0009", ""),  # leer
+            ("OBJ_0010", "kein-datum"),  # kaputt
+            ("OBJ_0011", "2024-00-15"),  # Monat 00 - darf NICHT als H1 zaehlen
+            ("OBJ_0012", "2024-13-15"),  # Monat 13 - darf NICHT als H3 zaehlen
         ],
     )
     c.commit()
@@ -2452,8 +2744,12 @@ def test_funddatum_halbjahr_in_filter(tmp_path):
     # Beide Halbjahre = alle Objekte mit gueltigem Monatsteil
     rows = repo.list_objects(funddatum_halbjahr_in=[1, 2])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003",
-        "OBJ_0004", "OBJ_0005", "OBJ_0006",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
     ]
     # Tupel akzeptiert
     rows = repo.list_objects(funddatum_halbjahr_in=(2,))
@@ -2472,6 +2768,7 @@ def test_funddatum_halbjahr_in_filter(tmp_path):
     assert [r["obj_id"] for r in rows] == ["OBJ_0004"]
     # Validierung
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Halbjahre"):
         repo.list_objects(funddatum_halbjahr_in=[1, 3])
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Halbjahre"):
@@ -2487,15 +2784,16 @@ def test_funddatum_jahrzehnt_in_filter(tmp_path):
     Spiegelt funddatum_jahr_in, gruppiert aber per Integer-Div durch 10.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "di.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "1985-05-13"),   # 1980er
-            ("OBJ_0002", "1989-11-30"),   # 1980er (rand)
-            ("OBJ_0003", "1990-01-01"),   # 1990er (rand)
-            ("OBJ_0004", "2015-08-01"),   # 2010er
-            ("OBJ_0005", "2024-11-30"),   # 2020er
+            ("OBJ_0001", "1985-05-13"),  # 1980er
+            ("OBJ_0002", "1989-11-30"),  # 1980er (rand)
+            ("OBJ_0003", "1990-01-01"),  # 1990er (rand)
+            ("OBJ_0004", "2015-08-01"),  # 2010er
+            ("OBJ_0005", "2024-11-30"),  # 2020er
             ("OBJ_0006", ""),
             ("OBJ_0007", "kein-datum"),
         ],
@@ -2518,11 +2816,11 @@ def test_funddatum_jahrzehnt_in_filter(tmp_path):
     rows = repo.list_objects(funddatum_jahrzehnt_in=[1900])
     assert rows == []
     # Kombiniert mit Jahres-Bereichsfilter (Schnittmenge: 1980er ∩ [1986..1989])
-    rows = repo.list_objects(funddatum_jahrzehnt_in=[1980],
-                              funddatum_jahr_min=1986)
+    rows = repo.list_objects(funddatum_jahrzehnt_in=[1980], funddatum_jahr_min=1986)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Validierung: Nicht-Dekaden-Startzahlen sind ein Programmierfehler
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Jahrzehnte"):
         repo.list_objects(funddatum_jahrzehnt_in=[1985])  # nicht durch 10 teilbar
     with _pytest.raises(ValueError, match="Unbekannte Funddatum-Jahrzehnte"):
@@ -2535,17 +2833,18 @@ def test_funddatum_jahrzehnt_in_filter(tmp_path):
 def test_funddatum_monat_filter(tmp_path):
     """Saison-Filter ueber alle Jahre: 'alle Juli-Funde' unabhaengig vom Jahr."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "monat.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
             ("OBJ_0001", "2020-07-15"),
-            ("OBJ_0002", "2021-07-20"),   # auch Juli, anderes Jahr
-            ("OBJ_0003", "2022-08-10"),   # August - faellt raus
+            ("OBJ_0002", "2021-07-20"),  # auch Juli, anderes Jahr
+            ("OBJ_0003", "2022-08-10"),  # August - faellt raus
             ("OBJ_0004", "2024-07-01"),
-            ("OBJ_0005", "2024"),         # ohne Monatsteil - faellt raus
-            ("OBJ_0006", ""),             # leer - faellt raus
-            ("OBJ_0007", None),           # NULL - faellt raus
+            ("OBJ_0005", "2024"),  # ohne Monatsteil - faellt raus
+            ("OBJ_0006", ""),  # leer - faellt raus
+            ("OBJ_0007", None),  # NULL - faellt raus
         ],
     )
     c.commit()
@@ -2561,20 +2860,22 @@ def test_funddatum_monat_filter(tmp_path):
 def test_funddatum_monat_kombiniert_mit_jahresbereich(tmp_path):
     """Schnittmenge mit Jahres-Filter: 'Juli-Funde 2021-2024'."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "m_y.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2019-07-15"),   # Juli, aber zu alt
+            ("OBJ_0001", "2019-07-15"),  # Juli, aber zu alt
             ("OBJ_0002", "2021-07-20"),
             ("OBJ_0003", "2024-07-01"),
-            ("OBJ_0004", "2024-08-01"),   # August - faellt raus
+            ("OBJ_0004", "2024-08-01"),  # August - faellt raus
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    rows = repo.list_objects(funddatum_monat=7,
-                              funddatum_jahr_min=2021, funddatum_jahr_max=2024)
+    rows = repo.list_objects(
+        funddatum_monat=7, funddatum_jahr_min=2021, funddatum_jahr_max=2024
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002", "OBJ_0003"]
     c.close()
 
@@ -2582,8 +2883,11 @@ def test_funddatum_monat_kombiniert_mit_jahresbereich(tmp_path):
 def test_funddatum_monat_ungueltig_wirft_value_error(tmp_path):
     """Tippfehler 0/13/-1 erzeugen einen klaren Fehler statt eines leeren Ergebnisses."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "x.sqlite3")
-    c.execute("INSERT INTO objects (obj_id, Funddatum) VALUES ('OBJ_0001', '2024-07-01')")
+    c.execute(
+        "INSERT INTO objects (obj_id, Funddatum) VALUES ('OBJ_0001', '2024-07-01')"
+    )
     c.commit()
     repo = ObjectRepo(c)
     with pytest.raises(ValueError, match="funddatum_monat"):
@@ -2597,14 +2901,15 @@ def test_funddatum_monat_ungueltig_wirft_value_error(tmp_path):
 
 def test_wert_min_max_filter(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "w.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh, Wert_CHF_poliert) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 10.0, 20.0),   # 30
+            ("OBJ_0001", 10.0, 20.0),  # 30
             ("OBJ_0002", 100.0, None),  # 100
             ("OBJ_0003", None, 500.0),  # 500
-            ("OBJ_0004", None, None),   # 0
+            ("OBJ_0004", None, None),  # 0
         ],
     )
     c.commit()
@@ -2626,6 +2931,7 @@ def test_wert_chf_schmuck_min_max_filter(tmp_path):
     Filter (spiegelt die gewicht_-/laenge_-/mohs_-/dichte_-Konvention).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wcs.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_Schmuck, Wert_CHF_roh, "
@@ -2651,8 +2957,7 @@ def test_wert_chf_schmuck_min_max_filter(tmp_path):
     rows = repo.list_objects(wert_chf_schmuck_min=500.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Mittleres Segment (Cabochon-Vorstufe): 100-500 CHF
-    rows = repo.list_objects(wert_chf_schmuck_min=100.0,
-                             wert_chf_schmuck_max=500.0)
+    rows = repo.list_objects(wert_chf_schmuck_min=100.0, wert_chf_schmuck_max=500.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     # Kleine Anhaenger-Kategorie: <= 100 CHF
     rows = repo.list_objects(wert_chf_schmuck_max=100.0)
@@ -2683,6 +2988,7 @@ def test_wissenschaftlicher_wert_min_max_filter(tmp_path):
     Konvention).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wwc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wissenschaftlicher_Wert_CHF, "
@@ -2708,8 +3014,9 @@ def test_wissenschaftlicher_wert_min_max_filter(tmp_path):
     rows = repo.list_objects(wissenschaftlicher_wert_min=1000.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Mittleres Segment (Referenzstuecke): 100-500 CHF
-    rows = repo.list_objects(wissenschaftlicher_wert_min=100.0,
-                             wissenschaftlicher_wert_max=500.0)
+    rows = repo.list_objects(
+        wissenschaftlicher_wert_min=100.0, wissenschaftlicher_wert_max=500.0
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     # Kleine Publikations-Belege: <= 100 CHF
     rows = repo.list_objects(wissenschaftlicher_wert_max=100.0)
@@ -2738,6 +3045,7 @@ def test_marktwert_industrie_min_max_filter(tmp_path):
     dem Filter (spiegelt die gewicht_-/laenge_-/mohs_-/dichte_-Konvention).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wmi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Marktwert_Industrie, "
@@ -2763,8 +3071,9 @@ def test_marktwert_industrie_min_max_filter(tmp_path):
     rows = repo.list_objects(marktwert_industrie_min=500.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Mittleres Segment (Restposten-Vorstufe): 100-500 CHF
-    rows = repo.list_objects(marktwert_industrie_min=100.0,
-                             marktwert_industrie_max=500.0)
+    rows = repo.list_objects(
+        marktwert_industrie_min=100.0, marktwert_industrie_max=500.0
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     # Kleine Restposten-Kategorie: <= 100 CHF
     rows = repo.list_objects(marktwert_industrie_max=100.0)
@@ -2794,6 +3103,7 @@ def test_wert_usd_talisman_min_max_filter(tmp_path):
     automatisch aus dem Filter.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wut.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_USD_Talisman, "
@@ -2819,8 +3129,7 @@ def test_wert_usd_talisman_min_max_filter(tmp_path):
     rows = repo.list_objects(wert_usd_talisman_min=500.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Mittleres Segment (Etsy-Kandidaten): 100-500 USD
-    rows = repo.list_objects(wert_usd_talisman_min=100.0,
-                             wert_usd_talisman_max=500.0)
+    rows = repo.list_objects(wert_usd_talisman_min=100.0, wert_usd_talisman_max=500.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     # Kleine Roll-Stein-Kategorie: <= 100 USD
     rows = repo.list_objects(wert_usd_talisman_max=100.0)
@@ -2852,6 +3161,7 @@ def test_wert_chf_roh_und_poliert_min_max_filter(tmp_path):
     Stuecke fallen automatisch aus dem jeweiligen Filter.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wrp.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh, Wert_CHF_poliert, "
@@ -2911,16 +3221,17 @@ def test_wert_pro_gewicht_min_max_filter(tmp_path):
     mohs_-/dichte_-Konvention).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "wpgf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g, Wert_CHF_roh) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 100.0, 500.0),   # 5.0 CHF/g (Sammler-Bergkristall)
-            ("OBJ_0002", 2.0, 200.0),     # 100.0 CHF/g (Rubin-Splitter)
-            ("OBJ_0003", 500.0, 50.0),    # 0.1 CHF/g (Handstueck)
-            ("OBJ_0004", None, 300.0),    # Gewicht NULL -> Filter uebergangen
-            ("OBJ_0005", 0.0, 100.0),     # Gewicht 0 -> Filter uebergangen
-            ("OBJ_0006", 10.0, 0.0),      # 0.0 CHF/g (wertloses Stueck)
+            ("OBJ_0001", 100.0, 500.0),  # 5.0 CHF/g (Sammler-Bergkristall)
+            ("OBJ_0002", 2.0, 200.0),  # 100.0 CHF/g (Rubin-Splitter)
+            ("OBJ_0003", 500.0, 50.0),  # 0.1 CHF/g (Handstueck)
+            ("OBJ_0004", None, 300.0),  # Gewicht NULL -> Filter uebergangen
+            ("OBJ_0005", 0.0, 100.0),  # Gewicht 0 -> Filter uebergangen
+            ("OBJ_0006", 10.0, 0.0),  # 0.0 CHF/g (wertloses Stueck)
         ],
     )
     c.commit()
@@ -2949,6 +3260,7 @@ def test_wert_pro_gewicht_min_max_filter(tmp_path):
 
 def test_sort_by_gesamtwert_chf_desc(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "s.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_roh) VALUES (?, ?)",
@@ -2982,6 +3294,7 @@ def test_sort_by_wert_chf_schmuck(tmp_path):
     Achsen wie Gewicht_g/Mohs_Haerte_min).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ws.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_CHF_Schmuck, "
@@ -3006,17 +3319,32 @@ def test_sort_by_wert_chf_schmuck(tmp_path):
     # DESC: hoechster Schmuck-Wert zuerst, NULL ans Ende
     rows = repo.list_objects(sort_by="Wert_CHF_Schmuck", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0002", "OBJ_0005", "OBJ_0001", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # ASC: niedrigster Schmuck-Wert zuerst, NULL immer noch ans Ende
     rows = repo.list_objects(sort_by="Wert_CHF_Schmuck", sort_desc=False)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0001", "OBJ_0005", "OBJ_0002", "OBJ_0004"]
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0005",
+        "OBJ_0002",
+        "OBJ_0004",
+    ]
     # Kontrast zu gesamtwert_chf DESC: hier steht OBJ_0003 oben
     # (Wissenschafts-Wert 5000) und OBJ_0004 (Industrie 2000) auf Rang 2 -
     # die Schmuck-Reihenfolge unterscheidet sich davon fundamental.
     rows = repo.list_objects(sort_by="gesamtwert_chf", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0004", "OBJ_0002", "OBJ_0005", "OBJ_0001"]
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+    ]
     c.close()
 
 
@@ -3031,6 +3359,7 @@ def test_sort_by_wissenschaftlicher_wert_chf(tmp_path):
     /Museums-Wert. NULL-Eintraege wandern via _order_by_clause ans Listenende.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ww.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wissenschaftlicher_Wert_CHF, "
@@ -3055,17 +3384,32 @@ def test_sort_by_wissenschaftlicher_wert_chf(tmp_path):
     # DESC: hoechster Wissenschafts-Wert zuerst, NULL ans Ende
     rows = repo.list_objects(sort_by="Wissenschaftlicher_Wert_CHF", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0002", "OBJ_0005", "OBJ_0001", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # ASC: niedrigster Wissenschafts-Wert zuerst, NULL immer noch ans Ende
     rows = repo.list_objects(sort_by="Wissenschaftlicher_Wert_CHF", sort_desc=False)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0001", "OBJ_0005", "OBJ_0002", "OBJ_0004"]
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0005",
+        "OBJ_0002",
+        "OBJ_0004",
+    ]
     # Kontrast zu gesamtwert_chf DESC: hier steht OBJ_0003 oben (Schmuck 5000)
     # und OBJ_0004 (Industrie 2000) auf Rang 2 - die Wissenschafts-Reihenfolge
     # unterscheidet sich fundamental.
     rows = repo.list_objects(sort_by="gesamtwert_chf", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0004", "OBJ_0002", "OBJ_0005", "OBJ_0001"]
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+    ]
     c.close()
 
 
@@ -3082,10 +3426,10 @@ def test_sort_by_wert_chf_roh_und_poliert(tmp_path):
     Sortier-Achsen wie Gewicht_g/Mohs_Haerte_min).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "rp.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, Wert_CHF_roh, Wert_CHF_poliert) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO objects (obj_id, Wert_CHF_roh, Wert_CHF_poliert) VALUES (?, ?, ?)",
         [
             # OBJ_0001: mittlerer Roh-Wert, kein Poliert-Wert
             ("OBJ_0001", 300.0, None),
@@ -3108,22 +3452,42 @@ def test_sort_by_wert_chf_roh_und_poliert(tmp_path):
     # DESC: hoechster Roh-Wert zuerst, NULL ans Ende
     rows = repo.list_objects(sort_by="Wert_CHF_roh", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0002", "OBJ_0005", "OBJ_0001", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # ASC: niedrigster Roh-Wert zuerst, NULL immer noch ans Ende
     rows = repo.list_objects(sort_by="Wert_CHF_roh", sort_desc=False)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0001", "OBJ_0005", "OBJ_0002", "OBJ_0004"]
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0005",
+        "OBJ_0002",
+        "OBJ_0004",
+    ]
     # Poliert-Achse: OBJ_0003 (5000) oben, OBJ_0004 (2000) auf Rang 2,
     # dann drei NULL-Eintraege in obj_id-Reihenfolge ans Ende
     rows = repo.list_objects(sort_by="Wert_CHF_poliert", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0004", "OBJ_0001", "OBJ_0002", "OBJ_0005"]
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0005",
+    ]
     # Kontrast zu gesamtwert_chf DESC: OBJ_0003 (50+5000=5050) oben,
     # OBJ_0004 (0+2000=2000) auf Rang 2 - die Wert-Summen-Reihenfolge
     # unterscheidet sich fundamental von der reinen Roh-Achse.
     rows = repo.list_objects(sort_by="gesamtwert_chf", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0004", "OBJ_0002", "OBJ_0005", "OBJ_0001"]
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+    ]
     c.close()
 
 
@@ -3141,6 +3505,7 @@ def test_sort_by_marktwert_industrie(tmp_path):
     anderen Einzelfeld-Sortier-Achsen wie Gewicht_g/Mohs_Haerte_min).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Marktwert_Industrie, "
@@ -3165,17 +3530,32 @@ def test_sort_by_marktwert_industrie(tmp_path):
     # DESC: hoechster Industrie-Wert zuerst, NULL ans Ende
     rows = repo.list_objects(sort_by="Marktwert_Industrie", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0002", "OBJ_0005", "OBJ_0001", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # ASC: niedrigster Industrie-Wert zuerst, NULL immer noch ans Ende
     rows = repo.list_objects(sort_by="Marktwert_Industrie", sort_desc=False)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0001", "OBJ_0005", "OBJ_0002", "OBJ_0004"]
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0005",
+        "OBJ_0002",
+        "OBJ_0004",
+    ]
     # Kontrast zu gesamtwert_chf DESC: hier steht OBJ_0003 oben (Schmuck 5000)
     # und OBJ_0004 (Wissenschaft 2000) auf Rang 2 - die Industrie-Reihenfolge
     # unterscheidet sich fundamental.
     rows = repo.list_objects(sort_by="gesamtwert_chf", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0004", "OBJ_0002", "OBJ_0005", "OBJ_0001"]
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+    ]
     c.close()
 
 
@@ -3194,6 +3574,7 @@ def test_sort_by_wert_usd_talisman(tmp_path):
     Sortier-Achsen wie Gewicht_g/Mohs_Haerte_min).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ut.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Wert_USD_Talisman, "
@@ -3223,11 +3604,21 @@ def test_sort_by_wert_usd_talisman(tmp_path):
     # DESC: hoechster Talisman-Wert zuerst, NULL ans Ende
     rows = repo.list_objects(sort_by="Wert_USD_Talisman", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0002", "OBJ_0005", "OBJ_0001", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0002",
+        "OBJ_0005",
+        "OBJ_0001",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # ASC: niedrigster Talisman-Wert zuerst, NULL immer noch ans Ende
     rows = repo.list_objects(sort_by="Wert_USD_Talisman", sort_desc=False)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0001", "OBJ_0005", "OBJ_0002", "OBJ_0004"]
+        "OBJ_0003",
+        "OBJ_0001",
+        "OBJ_0005",
+        "OBJ_0002",
+        "OBJ_0004",
+    ]
     # Kontrast zu gesamtwert_chf DESC: hier steht OBJ_0003 oben (Schmuck 5000)
     # und OBJ_0004 (Wissenschaft 2000) auf Rang 2 - Wert_USD_Talisman fliesst
     # bewusst NICHT in die CHF-Summe ein (USD-Denomination), sodass die
@@ -3235,12 +3626,18 @@ def test_sort_by_wert_usd_talisman(tmp_path):
     # fundamental unterscheidet.
     rows = repo.list_objects(sort_by="gesamtwert_chf", sort_desc=True)
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0003", "OBJ_0004", "OBJ_0001", "OBJ_0002", "OBJ_0005"]
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0005",
+    ]
     c.close()
 
 
 def test_kristallsystem_und_beste_verwendung_filter(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "k.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem, Beste_Verwendung) "
@@ -3266,6 +3663,7 @@ def test_kristallsystem_und_beste_verwendung_filter(tmp_path):
 
 def test_gewicht_min_max_filter(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gewicht_g) VALUES (?, ?)",
@@ -3273,7 +3671,7 @@ def test_gewicht_min_max_filter(tmp_path):
             ("OBJ_0001", 5.0),
             ("OBJ_0002", 50.0),
             ("OBJ_0003", 500.0),
-            ("OBJ_0004", None),     # ohne Gewicht → faellt aus min-Filter raus
+            ("OBJ_0004", None),  # ohne Gewicht → faellt aus min-Filter raus
         ],
     )
     c.commit()
@@ -3293,6 +3691,7 @@ def test_gewicht_min_max_filter(tmp_path):
 def test_laenge_min_max_filter(tmp_path):
     """Vitrinen-/Sortierkasten-Auswahl per Laenge_mm-Bereich."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "lm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm) VALUES (?, ?)",
@@ -3300,7 +3699,7 @@ def test_laenge_min_max_filter(tmp_path):
             ("OBJ_0001", 30.0),
             ("OBJ_0002", 80.0),
             ("OBJ_0003", 200.0),
-            ("OBJ_0004", None),     # ohne Vermessung -> faellt aus min-Filter raus
+            ("OBJ_0004", None),  # ohne Vermessung -> faellt aus min-Filter raus
         ],
     )
     c.commit()
@@ -3320,6 +3719,7 @@ def test_laenge_min_max_filter(tmp_path):
 def test_breite_min_max_filter(tmp_path):
     """Breiten-Filter analog Laenge_min/_max (Vitrinen-Auswahl auf zweiter Achse)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Breite_mm) VALUES (?, ?)",
@@ -3344,6 +3744,7 @@ def test_breite_min_max_filter(tmp_path):
 def test_hoehe_min_max_filter(tmp_path):
     """Hoehen-Filter analog Laenge_min/_max (Vitrinen-Auswahl auf dritter Achse)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hm.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Hoehe_mm) VALUES (?, ?)",
@@ -3368,20 +3769,20 @@ def test_hoehe_min_max_filter(tmp_path):
 def test_dimensionen_filter_kombiniert(tmp_path):
     """Vitrinen-Auswahl: alle drei Achsen gleichzeitig (passt in 100x100x50 Fach?)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "dim.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", 80.0, 60.0, 30.0),    # passt komplett
-            ("OBJ_0002", 80.0, 60.0, 80.0),    # zu hoch
-            ("OBJ_0003", 120.0, 60.0, 30.0),   # zu lang
-            ("OBJ_0004", 80.0, 120.0, 30.0),   # zu breit
+            ("OBJ_0001", 80.0, 60.0, 30.0),  # passt komplett
+            ("OBJ_0002", 80.0, 60.0, 80.0),  # zu hoch
+            ("OBJ_0003", 120.0, 60.0, 30.0),  # zu lang
+            ("OBJ_0004", 80.0, 120.0, 30.0),  # zu breit
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
-    rows = repo.list_objects(
-        laenge_max=100.0, breite_max=100.0, hoehe_max=50.0)
+    rows = repo.list_objects(laenge_max=100.0, breite_max=100.0, hoehe_max=50.0)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     c.close()
 
@@ -3397,16 +3798,17 @@ def test_volumen_min_max_filter(tmp_path):
     Filter).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Laenge_mm, Breite_mm, Hoehe_mm) "
         "VALUES (?, ?, ?, ?)",
         [
-            ("OBJ_0001", 120.0, 80.0, 40.0),   # 384000 mm3 - grosses Handstueck
-            ("OBJ_0002",  60.0, 50.0, 50.0),   # 150000 mm3 - mittel
-            ("OBJ_0003",  30.0, 20.0, 80.0),   #  48000 mm3 - klein
-            ("OBJ_0004",  10.0, 10.0, 10.0),   #   1000 mm3 - Mineral-Korn
-            ("OBJ_0005",  None, None, None),   # nicht vermessen
+            ("OBJ_0001", 120.0, 80.0, 40.0),  # 384000 mm3 - grosses Handstueck
+            ("OBJ_0002", 60.0, 50.0, 50.0),  # 150000 mm3 - mittel
+            ("OBJ_0003", 30.0, 20.0, 80.0),  #  48000 mm3 - klein
+            ("OBJ_0004", 10.0, 10.0, 10.0),  #   1000 mm3 - Mineral-Korn
+            ("OBJ_0005", None, None, None),  # nicht vermessen
             ("OBJ_0006", 100.0, 100.0, None),  # teil-vermessen (Produkt NULL)
         ],
     )
@@ -3436,16 +3838,17 @@ def test_mohs_min_max_filter(tmp_path):
     Eintraege fallen aus dem Filter raus (nicht bestimmte Haerte).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mohs.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mohs_Haerte_min, Mohs_Haerte_max) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 1.5, 2.0),    # Gips: weich
-            ("OBJ_0002", 3.0, 3.0),    # Calcit
-            ("OBJ_0003", 5.5, 6.0),    # Feldspat
-            ("OBJ_0004", 7.0, 7.0),    # Quarz: schmucktauglich
-            ("OBJ_0005", 8.0, 8.0),    # Topas
+            ("OBJ_0001", 1.5, 2.0),  # Gips: weich
+            ("OBJ_0002", 3.0, 3.0),  # Calcit
+            ("OBJ_0003", 5.5, 6.0),  # Feldspat
+            ("OBJ_0004", 7.0, 7.0),  # Quarz: schmucktauglich
+            ("OBJ_0005", 8.0, 8.0),  # Topas
             ("OBJ_0006", None, None),  # nicht bestimmt
         ],
     )
@@ -3472,16 +3875,17 @@ def test_dichte_min_max_filter(tmp_path):
     (nicht vermessen) fallen aus dem Filter raus.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "dichte.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Dichte_min_gcm3, Dichte_max_gcm3) "
         "VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 0.7, 0.9),    # Bims: leicht
-            ("OBJ_0002", 2.5, 2.7),    # Quarz/Calcit-Familie
-            ("OBJ_0003", 3.5, 4.0),    # Granat
-            ("OBJ_0004", 5.0, 5.3),    # Haematit/Magnetit-Bereich
-            ("OBJ_0005", 7.4, 7.6),    # Galenit (schwer)
+            ("OBJ_0001", 0.7, 0.9),  # Bims: leicht
+            ("OBJ_0002", 2.5, 2.7),  # Quarz/Calcit-Familie
+            ("OBJ_0003", 3.5, 4.0),  # Granat
+            ("OBJ_0004", 5.0, 5.3),  # Haematit/Magnetit-Bereich
+            ("OBJ_0005", 7.4, 7.6),  # Galenit (schwer)
             ("OBJ_0006", None, None),  # nicht vermessen
         ],
     )
@@ -3507,15 +3911,16 @@ def test_seltenheit_global_min_max_filter(tmp_path):
     Stuecke (Tauschmaterial). Tippfehler 0/11 erzeugen einen klaren Fehler.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10) VALUES (?, ?)",
         [
-            ("OBJ_0001", 1),     # haeufig
-            ("OBJ_0002", 3),     # alltaeglich
-            ("OBJ_0003", 6),     # gehobenes Mittel
-            ("OBJ_0004", 8),     # selten
-            ("OBJ_0005", 10),    # sehr selten
+            ("OBJ_0001", 1),  # haeufig
+            ("OBJ_0002", 3),  # alltaeglich
+            ("OBJ_0003", 6),  # gehobenes Mittel
+            ("OBJ_0004", 8),  # selten
+            ("OBJ_0005", 10),  # sehr selten
             ("OBJ_0006", None),  # nicht bewertet
         ],
     )
@@ -3544,15 +3949,16 @@ def test_seltenheit_fundort_min_max_filter(tmp_path):
     Komplementaer zur globalen Sicht (siehe ``seltenheit_global_min/max``).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt_fo.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_Fundort_1_10) VALUES (?, ?)",
         [
-            ("OBJ_0001", 1),     # am Standort sehr haeufig
-            ("OBJ_0002", 3),     # haeufig
-            ("OBJ_0003", 6),     # mittel
-            ("OBJ_0004", 8),     # selten
-            ("OBJ_0005", 10),    # am Standort sehr selten
+            ("OBJ_0001", 1),  # am Standort sehr haeufig
+            ("OBJ_0002", 3),  # haeufig
+            ("OBJ_0003", 6),  # mittel
+            ("OBJ_0004", 8),  # selten
+            ("OBJ_0005", 10),  # am Standort sehr selten
             ("OBJ_0006", None),  # nicht bewertet
         ],
     )
@@ -3575,15 +3981,16 @@ def test_seltenheit_fundort_min_max_filter(tmp_path):
 def test_seltenheit_fundort_und_global_kombiniert(tmp_path):
     """Filter laufen orthogonal: lokal selten UND global selten = Top-Vitrine."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "selt_kombi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Seltenheit_global_1_10, "
         "Seltenheit_Fundort_1_10) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", 9, 9),   # lokal+global selten -> Vitrinen-Schaustueck
-            ("OBJ_0002", 9, 2),   # global selten, lokal Massenware
-            ("OBJ_0003", 2, 9),   # global haeufig, lokal selten
-            ("OBJ_0004", 2, 2),   # ueberall haeufig
+            ("OBJ_0001", 9, 9),  # lokal+global selten -> Vitrinen-Schaustueck
+            ("OBJ_0002", 9, 2),  # global selten, lokal Massenware
+            ("OBJ_0003", 2, 9),  # global haeufig, lokal selten
+            ("OBJ_0004", 2, 2),  # ueberall haeufig
         ],
     )
     c.commit()
@@ -3601,15 +4008,16 @@ def test_nachfrage_min_max_filter(tmp_path):
     Tippfehler 0/11 erzeugen einen klaren Fehler.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nf.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Nachfrage_1_10) VALUES (?, ?)",
         [
-            ("OBJ_0001", 1),     # kaum Nachfrage
-            ("OBJ_0002", 3),     # gering
-            ("OBJ_0003", 5),     # mittel
-            ("OBJ_0004", 7),     # gut
-            ("OBJ_0005", 10),    # stark gefragt
+            ("OBJ_0001", 1),  # kaum Nachfrage
+            ("OBJ_0002", 3),  # gering
+            ("OBJ_0003", 5),  # mittel
+            ("OBJ_0004", 7),  # gut
+            ("OBJ_0005", 10),  # stark gefragt
             ("OBJ_0006", None),  # nicht bewertet
         ],
     )
@@ -3631,28 +4039,33 @@ def test_nachfrage_min_max_filter(tmp_path):
 def test_refresh_status_all_setzt_aktiv_und_platzhalter(tmp_path):
     """Bulk-refresh ist semantisch identisch zu pro-Objekt-refresh_status."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "rs.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer, status) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", "Quarz",   "platzhalter"),  # → aktiv (hat Daten)
-            ("OBJ_0002", "",        "aktiv"),        # → platzhalter (keine Daten/Bilder)
-            ("OBJ_0003", "Calcit",  "aktiv"),        # unveraendert
-            ("OBJ_0004", "",        "archiviert"),   # unangetastet
-            ("OBJ_0005", "",        "platzhalter"),  # unveraendert (kein Bild, keine Daten)
+            ("OBJ_0001", "Quarz", "platzhalter"),  # → aktiv (hat Daten)
+            ("OBJ_0002", "", "aktiv"),  # → platzhalter (keine Daten/Bilder)
+            ("OBJ_0003", "Calcit", "aktiv"),  # unveraendert
+            ("OBJ_0004", "", "archiviert"),  # unangetastet
+            ("OBJ_0005", "", "platzhalter"),  # unveraendert (kein Bild, keine Daten)
         ],
     )
     # OBJ_0006: platzhalter, aber mit Bild → aktiv
     c.execute("INSERT INTO objects (obj_id, status) VALUES ('OBJ_0006', 'platzhalter')")
-    c.execute("INSERT INTO images (obj_id, kategorie, rel_path) "
-              "VALUES ('OBJ_0006', 'Kamera', 'a.jpg')")
+    c.execute(
+        "INSERT INTO images (obj_id, kategorie, rel_path) "
+        "VALUES ('OBJ_0006', 'Kamera', 'a.jpg')"
+    )
     c.commit()
     repo = ObjectRepo(c)
     changed = repo.refresh_status_all()
     assert changed == 3  # OBJ_0001, OBJ_0002, OBJ_0006
 
-    statuses = {r["obj_id"]: r["status"] for r in
-                c.execute("SELECT obj_id, status FROM objects").fetchall()}
+    statuses = {
+        r["obj_id"]: r["status"]
+        for r in c.execute("SELECT obj_id, status FROM objects").fetchall()
+    }
     assert statuses == {
         "OBJ_0001": "aktiv",
         "OBJ_0002": "platzhalter",
@@ -3668,6 +4081,7 @@ def test_refresh_status_all_setzt_aktiv_und_platzhalter(tmp_path):
 
 def test_fundort_filter(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "f.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -3694,6 +4108,7 @@ def test_fundort_in_filter(tmp_path):
     Sammler-Frage: 'zeig mir alle Funde meiner Lieblings-Fundorte'.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "fi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -3710,10 +4125,13 @@ def test_fundort_in_filter(tmp_path):
     c.commit()
     repo = ObjectRepo(c)
     # Drei Lieblings-Fundorte
-    rows = repo.list_objects(
-        fundort_in=["Davos", "Zermatt", "St. Gallen, Sitter"])
+    rows = repo.list_objects(fundort_in=["Davos", "Zermatt", "St. Gallen, Sitter"])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Einzelner Eintrag verhaelt sich wie fundort=
     rows = repo.list_objects(fundort_in=["Davos"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
@@ -3732,16 +4150,14 @@ def test_fundort_in_filter(tmp_path):
     rows = repo.list_objects(fundort_in=["Mondsee"])
     assert rows == []
     # Kombiniert mit fundort= (Schnittmenge)
-    rows = repo.list_objects(
-        fundort="Davos",
-        fundort_in=["Davos", "Zermatt"])
+    rows = repo.list_objects(fundort="Davos", fundort_in=["Davos", "Zermatt"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
     # Kombiniert mit fundort_contains (Regions-Substring): findet exakte
     # Eintraege, die ZUSAETZLICH einen Substring enthalten - hier nur
     # St. Gallen mit Detail-Angabe.
     rows = repo.list_objects(
-        fundort_in=["Davos", "Zermatt", "St. Gallen, Sitter"],
-        fundort_contains="Sitter")
+        fundort_in=["Davos", "Zermatt", "St. Gallen, Sitter"], fundort_contains="Sitter"
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0003"]
     c.close()
 
@@ -3749,6 +4165,7 @@ def test_fundort_in_filter(tmp_path):
 def test_fundort_contains_filter(tmp_path):
     """Substring-Filter findet Sammel-Regionen mit unterschiedlichen Detail-Ortsangaben."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "fc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -3779,6 +4196,7 @@ def test_fundort_contains_filter(tmp_path):
 def test_fundort_contains_escaped_metacharacters(tmp_path):
     """LIKE-Metazeichen %%/_ in der Suche treffen wortwoertlich, nicht als Wildcards."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "esc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -3805,6 +4223,7 @@ def test_fundort_contains_escaped_metacharacters(tmp_path):
 def test_name_contains_filter(tmp_path):
     """Substring-Filter ueber Name (Bezeichnung); LIKE-Metazeichen werden escapet."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Name) VALUES (?, ?)",
@@ -3838,6 +4257,7 @@ def test_name_contains_filter(tmp_path):
 def test_notizen_contains_filter(tmp_path):
     """Substring-Filter ueber notizen-Freitext (Sammlungs-Anmerkungen)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nz.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, notizen) VALUES (?, ?)",
@@ -3874,6 +4294,7 @@ def test_pruefempfehlungen_contains_filter(tmp_path):
     ASCII-case-insensitive, NULL faellt implizit heraus.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "pec.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Pruefempfehlungen) VALUES (?, ?)",
@@ -3908,8 +4329,9 @@ def test_pruefempfehlungen_contains_filter(tmp_path):
     rows = repo.list_objects(pruefempfehlungen_contains="")
     assert len(rows) == 5
     # Kombinierbar mit has_pruefempfehlungen (Schnittmenge)
-    rows = repo.list_objects(pruefempfehlungen_contains="Oelimmersion",
-                             has_pruefempfehlungen=True)
+    rows = repo.list_objects(
+        pruefempfehlungen_contains="Oelimmersion", has_pruefempfehlungen=True
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     c.close()
 
@@ -3928,6 +4350,7 @@ def test_farbe_contains_filter(tmp_path):
     NULL-Eintraege fallen implizit aus dem Match.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "fc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Farbe_beobachtet) VALUES (?, ?)",
@@ -3981,16 +4404,17 @@ def test_strichfarbe_contains_filter(tmp_path):
     case-insensitive, Metazeichen wortwoertlich, NULL faellt implizit raus).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "sfc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Strichfarbe) VALUES (?, ?)",
         [
-            ("OBJ_0001", "rot"),                    # Haematit
-            ("OBJ_0002", "kirschrot bis braunrot"), # Haematit-Variante
-            ("OBJ_0003", "schwarz"),                # Magnetit/Pyrit
-            ("OBJ_0004", "gruenschwarz metallisch"),# Chalkopyrit
-            ("OBJ_0005", "rot_1 Notation"),         # LIKE-Metazeichen-Test
-            ("OBJ_0006", None),                     # NULL-Eintrag
+            ("OBJ_0001", "rot"),  # Haematit
+            ("OBJ_0002", "kirschrot bis braunrot"),  # Haematit-Variante
+            ("OBJ_0003", "schwarz"),  # Magnetit/Pyrit
+            ("OBJ_0004", "gruenschwarz metallisch"),  # Chalkopyrit
+            ("OBJ_0005", "rot_1 Notation"),  # LIKE-Metazeichen-Test
+            ("OBJ_0006", None),  # NULL-Eintrag
         ],
     )
     c.commit()
@@ -4019,11 +4443,12 @@ def test_strichfarbe_contains_filter(tmp_path):
     rows = repo.list_objects(strichfarbe_contains="rot", has_strichfarbe=True)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002", "OBJ_0005"]
     # Kombinierbar mit farbe_contains (unterschiedliche Achsen: Stueck vs. Pulver)
-    c.execute("UPDATE objects SET Farbe_beobachtet = 'metallisch silbrig' "
-              "WHERE obj_id = 'OBJ_0001'")
+    c.execute(
+        "UPDATE objects SET Farbe_beobachtet = 'metallisch silbrig' "
+        "WHERE obj_id = 'OBJ_0001'"
+    )
     c.commit()
-    rows = repo.list_objects(
-        strichfarbe_contains="rot", farbe_contains="metallisch")
+    rows = repo.list_objects(strichfarbe_contains="rot", farbe_contains="metallisch")
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     c.close()
 
@@ -4039,16 +4464,17 @@ def test_hcl_reaktion_contains_filter(tmp_path):
     heraus.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "hcl.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, HCl_Reaktion) VALUES (?, ?)",
         [
-            ("OBJ_0001", "stark, kalt"),                # Calcit
-            ("OBJ_0002", "stark warm sprudelnd"),       # Aragonit
+            ("OBJ_0001", "stark, kalt"),  # Calcit
+            ("OBJ_0002", "stark warm sprudelnd"),  # Aragonit
             ("OBJ_0003", "schwach, nur mit warmer 30% HCl"),  # Dolomit
-            ("OBJ_0004", "keine"),                      # Quarz/Silikat
-            ("OBJ_0005", "sprudelt mit 10_HCl"),        # LIKE-Metazeichen-Test
-            ("OBJ_0006", None),                         # NULL-Eintrag
+            ("OBJ_0004", "keine"),  # Quarz/Silikat
+            ("OBJ_0005", "sprudelt mit 10_HCl"),  # LIKE-Metazeichen-Test
+            ("OBJ_0006", None),  # NULL-Eintrag
         ],
     )
     c.commit()
@@ -4080,11 +4506,9 @@ def test_hcl_reaktion_contains_filter(tmp_path):
     rows = repo.list_objects(hcl_reaktion_contains="stark", has_hcl_reaktion=True)
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
     # Kombinierbar mit farbe_contains (diagnostisch andere Achse)
-    c.execute("UPDATE objects SET Farbe_beobachtet = 'weiss' "
-              "WHERE obj_id = 'OBJ_0001'")
+    c.execute("UPDATE objects SET Farbe_beobachtet = 'weiss' WHERE obj_id = 'OBJ_0001'")
     c.commit()
-    rows = repo.list_objects(
-        hcl_reaktion_contains="stark", farbe_contains="weiss")
+    rows = repo.list_objects(hcl_reaktion_contains="stark", farbe_contains="weiss")
     assert [r["obj_id"] for r in rows] == ["OBJ_0001"]
     c.close()
 
@@ -4099,16 +4523,17 @@ def test_uv_365nm_contains_filter(tmp_path):
     implizit heraus.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "uv365.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, UV_365nm) VALUES (?, ?)",
         [
-            ("OBJ_0001", "orange, mittel"),                     # Calcit
-            ("OBJ_0002", "gelb-orange stark nachleuchtend"),    # Franklinit
-            ("OBJ_0003", "grün nachleuchtend"),                 # Willemit
-            ("OBJ_0004", "keine"),                              # Quarz
-            ("OBJ_0005", "hellblau bei 365_nm"),                # LIKE-Metazeichen
-            ("OBJ_0006", None),                                 # NULL-Eintrag
+            ("OBJ_0001", "orange, mittel"),  # Calcit
+            ("OBJ_0002", "gelb-orange stark nachleuchtend"),  # Franklinit
+            ("OBJ_0003", "grün nachleuchtend"),  # Willemit
+            ("OBJ_0004", "keine"),  # Quarz
+            ("OBJ_0005", "hellblau bei 365_nm"),  # LIKE-Metazeichen
+            ("OBJ_0006", None),  # NULL-Eintrag
         ],
     )
     c.commit()
@@ -4155,15 +4580,16 @@ def test_uv_254nm_contains_filter(tmp_path):
     implizit raus.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "uv254.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, UV_365nm, UV_254nm) VALUES (?, ?, ?)",
         [
-            ("OBJ_0001", None, "hellblau stark"),           # Scheelit
-            ("OBJ_0002", "grün mittel", "grün stark"),      # Willemit
-            ("OBJ_0003", "orange", None),                   # Calcit
-            ("OBJ_0004", "keine", "keine"),                 # Quarz
-            ("OBJ_0005", None, "blau bei 254_nm"),          # LIKE-Metazeichen
+            ("OBJ_0001", None, "hellblau stark"),  # Scheelit
+            ("OBJ_0002", "grün mittel", "grün stark"),  # Willemit
+            ("OBJ_0003", "orange", None),  # Calcit
+            ("OBJ_0004", "keine", "keine"),  # Quarz
+            ("OBJ_0005", None, "blau bei 254_nm"),  # LIKE-Metazeichen
         ],
     )
     c.commit()
@@ -4207,6 +4633,7 @@ def test_reaktionshinweis_contains_filter(tmp_path):
     faellt implizit heraus.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "rh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Reaktionshinweis) VALUES (?, ?)",
@@ -4216,7 +4643,7 @@ def test_reaktionshinweis_contains_filter(tmp_path):
             ("OBJ_0003", "Fluoreszenz kommt vom Kern, Rand nicht"),
             ("OBJ_0004", "kalt keine Reaktion, warm sprudelnd"),
             ("OBJ_0005", "Magnet-Test bei 254_nm negativ"),  # LIKE-Metazeichen
-            ("OBJ_0006", None),                              # NULL-Eintrag
+            ("OBJ_0006", None),  # NULL-Eintrag
         ],
     )
     c.commit()
@@ -4245,8 +4672,9 @@ def test_reaktionshinweis_contains_filter(tmp_path):
     rows = repo.list_objects(reaktionshinweis_contains="")
     assert len(rows) == 6
     # Kombinierbar mit has_reaktionshinweis (Schnittmenge, LIKE bereits impliziert)
-    rows = repo.list_objects(reaktionshinweis_contains="warm",
-                             has_reaktionshinweis=True)
+    rows = repo.list_objects(
+        reaktionshinweis_contains="warm", has_reaktionshinweis=True
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
     c.close()
 
@@ -4254,6 +4682,7 @@ def test_reaktionshinweis_contains_filter(tmp_path):
 def test_status_in_filter(tmp_path):
     """status_in akzeptiert Mengen ('aktiv ODER archiviert'); Tippfehler werfen ValueError."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "si.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, status) VALUES (?, ?)",
@@ -4293,6 +4722,7 @@ def test_status_in_filter(tmp_path):
 def test_kristallsystem_in_filter(tmp_path):
     """kristallsystem_in akzeptiert Mengen ('trigonal ODER hexagonal' fuer Quarz-Familie); Tippfehler werfen ValueError."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ksi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kristallsystem) VALUES (?, ?)",
@@ -4342,6 +4772,7 @@ def test_kristallsystem_in_filter(tmp_path):
 def test_glanz_in_filter(tmp_path):
     """glanz_in akzeptiert Mengen ('glasig ODER metallisch'); Tippfehler werfen ValueError."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "glz.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Glanz) VALUES (?, ?)",
@@ -4391,6 +4822,7 @@ def test_glanz_in_filter(tmp_path):
 def test_transparenz_in_filter(tmp_path):
     """transparenz_in akzeptiert Mengen ('durchsichtig ODER durchscheinend'); Tippfehler werfen ValueError."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "trz.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Transparenz) VALUES (?, ?)",
@@ -4445,6 +4877,7 @@ def test_magnetismus_in_filter(tmp_path):
     transparenz_in/glanz_in: gegen VALID_MAGNETISMUS validiert.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mag.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Magnetismus) VALUES (?, ?)",
@@ -4487,6 +4920,7 @@ def test_spaltbarkeit_in_filter(tmp_path):
     magnetismus_in/transparenz_in: gegen VALID_SPALTBARKEIT validiert.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "spk.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Spaltbarkeit) VALUES (?, ?)",
@@ -4530,6 +4964,7 @@ def test_bruch_in_filter(tmp_path):
     VALID_BRUCH validiert.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "br.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Bruch) VALUES (?, ?)",
@@ -4567,6 +5002,7 @@ def test_bruch_in_filter(tmp_path):
 def test_beste_verwendung_in_filter(tmp_path):
     """beste_verwendung_in akzeptiert Mengen ('Schmuck ODER Sammlung'); Tippfehler werfen ValueError."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bvi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Beste_Verwendung) VALUES (?, ?)",
@@ -4607,6 +5043,7 @@ def test_beste_verwendung_in_filter(tmp_path):
 def test_kategorie_in_filter(tmp_path):
     """kategorie_in akzeptiert Mengen ('Handstueck ODER Kristall'); Tippfehler werfen ValueError."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "kati.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Kategorie) VALUES (?, ?)",
@@ -4662,6 +5099,7 @@ def test_mineral_in_filter(tmp_path):
     damit kein degenerierter IN-Filter entsteht.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer) VALUES (?, ?)",
@@ -4680,7 +5118,11 @@ def test_mineral_in_filter(tmp_path):
     # Mengen-Filter: drei klassische Mineral-Familien gleichzeitig
     rows = repo.list_objects(mineral_in=["Quarz", "Calcit", "Pyrit"])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Einzelner Eintrag verhaelt sich wie mineral=
     rows = repo.list_objects(mineral_in=["Quarz"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
@@ -4701,17 +5143,14 @@ def test_mineral_in_filter(tmp_path):
     rows = repo.list_objects(mineral_in=["Mondgestein"])
     assert rows == []
     # Kombiniert mit mineral= (Schnittmenge, beide muessen passen)
-    rows = repo.list_objects(
-        mineral="Quarz", mineral_in=["Quarz", "Calcit"])
+    rows = repo.list_objects(mineral="Quarz", mineral_in=["Quarz", "Calcit"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
     # Schnittmenge wird leer, wenn mineral nicht in der Menge liegt
-    rows = repo.list_objects(
-        mineral="Pyrit", mineral_in=["Quarz", "Calcit"])
+    rows = repo.list_objects(mineral="Pyrit", mineral_in=["Quarz", "Calcit"])
     assert rows == []
     # Kombiniert mit mineral_contains (Familien-Substring): Schnittmenge
     # findet "Quarz" UND alles, was den Substring 'arz' enthaelt
-    rows = repo.list_objects(
-        mineral_in=["Quarz", "Calcit"], mineral_contains="arz")
+    rows = repo.list_objects(mineral_in=["Quarz", "Calcit"], mineral_contains="arz")
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
     c.close()
 
@@ -4719,6 +5158,7 @@ def test_mineral_in_filter(tmp_path):
 def test_has_und_missing_image_kategorie_filter(tmp_path):
     """Foto-Workflow: finde Objekte mit/ohne Bild einer bestimmten Bild-Kategorie."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "imc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id) VALUES (?)",
@@ -4728,10 +5168,10 @@ def test_has_und_missing_image_kategorie_filter(tmp_path):
         "INSERT INTO images (obj_id, kategorie, rel_path) VALUES (?, ?, ?)",
         [
             ("OBJ_0001", "Uebersicht", "objects/OBJ_0001/u1.jpg"),
-            ("OBJ_0001", "UV365",       "objects/OBJ_0001/uv.jpg"),
+            ("OBJ_0001", "UV365", "objects/OBJ_0001/uv.jpg"),
             ("OBJ_0002", "Uebersicht", "objects/OBJ_0002/u2.jpg"),
             # OBJ_0003 hat ueberhaupt kein Bild
-            ("OBJ_0004", "Kamera",      "objects/OBJ_0004/k.jpg"),
+            ("OBJ_0004", "Kamera", "objects/OBJ_0004/k.jpg"),
         ],
     )
     c.commit()
@@ -4746,8 +5186,9 @@ def test_has_und_missing_image_kategorie_filter(tmp_path):
     rows = repo.list_objects(missing_image_kategorie="UV365")
     assert [r["obj_id"] for r in rows] == ["OBJ_0002", "OBJ_0003", "OBJ_0004"]
     # Kombinierbar: hat Uebersicht UND es fehlt UV365 → OBJ_0002
-    rows = repo.list_objects(has_image_kategorie="Uebersicht",
-                             missing_image_kategorie="UV365")
+    rows = repo.list_objects(
+        has_image_kategorie="Uebersicht", missing_image_kategorie="UV365"
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Unbekannte Kategorie → ValueError (Tippschutz)
     with pytest.raises(ValueError):
@@ -4760,6 +5201,7 @@ def test_has_und_missing_image_kategorie_filter(tmp_path):
 def test_mineral_contains_filter(tmp_path):
     """Substring-Filter ueber Mineral_Primaer findet Mineral-Familien-Varianten."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "mc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Mineral_Primaer) VALUES (?, ?)",
@@ -4808,6 +5250,7 @@ def test_varietaet_in_filter(tmp_path):
     benannten Quarz-Varianten' (Auswahl aus dem distinct_values-Dropdown).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet) VALUES (?, ?)",
@@ -4824,10 +5267,13 @@ def test_varietaet_in_filter(tmp_path):
     c.commit()
     repo = ObjectRepo(c)
     # Quarz-Familien-Auswahl
-    rows = repo.list_objects(
-        varietaet_in=["Bergkristall", "Milchquarz", "Rauchquarz"])
+    rows = repo.list_objects(varietaet_in=["Bergkristall", "Milchquarz", "Rauchquarz"])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Einzelner Eintrag verhaelt sich wie varietaet=
     rows = repo.list_objects(varietaet_in=["Bergkristall"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
@@ -4847,13 +5293,13 @@ def test_varietaet_in_filter(tmp_path):
     assert rows == []
     # Kombiniert mit varietaet= (Schnittmenge)
     rows = repo.list_objects(
-        varietaet="Bergkristall",
-        varietaet_in=["Bergkristall", "Milchquarz"])
+        varietaet="Bergkristall", varietaet_in=["Bergkristall", "Milchquarz"]
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
     # Kombiniert mit varietaet_contains (Substring-Familie)
     rows = repo.list_objects(
-        varietaet_in=["Bergkristall", "Milchquarz", "Achat"],
-        varietaet_contains="quarz")
+        varietaet_in=["Bergkristall", "Milchquarz", "Achat"], varietaet_contains="quarz"
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     c.close()
 
@@ -4861,6 +5307,7 @@ def test_varietaet_in_filter(tmp_path):
 def test_varietaet_contains_filter(tmp_path):
     """Substring-Filter ueber Varietaet findet Familien-Varianten (Jaspis-Klan)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet) VALUES (?, ?)",
@@ -4905,6 +5352,7 @@ def test_gesteinsart_in_filter(tmp_path):
     'zeig mir alle magmatischen Gesteine in der Sammlung'.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart) VALUES (?, ?)",
@@ -4923,7 +5371,11 @@ def test_gesteinsart_in_filter(tmp_path):
     # Magmatisch + metamorph
     rows = repo.list_objects(gesteinsart_in=["Granit", "Gneis", "Basalt"])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Einzelner Eintrag verhaelt sich wie gesteinsart=
     rows = repo.list_objects(gesteinsart_in=["Granit"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
@@ -4942,14 +5394,12 @@ def test_gesteinsart_in_filter(tmp_path):
     rows = repo.list_objects(gesteinsart_in=["Mondgestein"])
     assert rows == []
     # Kombiniert mit gesteinsart= (Schnittmenge)
-    rows = repo.list_objects(
-        gesteinsart="Granit",
-        gesteinsart_in=["Granit", "Gneis"])
+    rows = repo.list_objects(gesteinsart="Granit", gesteinsart_in=["Granit", "Gneis"])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0004"]
     # Kombiniert mit gesteinsart_contains (Substring-Familie)
     rows = repo.list_objects(
-        gesteinsart_in=["Granit", "Gneis", "Sandstein"],
-        gesteinsart_contains="stein")
+        gesteinsart_in=["Granit", "Gneis", "Sandstein"], gesteinsart_contains="stein"
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0005"]
     c.close()
 
@@ -4957,6 +5407,7 @@ def test_gesteinsart_in_filter(tmp_path):
 def test_gesteinsart_contains_filter(tmp_path):
     """Substring-Filter ueber Gesteinsart findet Gesteins-Familien (Granit-Klan)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Gesteinsart) VALUES (?, ?)",
@@ -4996,6 +5447,7 @@ def test_gesteinsart_contains_filter(tmp_path):
 def test_varietaet_und_gesteinsart_filter(tmp_path):
     """Strukturierter Filter fuer Varietaet und Gesteinsart (exakter Match)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Varietaet, Gesteinsart) VALUES (?, ?, ?)",
@@ -5021,6 +5473,7 @@ def test_varietaet_und_gesteinsart_filter(tmp_path):
 def test_set_status_validiert(tmp_path):
     """Ungueltige Status-Werte werden mit ValueError abgewiesen (Tippschutz)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "st.sqlite3")
     repo = ObjectRepo(c)
     repo.create("OBJ_0001")
@@ -5037,6 +5490,7 @@ def test_set_status_validiert(tmp_path):
 def test_archive_und_unarchive(tmp_path):
     """archive setzt 'archiviert'; unarchive berechnet Folgestatus aus dem Inhalt."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ar.sqlite3")
     repo = ObjectRepo(c)
     repo.create("OBJ_0001", Name="Hat Inhalt")
@@ -5061,6 +5515,7 @@ def test_archive_und_unarchive(tmp_path):
 
 def test_unarchive_unbekannte_id_no_op(tmp_path):
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "u.sqlite3")
     repo = ObjectRepo(c)
     # Darf keinen Fehler werfen, auch wenn obj_id nicht existiert
@@ -5075,6 +5530,7 @@ def test_erstellt_am_jahr_range_filter(tmp_path):
     by_erstellt_am_jahr-Aggregat aus stats.py um den Listen-Drill-down.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ey.sqlite3")
     # erstellt_am direkt setzen, damit der Test deterministisch ist (sonst
     # waere alles auf das aktuelle Jahr fixiert via _now()).
@@ -5085,7 +5541,7 @@ def test_erstellt_am_jahr_range_filter(tmp_path):
             ("OBJ_0002", "2020-08-01 11:30:00"),
             ("OBJ_0003", "2022-01-01 12:00:00"),
             ("OBJ_0004", "2024-11-30 14:15:00"),
-            ("OBJ_0005", ""),            # ohne Stempel → faellt raus
+            ("OBJ_0005", ""),  # ohne Stempel → faellt raus
             ("OBJ_0006", "kein-datum"),  # ungueltig → faellt raus
         ],
     )
@@ -5114,10 +5570,10 @@ def test_geaendert_am_jahr_range_filter(tmp_path):
     Szenario unabhaengig vom Erfassungs-Stempel testbar bleibt.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gy.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
             # Erfasst 2018, seit Jahren unangetastet (geaendert == erstellt).
             ("OBJ_0001", "2018-05-13 10:00:00", "2018-05-13 10:00:00"),
@@ -5127,7 +5583,7 @@ def test_geaendert_am_jahr_range_filter(tmp_path):
             ("OBJ_0003", "2020-01-01 09:00:00", "2022-01-01 12:00:00"),
             # Erfasst 2022, 2024 ueberarbeitet (frische Pflege).
             ("OBJ_0004", "2022-03-15 08:00:00", "2024-11-30 14:15:00"),
-            ("OBJ_0005", "", ""),                  # ohne Stempel -> faellt raus
+            ("OBJ_0005", "", ""),  # ohne Stempel -> faellt raus
             ("OBJ_0006", "kein-datum", "kein-datum"),  # ungueltig -> faellt raus
         ],
     )
@@ -5145,8 +5601,7 @@ def test_geaendert_am_jahr_range_filter(tmp_path):
 
     # Orthogonal zur Erfassungs-Achse: OBJ_0002 ist 2018 erfasst, aber
     # 2020 angefasst worden - der Schnitt der beiden Achsen ist nicht leer.
-    rows = repo.list_objects(erstellt_am_jahr_max=2018,
-                              geaendert_am_jahr_min=2020)
+    rows = repo.list_objects(erstellt_am_jahr_max=2018, geaendert_am_jahr_min=2020)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     c.close()
 
@@ -5160,10 +5615,10 @@ def test_geaendert_am_jahr_in_filter(tmp_path):
     Boersen-Besuchen ("nach Tucson 2022 ODER nach Muenchen 2024 nachbearbeitet").
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gyi.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
             # Erfasst 2018, seit Jahren unangetastet (geaendert == erstellt).
             ("OBJ_0001", "2018-05-13 10:00:00", "2018-05-13 10:00:00"),
@@ -5195,14 +5650,15 @@ def test_geaendert_am_jahr_in_filter(tmp_path):
     rows = repo.list_objects(geaendert_am_jahr_in=[1999])
     assert rows == []
     # Kombiniert mit Bereichsfilter (Schnittmenge)
-    rows = repo.list_objects(geaendert_am_jahr_in=[2018, 2020, 2024],
-                              geaendert_am_jahr_min=2020,
-                              geaendert_am_jahr_max=2023)
+    rows = repo.list_objects(
+        geaendert_am_jahr_in=[2018, 2020, 2024],
+        geaendert_am_jahr_min=2020,
+        geaendert_am_jahr_max=2023,
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Orthogonal zur Erfassungs-Achse: OBJ_0002 ist 2018 erfasst, aber 2020
     # angefasst worden - der Schnitt der beiden Achsen ist nicht leer.
-    rows = repo.list_objects(erstellt_am_jahr_in=[2018],
-                              geaendert_am_jahr_in=[2020])
+    rows = repo.list_objects(erstellt_am_jahr_in=[2018], geaendert_am_jahr_in=[2020])
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Ungueltige Jahresangaben -> ValueError
     with pytest.raises(ValueError, match="Unbekannte Geaendert-am-Jahre"):
@@ -5221,10 +5677,10 @@ def test_geaendert_am_jahrzehnt_in_filter(tmp_path):
     die haendische Pflege-Generation vom Migrations-/KI-Schub der 2020er.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gdi.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
             # 2010er-Welle (haendische Pflege).
             ("OBJ_0001", "2012-05-13 10:00:00", "2012-05-13 10:00:00"),
@@ -5241,7 +5697,11 @@ def test_geaendert_am_jahrzehnt_in_filter(tmp_path):
     # Diskrete Dekaden-Auswahl
     rows = repo.list_objects(geaendert_am_jahrzehnt_in=[2010, 2020])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Einzelne Dekade
     rows = repo.list_objects(geaendert_am_jahrzehnt_in=[2010])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
@@ -5257,8 +5717,9 @@ def test_geaendert_am_jahrzehnt_in_filter(tmp_path):
     rows = repo.list_objects(geaendert_am_jahrzehnt_in=[1980])
     assert rows == []
     # Kombiniert mit Jahres-Bereichsfilter (Schnittmenge): 2010er ∩ [>=2015]
-    rows = repo.list_objects(geaendert_am_jahrzehnt_in=[2010],
-                              geaendert_am_jahr_min=2015)
+    rows = repo.list_objects(
+        geaendert_am_jahrzehnt_in=[2010], geaendert_am_jahr_min=2015
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Ungueltige Dekaden (nicht durch 10 teilbar / ausserhalb 1800..2990)
     with pytest.raises(ValueError, match="Unbekannte Geaendert-am-Jahrzehnte"):
@@ -5279,10 +5740,10 @@ def test_geaendert_am_monat_filter(tmp_path):
     Boersen-Nachbearbeitung Februar/Maerz nach Tucson).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gm.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
             # Januar-Pflege (Indoor-Phase)
             ("OBJ_0001", "2018-07-13 10:00:00", "2020-01-15 10:00:00"),
@@ -5328,10 +5789,10 @@ def test_geaendert_am_monat_in_filter(tmp_path):
     oder Boersen-Nachbearbeitung Februar Tucson + Oktober Sainte-Marie-aux-Mines).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gmi.sqlite3")
     c.executemany(
-        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) "
-        "VALUES (?, ?, ?)",
+        "INSERT INTO objects (obj_id, erstellt_am, geaendert_am) VALUES (?, ?, ?)",
         [
             # November-Pflege
             ("OBJ_0001", "2018-05-13 10:00:00", "2020-11-10 10:00:00"),
@@ -5350,8 +5811,7 @@ def test_geaendert_am_monat_in_filter(tmp_path):
     repo = ObjectRepo(c)
     # Indoor-Block November/Dezember/Januar
     rows = repo.list_objects(geaendert_am_monat_in=[11, 12, 1])
-    assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003"]
+    assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002", "OBJ_0003"]
     # Einzelner Monat verhaelt sich wie geaendert_am_monat
     rows = repo.list_objects(geaendert_am_monat_in=[7])
     assert [r["obj_id"] for r in rows] == ["OBJ_0004"]
@@ -5365,8 +5825,9 @@ def test_geaendert_am_monat_in_filter(tmp_path):
     rows = repo.list_objects(geaendert_am_monat_in=[3, 4, 5])
     assert rows == []
     # Kombiniert mit Bereichsfilter (Schnittmenge): Indoor-Block ∩ 2022+
-    rows = repo.list_objects(geaendert_am_monat_in=[11, 12, 1],
-                              geaendert_am_jahr_min=2022)
+    rows = repo.list_objects(
+        geaendert_am_monat_in=[11, 12, 1], geaendert_am_jahr_min=2022
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0003"]
     # Ungueltige Monate -> ValueError
     with pytest.raises(ValueError, match="Unbekannte Geaendert-am-Monate"):
@@ -5379,6 +5840,7 @@ def test_geaendert_am_monat_in_filter(tmp_path):
 def test_erstellt_am_jahr_in_filter(tmp_path):
     """erstellt_am_jahr_in akzeptiert diskrete Erfassungs-Jahre (Migrations-Wellen)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "eyi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
@@ -5409,15 +5871,17 @@ def test_erstellt_am_jahr_in_filter(tmp_path):
     rows = repo.list_objects(erstellt_am_jahr_in=[1999])
     assert rows == []
     # Kombiniert mit Bereichsfilter (Schnittmenge)
-    rows = repo.list_objects(erstellt_am_jahr_in=[2018, 2020, 2024],
-                              erstellt_am_jahr_min=2020, erstellt_am_jahr_max=2023)
+    rows = repo.list_objects(
+        erstellt_am_jahr_in=[2018, 2020, 2024],
+        erstellt_am_jahr_min=2020,
+        erstellt_am_jahr_max=2023,
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Kombiniert mit funddatum_jahr_in: orthogonale Achsen
     c.execute("UPDATE objects SET Funddatum = '1985-05-13' WHERE obj_id = 'OBJ_0001'")
     c.execute("UPDATE objects SET Funddatum = '2024-08-01' WHERE obj_id = 'OBJ_0002'")
     c.commit()
-    rows = repo.list_objects(erstellt_am_jahr_in=[2020],
-                              funddatum_jahr_in=[2024])
+    rows = repo.list_objects(erstellt_am_jahr_in=[2020], funddatum_jahr_in=[2024])
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Ungueltige Jahresangaben -> ValueError
     with pytest.raises(ValueError, match="Unbekannte Erstellt-am-Jahre"):
@@ -5435,14 +5899,15 @@ def test_erstellt_am_jahrzehnt_in_filter(tmp_path):
     Dekaden-Startzahl (``2010`` selektiert 2010..2019).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "edi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2012-05-13 10:00:00"),   # 2010er
-            ("OBJ_0002", "2019-08-01 11:30:00"),   # 2010er (rand)
-            ("OBJ_0003", "2020-01-01 12:00:00"),   # 2020er (rand)
-            ("OBJ_0004", "2024-11-30 14:15:00"),   # 2020er
+            ("OBJ_0001", "2012-05-13 10:00:00"),  # 2010er
+            ("OBJ_0002", "2019-08-01 11:30:00"),  # 2010er (rand)
+            ("OBJ_0003", "2020-01-01 12:00:00"),  # 2020er (rand)
+            ("OBJ_0004", "2024-11-30 14:15:00"),  # 2020er
             ("OBJ_0005", ""),
             ("OBJ_0006", "kein-datum"),
         ],
@@ -5452,7 +5917,11 @@ def test_erstellt_am_jahrzehnt_in_filter(tmp_path):
     # Diskrete Dekaden-Auswahl
     rows = repo.list_objects(erstellt_am_jahrzehnt_in=[2010, 2020])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+    ]
     # Einzelne Dekade
     rows = repo.list_objects(erstellt_am_jahrzehnt_in=[2010])
     assert [r["obj_id"] for r in rows] == ["OBJ_0001", "OBJ_0002"]
@@ -5468,8 +5937,7 @@ def test_erstellt_am_jahrzehnt_in_filter(tmp_path):
     rows = repo.list_objects(erstellt_am_jahrzehnt_in=[1980])
     assert rows == []
     # Kombiniert mit Jahres-Bereichsfilter (Schnittmenge): 2010er ∩ [>=2015]
-    rows = repo.list_objects(erstellt_am_jahrzehnt_in=[2010],
-                              erstellt_am_jahr_min=2015)
+    rows = repo.list_objects(erstellt_am_jahrzehnt_in=[2010], erstellt_am_jahr_min=2015)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Ungueltige Dekaden (nicht durch 10 teilbar / ausserhalb 1800..2990)
     with pytest.raises(ValueError, match="Unbekannte Erstellt-am-Jahrzehnte"):
@@ -5488,15 +5956,16 @@ def test_erstellt_am_monat_filter(tmp_path):
     Erfassungs-Spitze ist Januar/Februar/Maerz (Boersen-Vorbereitung).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "em.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2020-01-15 10:00:00"),   # Januar
-            ("OBJ_0002", "2021-02-20 11:30:00"),   # Februar (Tucson)
-            ("OBJ_0003", "2022-07-10 12:00:00"),   # Juli
-            ("OBJ_0004", "2024-12-01 14:15:00"),   # Dezember (Muenchen)
-            ("OBJ_0005", "2024"),                  # ohne Monatsteil → faellt raus
+            ("OBJ_0001", "2020-01-15 10:00:00"),  # Januar
+            ("OBJ_0002", "2021-02-20 11:30:00"),  # Februar (Tucson)
+            ("OBJ_0003", "2022-07-10 12:00:00"),  # Juli
+            ("OBJ_0004", "2024-12-01 14:15:00"),  # Dezember (Muenchen)
+            ("OBJ_0005", "2024"),  # ohne Monatsteil → faellt raus
             ("OBJ_0006", ""),
         ],
     )
@@ -5526,6 +5995,7 @@ def test_erstellt_am_monat_in_filter(tmp_path):
     Dezember') vs. Sommer-Pause waehrend Feld-Saison.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "emi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
@@ -5551,8 +6021,7 @@ def test_erstellt_am_monat_in_filter(tmp_path):
     rows = repo.list_objects(erstellt_am_monat_in=[])
     assert len(rows) == 7
     # Kombiniert mit Jahresfilter (Schnittmenge)
-    rows = repo.list_objects(erstellt_am_monat_in=[1, 2],
-                              erstellt_am_jahr_min=2021)
+    rows = repo.list_objects(erstellt_am_monat_in=[1, 2], erstellt_am_jahr_min=2021)
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Validierung
     with pytest.raises(ValueError, match="Unbekannte Erstellt-am-Monate"):
@@ -5573,25 +6042,26 @@ def test_erstellt_am_quartal_in_filter(tmp_path):
     Q3=7..9, Q4=10..12.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "eq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-01-31 09:00:00"),   # Q1 (Rand)
-            ("OBJ_0002", "2024-02-14 10:15:00"),   # Q1
-            ("OBJ_0003", "2024-03-31 11:30:00"),   # Q1 (Rand)
-            ("OBJ_0004", "2023-04-01 12:00:00"),   # Q2 (Rand)
-            ("OBJ_0005", "2023-06-15 13:15:00"),   # Q2 (Rand)
-            ("OBJ_0006", "2022-07-01 14:00:00"),   # Q3 (Rand)
-            ("OBJ_0007", "2022-09-30 15:15:00"),   # Q3 (Rand)
-            ("OBJ_0008", "2021-10-01 16:00:00"),   # Q4 (Rand)
-            ("OBJ_0009", "2021-12-31 17:00:00"),   # Q4 (Rand)
-            ("OBJ_0010", "2020"),                    # ohne Monatsteil -> raus
-            ("OBJ_0011", None),                       # NULL -> raus
-            ("OBJ_0012", ""),                         # leer -> raus
-            ("OBJ_0013", "kein-stempel"),            # kaputt -> raus
-            ("OBJ_0014", "2024-00-15"),              # Monat 00 -> darf NICHT als Q1 zaehlen
-            ("OBJ_0015", "2024-13-15"),              # Monat 13 -> darf NICHT als Q5 zaehlen
+            ("OBJ_0001", "2024-01-31 09:00:00"),  # Q1 (Rand)
+            ("OBJ_0002", "2024-02-14 10:15:00"),  # Q1
+            ("OBJ_0003", "2024-03-31 11:30:00"),  # Q1 (Rand)
+            ("OBJ_0004", "2023-04-01 12:00:00"),  # Q2 (Rand)
+            ("OBJ_0005", "2023-06-15 13:15:00"),  # Q2 (Rand)
+            ("OBJ_0006", "2022-07-01 14:00:00"),  # Q3 (Rand)
+            ("OBJ_0007", "2022-09-30 15:15:00"),  # Q3 (Rand)
+            ("OBJ_0008", "2021-10-01 16:00:00"),  # Q4 (Rand)
+            ("OBJ_0009", "2021-12-31 17:00:00"),  # Q4 (Rand)
+            ("OBJ_0010", "2020"),  # ohne Monatsteil -> raus
+            ("OBJ_0011", None),  # NULL -> raus
+            ("OBJ_0012", ""),  # leer -> raus
+            ("OBJ_0013", "kein-stempel"),  # kaputt -> raus
+            ("OBJ_0014", "2024-00-15"),  # Monat 00 -> darf NICHT als Q1 zaehlen
+            ("OBJ_0015", "2024-13-15"),  # Monat 13 -> darf NICHT als Q5 zaehlen
         ],
     )
     c.commit()
@@ -5611,18 +6081,32 @@ def test_erstellt_am_quartal_in_filter(tmp_path):
     # Mengen-Auswahl: Q1 ODER Q4 (Indoor-Schuebe Januar-Maerz + Oktober-Dezember)
     rows = repo.list_objects(erstellt_am_quartal_in=[1, 4])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0008", "OBJ_0009",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0008",
+        "OBJ_0009",
     ]
     # Tupel akzeptiert
     rows = repo.list_objects(erstellt_am_quartal_in=(2, 3))
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0004", "OBJ_0005", "OBJ_0006", "OBJ_0007",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
     ]
     # Alle vier Quartale entspricht "alle Objekte mit gueltigem Monatsteil"
     rows = repo.list_objects(erstellt_am_quartal_in=[1, 2, 3, 4])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004", "OBJ_0005",
-        "OBJ_0006", "OBJ_0007", "OBJ_0008", "OBJ_0009",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
+        "OBJ_0008",
+        "OBJ_0009",
     ]
     # Leere Liste -> kein Filter
     rows = repo.list_objects(erstellt_am_quartal_in=[])
@@ -5653,22 +6137,23 @@ def test_erstellt_am_halbjahr_in_filter(tmp_path):
     H2=Jul..Dez.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "eh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-01-31 09:00:00"),   # H1 (Rand)
-            ("OBJ_0002", "2024-03-15 10:00:00"),   # H1
-            ("OBJ_0003", "2024-06-30 11:30:00"),   # H1 (Rand)
-            ("OBJ_0004", "2023-07-01 12:00:00"),   # H2 (Rand)
-            ("OBJ_0005", "2023-09-15 13:15:00"),   # H2
-            ("OBJ_0006", "2022-12-31 14:00:00"),   # H2 (Rand)
-            ("OBJ_0007", "2020"),                    # ohne Monatsteil -> raus
-            ("OBJ_0008", None),                       # NULL -> raus
-            ("OBJ_0009", ""),                         # leer -> raus
-            ("OBJ_0010", "kein-stempel"),            # kaputt -> raus
-            ("OBJ_0011", "2024-00-15"),              # Monat 00 -> darf NICHT als H1 zaehlen
-            ("OBJ_0012", "2024-13-15"),              # Monat 13 -> darf NICHT als H3 zaehlen
+            ("OBJ_0001", "2024-01-31 09:00:00"),  # H1 (Rand)
+            ("OBJ_0002", "2024-03-15 10:00:00"),  # H1
+            ("OBJ_0003", "2024-06-30 11:30:00"),  # H1 (Rand)
+            ("OBJ_0004", "2023-07-01 12:00:00"),  # H2 (Rand)
+            ("OBJ_0005", "2023-09-15 13:15:00"),  # H2
+            ("OBJ_0006", "2022-12-31 14:00:00"),  # H2 (Rand)
+            ("OBJ_0007", "2020"),  # ohne Monatsteil -> raus
+            ("OBJ_0008", None),  # NULL -> raus
+            ("OBJ_0009", ""),  # leer -> raus
+            ("OBJ_0010", "kein-stempel"),  # kaputt -> raus
+            ("OBJ_0011", "2024-00-15"),  # Monat 00 -> darf NICHT als H1 zaehlen
+            ("OBJ_0012", "2024-13-15"),  # Monat 13 -> darf NICHT als H3 zaehlen
         ],
     )
     c.commit()
@@ -5682,8 +6167,12 @@ def test_erstellt_am_halbjahr_in_filter(tmp_path):
     # H1 ODER H2 = alle Objekte mit gueltigem Monatsteil
     rows = repo.list_objects(erstellt_am_halbjahr_in=[1, 2])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003",
-        "OBJ_0004", "OBJ_0005", "OBJ_0006",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
     ]
     # Tupel akzeptiert
     rows = repo.list_objects(erstellt_am_halbjahr_in=(1,))
@@ -5720,6 +6209,7 @@ def test_erstellt_am_iso_range_filter(tmp_path):
     (KI-Welle-Start, Migrationsdatum, Boersen-Nachbearbeitungs-Beginn).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "ei.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
@@ -5770,21 +6260,25 @@ def test_erstellt_am_wochentag_in_filter(tmp_path):
     Mittwoch, 2024-07-18 ein Donnerstag, 2024-07-19 ein Freitag.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "e_wt_in.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, erstellt_am) VALUES (?, ?)",
         [
             ("OBJ_0001", "2024-07-15 09:00:00"),  # Mo (voll qualifizierter Stempel)
             ("OBJ_0002", "2024-07-16 10:15:00"),  # Di
-            ("OBJ_0003", "2024-07-17"),           # Mi (reines Datum)
+            ("OBJ_0003", "2024-07-17"),  # Mi (reines Datum)
             ("OBJ_0004", "2024-07-18 14:30:00"),  # Do
-            ("OBJ_0005", "2024-07-19"),           # Fr
+            ("OBJ_0005", "2024-07-19"),  # Fr
             ("OBJ_0006", "2024-07-13 08:45:00"),  # Sa (Boersen-Nachbearbeitung)
             ("OBJ_0007", "2024-07-14 20:20:00"),  # So (Wochenend-Pflege)
-            ("OBJ_0008", "2024-07"),               # ohne Tag -> faellt raus
-            ("OBJ_0009", "2024"),                   # nur Jahr -> faellt raus
-            ("OBJ_0010", "2024-02-30 12:00:00"),  # ungueltiger Kalender-Tag -> faellt raus
-            ("OBJ_0011", "kein-stempel"),          # Freitext -> faellt raus
+            ("OBJ_0008", "2024-07"),  # ohne Tag -> faellt raus
+            ("OBJ_0009", "2024"),  # nur Jahr -> faellt raus
+            (
+                "OBJ_0010",
+                "2024-02-30 12:00:00",
+            ),  # ungueltiger Kalender-Tag -> faellt raus
+            ("OBJ_0011", "kein-stempel"),  # Freitext -> faellt raus
             ("OBJ_0012", None),
             ("OBJ_0013", ""),
         ],
@@ -5797,7 +6291,12 @@ def test_erstellt_am_wochentag_in_filter(tmp_path):
     # Nur Werktage (Mo..Fr)
     rows = repo.list_objects(erstellt_am_wochentag_in=[1, 2, 3, 4, 5])
     assert sorted(r["obj_id"] for r in rows) == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004", "OBJ_0005"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     # Einzelner Wochentag: nur Samstag
     rows = repo.list_objects(erstellt_am_wochentag_in=[6])
     assert [r["obj_id"] for r in rows] == ["OBJ_0006"]
@@ -5811,15 +6310,14 @@ def test_erstellt_am_wochentag_in_filter(tmp_path):
     rows = repo.list_objects(erstellt_am_wochentag_in=[])
     assert len(rows) == 13
     # Kombiniert mit Jahres-Bereich (Schnittmenge)
-    rows = repo.list_objects(erstellt_am_wochentag_in=[6, 7],
-                              erstellt_am_jahr_min=2024)
+    rows = repo.list_objects(erstellt_am_wochentag_in=[6, 7], erstellt_am_jahr_min=2024)
     assert sorted(r["obj_id"] for r in rows) == ["OBJ_0006", "OBJ_0007"]
     # Kombiniert mit Monats-Filter (Schnittmenge)
-    rows = repo.list_objects(erstellt_am_wochentag_in=[6],
-                              erstellt_am_monat=7)
+    rows = repo.list_objects(erstellt_am_wochentag_in=[6], erstellt_am_monat=7)
     assert [r["obj_id"] for r in rows] == ["OBJ_0006"]
     # Validierung: 0 und 8 sind ungueltig (nicht in ISO-Range 1..7)
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Erstellt-am-Wochentage"):
         repo.list_objects(erstellt_am_wochentag_in=[0])
     with _pytest.raises(ValueError, match="Unbekannte Erstellt-am-Wochentage"):
@@ -5842,25 +6340,26 @@ def test_geaendert_am_quartal_in_filter(tmp_path):
     Q1=1..3, Q2=4..6, Q3=7..9, Q4=10..12.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gq.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-01-31 09:00:00"),   # Q1 (Rand)
-            ("OBJ_0002", "2024-02-14 10:15:00"),   # Q1
-            ("OBJ_0003", "2024-03-31 11:30:00"),   # Q1 (Rand)
-            ("OBJ_0004", "2023-04-01 12:00:00"),   # Q2 (Rand)
-            ("OBJ_0005", "2023-06-15 13:15:00"),   # Q2 (Rand)
-            ("OBJ_0006", "2022-07-01 14:00:00"),   # Q3 (Rand)
-            ("OBJ_0007", "2022-09-30 15:15:00"),   # Q3 (Rand)
-            ("OBJ_0008", "2021-10-01 16:00:00"),   # Q4 (Rand)
-            ("OBJ_0009", "2021-12-31 17:00:00"),   # Q4 (Rand)
-            ("OBJ_0010", "2020"),                    # ohne Monatsteil -> raus
-            ("OBJ_0011", None),                       # NULL -> raus
-            ("OBJ_0012", ""),                         # leer -> raus
-            ("OBJ_0013", "kein-stempel"),            # kaputt -> raus
-            ("OBJ_0014", "2024-00-15"),              # Monat 00 -> darf NICHT als Q1 zaehlen
-            ("OBJ_0015", "2024-13-15"),              # Monat 13 -> darf NICHT als Q5 zaehlen
+            ("OBJ_0001", "2024-01-31 09:00:00"),  # Q1 (Rand)
+            ("OBJ_0002", "2024-02-14 10:15:00"),  # Q1
+            ("OBJ_0003", "2024-03-31 11:30:00"),  # Q1 (Rand)
+            ("OBJ_0004", "2023-04-01 12:00:00"),  # Q2 (Rand)
+            ("OBJ_0005", "2023-06-15 13:15:00"),  # Q2 (Rand)
+            ("OBJ_0006", "2022-07-01 14:00:00"),  # Q3 (Rand)
+            ("OBJ_0007", "2022-09-30 15:15:00"),  # Q3 (Rand)
+            ("OBJ_0008", "2021-10-01 16:00:00"),  # Q4 (Rand)
+            ("OBJ_0009", "2021-12-31 17:00:00"),  # Q4 (Rand)
+            ("OBJ_0010", "2020"),  # ohne Monatsteil -> raus
+            ("OBJ_0011", None),  # NULL -> raus
+            ("OBJ_0012", ""),  # leer -> raus
+            ("OBJ_0013", "kein-stempel"),  # kaputt -> raus
+            ("OBJ_0014", "2024-00-15"),  # Monat 00 -> darf NICHT als Q1 zaehlen
+            ("OBJ_0015", "2024-13-15"),  # Monat 13 -> darf NICHT als Q5 zaehlen
         ],
     )
     c.commit()
@@ -5880,18 +6379,32 @@ def test_geaendert_am_quartal_in_filter(tmp_path):
     # Mengen-Auswahl: Q1 ODER Q4 (Pflege-Schuebe Boersen-Nachbereitung + Winter-Pflege)
     rows = repo.list_objects(geaendert_am_quartal_in=[1, 4])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0008", "OBJ_0009",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0008",
+        "OBJ_0009",
     ]
     # Tupel akzeptiert
     rows = repo.list_objects(geaendert_am_quartal_in=(2, 3))
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0004", "OBJ_0005", "OBJ_0006", "OBJ_0007",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
     ]
     # Alle vier Quartale entspricht "alle Objekte mit gueltigem Monatsteil"
     rows = repo.list_objects(geaendert_am_quartal_in=[1, 2, 3, 4])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004", "OBJ_0005",
-        "OBJ_0006", "OBJ_0007", "OBJ_0008", "OBJ_0009",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
+        "OBJ_0008",
+        "OBJ_0009",
     ]
     # Leere Liste -> kein Filter
     rows = repo.list_objects(geaendert_am_quartal_in=[])
@@ -5923,22 +6436,23 @@ def test_geaendert_am_halbjahr_in_filter(tmp_path):
     abgeleitet: H1=Jan..Jun, H2=Jul..Dez.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gh.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-01-31 09:00:00"),   # H1 (Rand)
-            ("OBJ_0002", "2024-03-15 10:00:00"),   # H1
-            ("OBJ_0003", "2024-06-30 11:30:00"),   # H1 (Rand)
-            ("OBJ_0004", "2023-07-01 12:00:00"),   # H2 (Rand)
-            ("OBJ_0005", "2023-09-15 13:15:00"),   # H2
-            ("OBJ_0006", "2022-12-31 14:00:00"),   # H2 (Rand)
-            ("OBJ_0007", "2020"),                    # ohne Monatsteil -> raus
-            ("OBJ_0008", None),                       # NULL -> raus
-            ("OBJ_0009", ""),                         # leer -> raus
-            ("OBJ_0010", "kein-stempel"),            # kaputt -> raus
-            ("OBJ_0011", "2024-00-15"),              # Monat 00 -> darf NICHT als H1 zaehlen
-            ("OBJ_0012", "2024-13-15"),              # Monat 13 -> darf NICHT als H3 zaehlen
+            ("OBJ_0001", "2024-01-31 09:00:00"),  # H1 (Rand)
+            ("OBJ_0002", "2024-03-15 10:00:00"),  # H1
+            ("OBJ_0003", "2024-06-30 11:30:00"),  # H1 (Rand)
+            ("OBJ_0004", "2023-07-01 12:00:00"),  # H2 (Rand)
+            ("OBJ_0005", "2023-09-15 13:15:00"),  # H2
+            ("OBJ_0006", "2022-12-31 14:00:00"),  # H2 (Rand)
+            ("OBJ_0007", "2020"),  # ohne Monatsteil -> raus
+            ("OBJ_0008", None),  # NULL -> raus
+            ("OBJ_0009", ""),  # leer -> raus
+            ("OBJ_0010", "kein-stempel"),  # kaputt -> raus
+            ("OBJ_0011", "2024-00-15"),  # Monat 00 -> darf NICHT als H1 zaehlen
+            ("OBJ_0012", "2024-13-15"),  # Monat 13 -> darf NICHT als H3 zaehlen
         ],
     )
     c.commit()
@@ -5952,8 +6466,12 @@ def test_geaendert_am_halbjahr_in_filter(tmp_path):
     # H1 ODER H2 = alle Objekte mit gueltigem Monatsteil
     rows = repo.list_objects(geaendert_am_halbjahr_in=[1, 2])
     assert [r["obj_id"] for r in rows] == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003",
-        "OBJ_0004", "OBJ_0005", "OBJ_0006",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
     ]
     # Tupel akzeptiert
     rows = repo.list_objects(geaendert_am_halbjahr_in=(1,))
@@ -5991,6 +6509,7 @@ def test_geaendert_am_iso_range_filter(tmp_path):
     Filter auf der Aenderungs-Achse nur grobe Diskretisierungen boten.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gi.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
@@ -6006,7 +6525,9 @@ def test_geaendert_am_iso_range_filter(tmp_path):
     c.commit()
     repo = ObjectRepo(c)
     # April..August 2024
-    rows = repo.list_objects(geaendert_am_min="2024-04-01", geaendert_am_max="2024-08-31")
+    rows = repo.list_objects(
+        geaendert_am_min="2024-04-01", geaendert_am_max="2024-08-31"
+    )
     assert [r["obj_id"] for r in rows] == ["OBJ_0002"]
     # Alles ab 2024-09
     rows = repo.list_objects(geaendert_am_min="2024-09-01")
@@ -6041,21 +6562,25 @@ def test_geaendert_am_wochentag_in_filter(tmp_path):
     Mittwoch, 2024-07-18 ein Donnerstag, 2024-07-19 ein Freitag.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "g_wt_in.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, geaendert_am) VALUES (?, ?)",
         [
             ("OBJ_0001", "2024-07-15 09:00:00"),  # Mo (voll qualifizierter Stempel)
             ("OBJ_0002", "2024-07-16 10:15:00"),  # Di
-            ("OBJ_0003", "2024-07-17"),           # Mi (reines Datum)
+            ("OBJ_0003", "2024-07-17"),  # Mi (reines Datum)
             ("OBJ_0004", "2024-07-18 14:30:00"),  # Do
-            ("OBJ_0005", "2024-07-19"),           # Fr
+            ("OBJ_0005", "2024-07-19"),  # Fr
             ("OBJ_0006", "2024-07-13 08:45:00"),  # Sa (Wochenend-Nachpflege)
             ("OBJ_0007", "2024-07-14 20:20:00"),  # So (Wochenend-Pflege)
-            ("OBJ_0008", "2024-07"),               # ohne Tag -> faellt raus
-            ("OBJ_0009", "2024"),                   # nur Jahr -> faellt raus
-            ("OBJ_0010", "2024-02-30 12:00:00"),  # ungueltiger Kalender-Tag -> faellt raus
-            ("OBJ_0011", "kein-stempel"),          # Freitext -> faellt raus
+            ("OBJ_0008", "2024-07"),  # ohne Tag -> faellt raus
+            ("OBJ_0009", "2024"),  # nur Jahr -> faellt raus
+            (
+                "OBJ_0010",
+                "2024-02-30 12:00:00",
+            ),  # ungueltiger Kalender-Tag -> faellt raus
+            ("OBJ_0011", "kein-stempel"),  # Freitext -> faellt raus
             ("OBJ_0012", None),
             ("OBJ_0013", ""),
         ],
@@ -6068,7 +6593,12 @@ def test_geaendert_am_wochentag_in_filter(tmp_path):
     # Nur Werktage (Mo..Fr)
     rows = repo.list_objects(geaendert_am_wochentag_in=[1, 2, 3, 4, 5])
     assert sorted(r["obj_id"] for r in rows) == [
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0004", "OBJ_0005"]
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+    ]
     # Einzelner Wochentag: nur Sonntag
     rows = repo.list_objects(geaendert_am_wochentag_in=[7])
     assert [r["obj_id"] for r in rows] == ["OBJ_0007"]
@@ -6082,15 +6612,16 @@ def test_geaendert_am_wochentag_in_filter(tmp_path):
     rows = repo.list_objects(geaendert_am_wochentag_in=[])
     assert len(rows) == 13
     # Kombiniert mit Jahres-Bereich (Schnittmenge)
-    rows = repo.list_objects(geaendert_am_wochentag_in=[6, 7],
-                              geaendert_am_jahr_min=2024)
+    rows = repo.list_objects(
+        geaendert_am_wochentag_in=[6, 7], geaendert_am_jahr_min=2024
+    )
     assert sorted(r["obj_id"] for r in rows) == ["OBJ_0006", "OBJ_0007"]
     # Kombiniert mit Monats-Filter (Schnittmenge)
-    rows = repo.list_objects(geaendert_am_wochentag_in=[7],
-                              geaendert_am_monat=7)
+    rows = repo.list_objects(geaendert_am_wochentag_in=[7], geaendert_am_monat=7)
     assert [r["obj_id"] for r in rows] == ["OBJ_0007"]
     # Validierung: 0 und 8 sind ungueltig (nicht in ISO-Range 1..7)
     import pytest as _pytest
+
     with _pytest.raises(ValueError, match="Unbekannte Geaendert-am-Wochentage"):
         repo.list_objects(geaendert_am_wochentag_in=[0])
     with _pytest.raises(ValueError, match="Unbekannte Geaendert-am-Wochentage"):
@@ -6116,26 +6647,28 @@ def test_list_objects_in_bbox_filtert_nach_koordinaten(tmp_path):
     parse_coordinates-Parser unterstuetzt, hier durchgereicht).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bbox.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
         [
-            ("OBJ_0001", "47.3769, 8.5417"),         # Zuerich, in Box
-            ("OBJ_0002", "46.5197, 6.6323"),         # Lausanne, in Box
-            ("OBJ_0003", "48.8566, 2.3522"),         # Paris, ausserhalb Lon
-            ("OBJ_0004", "Berner Oberland"),         # Ortsname ohne Koords
-            ("OBJ_0005", "46.0°N 7.0°E"),            # Hemisphaeren-Suffix, in Box
+            ("OBJ_0001", "47.3769, 8.5417"),  # Zuerich, in Box
+            ("OBJ_0002", "46.5197, 6.6323"),  # Lausanne, in Box
+            ("OBJ_0003", "48.8566, 2.3522"),  # Paris, ausserhalb Lon
+            ("OBJ_0004", "Berner Oberland"),  # Ortsname ohne Koords
+            ("OBJ_0005", "46.0°N 7.0°E"),  # Hemisphaeren-Suffix, in Box
             ("OBJ_0006", "47°22'37\"N 8°32'30\"E"),  # DMS-Notation Zuerich, in Box
-            ("OBJ_0007", ""),                        # leer
-            ("OBJ_0008", None),                      # NULL
-            ("OBJ_0009", "60.0, 30.0"),              # St. Petersburg, ausserhalb Lat
+            ("OBJ_0007", ""),  # leer
+            ("OBJ_0008", None),  # NULL
+            ("OBJ_0009", "60.0, 30.0"),  # St. Petersburg, ausserhalb Lat
         ],
     )
     c.commit()
     repo = ObjectRepo(c)
     # Schweizer Box (45.8..47.9 N, 5.9..10.5 E) deckt das gesamte Land ab
-    hits = repo.list_objects_in_bbox(lat_min=45.8, lat_max=47.9,
-                                     lon_min=5.9, lon_max=10.5)
+    hits = repo.list_objects_in_bbox(
+        lat_min=45.8, lat_max=47.9, lon_min=5.9, lon_max=10.5
+    )
     ids = [r[0] for r in hits]
     assert ids == ["OBJ_0001", "OBJ_0002", "OBJ_0005", "OBJ_0006"]
     # Treffer enthalten die geparsten Lat/Lon-Werte (nicht den rohen Text)
@@ -6148,6 +6681,7 @@ def test_list_objects_in_bbox_filtert_nach_koordinaten(tmp_path):
 def test_list_objects_in_bbox_grenzen_inklusiv(tmp_path):
     """Bounding-Box-Grenzen sind inklusiv (BETWEEN-Konvention der SQL-Filter)."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bbox_edge.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -6160,8 +6694,9 @@ def test_list_objects_in_bbox_grenzen_inklusiv(tmp_path):
     )
     c.commit()
     repo = ObjectRepo(c)
-    hits = repo.list_objects_in_bbox(lat_min=47.0, lat_max=48.0,
-                                     lon_min=8.0, lon_max=9.0)
+    hits = repo.list_objects_in_bbox(
+        lat_min=47.0, lat_max=48.0, lon_min=8.0, lon_max=9.0
+    )
     assert [r[0] for r in hits] == ["OBJ_0001", "OBJ_0002"]
     c.close()
 
@@ -6169,6 +6704,7 @@ def test_list_objects_in_bbox_grenzen_inklusiv(tmp_path):
 def test_list_objects_in_bbox_leere_db(tmp_path):
     """Leere DB -> leere Trefferliste; kein Crash."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "bbox_empty.sqlite3")
     repo = ObjectRepo(c)
     assert repo.list_objects_in_bbox(-90, 90, -180, 180) == []
@@ -6191,19 +6727,20 @@ def test_list_objects_ohne_koordinaten_pflege_liste(tmp_path):
     obj_id, damit die Pflege-Liste deterministisch ist.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "pflege.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
         [
-            ("OBJ_0001", "47.3769, 8.5417"),         # geocoded, uebergangen
-            ("OBJ_0002", "Berner Oberland"),         # Pflege-Treffer
+            ("OBJ_0001", "47.3769, 8.5417"),  # geocoded, uebergangen
+            ("OBJ_0002", "Berner Oberland"),  # Pflege-Treffer
             ("OBJ_0003", "47°22'37\"N 8°32'30\"E"),  # geocoded (DMS), uebergangen
-            ("OBJ_0004", "alte Halde bei Davos"),    # Pflege-Treffer
-            ("OBJ_0005", "46.0°N 7.0°E"),            # geocoded (Hemisphaere), uebergangen
-            ("OBJ_0006", ""),                        # kein Fundort, uebergangen
-            ("OBJ_0007", "   "),                     # Whitespace, uebergangen
-            ("OBJ_0008", None),                      # NULL, uebergangen
-            ("OBJ_0009", "kaputt 47.X"),             # nicht parsebar, Pflege-Treffer
+            ("OBJ_0004", "alte Halde bei Davos"),  # Pflege-Treffer
+            ("OBJ_0005", "46.0°N 7.0°E"),  # geocoded (Hemisphaere), uebergangen
+            ("OBJ_0006", ""),  # kein Fundort, uebergangen
+            ("OBJ_0007", "   "),  # Whitespace, uebergangen
+            ("OBJ_0008", None),  # NULL, uebergangen
+            ("OBJ_0009", "kaputt 47.X"),  # nicht parsebar, Pflege-Treffer
         ],
     )
     c.commit()
@@ -6223,6 +6760,7 @@ def test_list_objects_ohne_koordinaten_alles_geocoded(tmp_path):
     Coverage-Fall der quote_mit_koordinaten_prozent: wenn die Quote die
     obere Grenze erreicht hat, gibt es nichts mehr zu pflegen."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -6240,6 +6778,7 @@ def test_list_objects_ohne_koordinaten_alles_geocoded(tmp_path):
 def test_list_objects_ohne_koordinaten_leere_db(tmp_path):
     """Leere DB -> leere Pflege-Liste; kein Crash."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     repo = ObjectRepo(c)
     assert repo.list_objects_ohne_koordinaten() == []
@@ -6266,21 +6805,22 @@ def test_list_objects_mit_ungueltigem_funddatum_pflege_liste(tmp_path):
     nach obj_id, damit die Pflege-Liste deterministisch ist.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "pflege.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
         [
-            ("OBJ_0001", "2024-06-13"),          # strikt gueltig, uebergangen
-            ("OBJ_0002", "13.06.2024"),          # DE-Punkt, Pflege-Treffer
-            ("OBJ_0003", "2024"),                # Jahr-nur, Pflege-Treffer
-            ("OBJ_0004", "unbekannt"),           # Freitext, Pflege-Treffer
-            ("OBJ_0005", "2024-13-01"),          # Monat 13, Pflege-Treffer
-            ("OBJ_0006", "2024-02-30"),          # Tag 30 Feb, Pflege-Treffer
-            ("OBJ_0007", "2024-06-13T10:00"),    # ISO-Datetime, Pflege-Treffer
-            ("OBJ_0008", ""),                    # leer, uebergangen
-            ("OBJ_0009", "   "),                 # Whitespace, uebergangen
-            ("OBJ_0010", None),                  # NULL, uebergangen
-            ("OBJ_0011", "1999-12-31"),          # strikt gueltig, uebergangen
+            ("OBJ_0001", "2024-06-13"),  # strikt gueltig, uebergangen
+            ("OBJ_0002", "13.06.2024"),  # DE-Punkt, Pflege-Treffer
+            ("OBJ_0003", "2024"),  # Jahr-nur, Pflege-Treffer
+            ("OBJ_0004", "unbekannt"),  # Freitext, Pflege-Treffer
+            ("OBJ_0005", "2024-13-01"),  # Monat 13, Pflege-Treffer
+            ("OBJ_0006", "2024-02-30"),  # Tag 30 Feb, Pflege-Treffer
+            ("OBJ_0007", "2024-06-13T10:00"),  # ISO-Datetime, Pflege-Treffer
+            ("OBJ_0008", ""),  # leer, uebergangen
+            ("OBJ_0009", "   "),  # Whitespace, uebergangen
+            ("OBJ_0010", None),  # NULL, uebergangen
+            ("OBJ_0011", "1999-12-31"),  # strikt gueltig, uebergangen
         ],
     )
     c.commit()
@@ -6288,8 +6828,12 @@ def test_list_objects_mit_ungueltigem_funddatum_pflege_liste(tmp_path):
     pflege = repo.list_objects_mit_ungueltigem_funddatum()
     # Pflege-Liste: alle nicht-strikt-ISO-Eintraege mit nicht-leerem Funddatum
     assert [p[0] for p in pflege] == [
-        "OBJ_0002", "OBJ_0003", "OBJ_0004",
-        "OBJ_0005", "OBJ_0006", "OBJ_0007",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0004",
+        "OBJ_0005",
+        "OBJ_0006",
+        "OBJ_0007",
     ]
     # Roh-Funddatum wird durchgereicht (kein Lookup-Round-Trip noetig)
     assert pflege[0] == ("OBJ_0002", "13.06.2024")
@@ -6303,6 +6847,7 @@ def test_list_objects_mit_ungueltigem_funddatum_alles_strikt(tmp_path):
     100 % strikten Fall der Coverage: wenn alle Datumsstempel in
     YYYY-MM-DD stehen, gibt es keine Pflege-Restmenge."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "vg.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Funddatum) VALUES (?, ?)",
@@ -6321,6 +6866,7 @@ def test_list_objects_mit_ungueltigem_funddatum_alles_strikt(tmp_path):
 def test_list_objects_mit_ungueltigem_funddatum_leere_db(tmp_path):
     """Leere DB -> leere Pflege-Liste; kein Crash."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "leer.sqlite3")
     repo = ObjectRepo(c)
     assert repo.list_objects_mit_ungueltigem_funddatum() == []
@@ -6341,21 +6887,21 @@ def test_list_objects_in_radius_filtert_nach_distanz(tmp_path):
     NULL Fundort (uebergangen), DMS-/Hemisphaeren-Notationen (durchgereicht
     an parse_coordinates), Sortierung nach Distanz aufsteigend.
     """
-    import math
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius.sqlite3")
     # Mittelpunkt: Zuerich Hauptbahnhof (47.3779, 8.5403)
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
         [
-            ("OBJ_0001", "47.3769, 8.5417"),         # Zuerich nahe, ~0.2 km
-            ("OBJ_0002", "47.5596, 7.5886"),         # Basel, ~73 km
-            ("OBJ_0003", "46.5197, 6.6323"),         # Lausanne, ~210 km
-            ("OBJ_0004", "Berner Oberland"),         # Ortsname, uebergangen
+            ("OBJ_0001", "47.3769, 8.5417"),  # Zuerich nahe, ~0.2 km
+            ("OBJ_0002", "47.5596, 7.5886"),  # Basel, ~73 km
+            ("OBJ_0003", "46.5197, 6.6323"),  # Lausanne, ~210 km
+            ("OBJ_0004", "Berner Oberland"),  # Ortsname, uebergangen
             ("OBJ_0005", "47°22'37\"N 8°32'30\"E"),  # DMS Zuerich, ~0 km
-            ("OBJ_0006", ""),                        # leer
-            ("OBJ_0007", None),                      # NULL
-            ("OBJ_0008", "48.8566, 2.3522"),         # Paris, ~490 km
+            ("OBJ_0006", ""),  # leer
+            ("OBJ_0007", None),  # NULL
+            ("OBJ_0008", "48.8566, 2.3522"),  # Paris, ~490 km
         ],
     )
     c.commit()
@@ -6379,7 +6925,11 @@ def test_list_objects_in_radius_filtert_nach_distanz(tmp_path):
     # 500 km Umkreis schliesst auch Lausanne und Paris ein
     weite = repo.list_objects_in_radius(47.3779, 8.5403, 500.0)
     assert set(r[0] for r in weite) == {
-        "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0005", "OBJ_0008",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0005",
+        "OBJ_0008",
     }
     c.close()
 
@@ -6393,7 +6943,9 @@ def test_list_objects_in_radius_grenze_inklusiv(tmp_path):
     enthalten ist; ein Punkt minimal weiter draussen faellt aus.
     """
     import math
+
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_edge.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -6409,8 +6961,10 @@ def test_list_objects_in_radius_grenze_inklusiv(tmp_path):
     lat2, lon2 = math.radians(47.5), math.radians(8.5)
     dlat = lat2 - lat1
     dlon = lon2 - lon1
-    a = (math.sin(dlat / 2) ** 2
-         + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    )
     exact = 2 * earth_r * math.asin(math.sqrt(a))
     # Genau auf der Grenze -> Treffer
     hits = repo.list_objects_in_radius(47.0, 8.0, exact)
@@ -6424,6 +6978,7 @@ def test_list_objects_in_radius_grenze_inklusiv(tmp_path):
 def test_list_objects_in_radius_negativ_und_leere_db(tmp_path):
     """Negativer Radius -> leer (semantisch leere Disk); leere DB -> leer."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "radius_misc.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -6456,19 +7011,20 @@ def test_list_objects_nearest_liefert_naechste_in_distanz_reihenfolge(tmp_path):
     Koordinaten/leer/NULL (uebergangen), DMS-Notation (durchgereicht).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nearest.sqlite3")
     # Mittelpunkt: Zuerich Hauptbahnhof (47.3779, 8.5403)
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
         [
-            ("OBJ_0001", "47.3769, 8.5417"),         # Zuerich nahe, ~0.2 km
-            ("OBJ_0002", "47.5596, 7.5886"),         # Basel, ~73 km
-            ("OBJ_0003", "46.5197, 6.6323"),         # Lausanne, ~210 km
-            ("OBJ_0004", "Berner Oberland"),         # Ortsname, uebergangen
+            ("OBJ_0001", "47.3769, 8.5417"),  # Zuerich nahe, ~0.2 km
+            ("OBJ_0002", "47.5596, 7.5886"),  # Basel, ~73 km
+            ("OBJ_0003", "46.5197, 6.6323"),  # Lausanne, ~210 km
+            ("OBJ_0004", "Berner Oberland"),  # Ortsname, uebergangen
             ("OBJ_0005", "47°22'37\"N 8°32'30\"E"),  # DMS Zuerich, ~0 km
-            ("OBJ_0006", ""),                        # leer
-            ("OBJ_0007", None),                      # NULL
-            ("OBJ_0008", "48.8566, 2.3522"),         # Paris, ~490 km
+            ("OBJ_0006", ""),  # leer
+            ("OBJ_0007", None),  # NULL
+            ("OBJ_0008", "48.8566, 2.3522"),  # Paris, ~490 km
         ],
     )
     c.commit()
@@ -6488,7 +7044,11 @@ def test_list_objects_nearest_liefert_naechste_in_distanz_reihenfolge(tmp_path):
     # 5 naheste -> alle 5 geocoded-en Stuecke (4 + 1 DMS), Reihenfolge nach Distanz
     weite = repo.list_objects_nearest(47.3779, 8.5403, 5)
     assert [r[0] for r in weite] == [
-        "OBJ_0005", "OBJ_0001", "OBJ_0002", "OBJ_0003", "OBJ_0008",
+        "OBJ_0005",
+        "OBJ_0001",
+        "OBJ_0002",
+        "OBJ_0003",
+        "OBJ_0008",
     ]
     c.close()
 
@@ -6503,6 +7063,7 @@ def test_list_objects_nearest_grenzwerte(tmp_path):
     deterministisch (zwei Stuecke aus exakt derselben Lokalitaet).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nearest_edge.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -6530,6 +7091,7 @@ def test_list_objects_nearest_grenzwerte(tmp_path):
 def test_list_objects_nearest_leere_db(tmp_path):
     """Leere DB -> leere Trefferliste, unabhaengig vom limit."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "nearest_leer.sqlite3")
     repo = ObjectRepo(c)
     assert repo.list_objects_nearest(47.0, 8.0, 5) == []
@@ -6567,19 +7129,20 @@ def test_list_objects_farthest_liefert_weiteste_in_distanz_reihenfolge(tmp_path)
     (durchgereicht).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "farthest.sqlite3")
     # Mittelpunkt: Zuerich Hauptbahnhof (47.3779, 8.5403)
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
         [
-            ("OBJ_0001", "47.3769, 8.5417"),         # Zuerich nahe, ~0.2 km
-            ("OBJ_0002", "47.5596, 7.5886"),         # Basel, ~73 km
-            ("OBJ_0003", "46.5197, 6.6323"),         # Lausanne, ~210 km
-            ("OBJ_0004", "Berner Oberland"),         # Ortsname, uebergangen
+            ("OBJ_0001", "47.3769, 8.5417"),  # Zuerich nahe, ~0.2 km
+            ("OBJ_0002", "47.5596, 7.5886"),  # Basel, ~73 km
+            ("OBJ_0003", "46.5197, 6.6323"),  # Lausanne, ~210 km
+            ("OBJ_0004", "Berner Oberland"),  # Ortsname, uebergangen
             ("OBJ_0005", "47°22'37\"N 8°32'30\"E"),  # DMS Zuerich, ~0 km
-            ("OBJ_0006", ""),                        # leer
-            ("OBJ_0007", None),                      # NULL
-            ("OBJ_0008", "48.8566, 2.3522"),         # Paris, ~490 km
+            ("OBJ_0006", ""),  # leer
+            ("OBJ_0007", None),  # NULL
+            ("OBJ_0008", "48.8566, 2.3522"),  # Paris, ~490 km
         ],
     )
     c.commit()
@@ -6599,7 +7162,11 @@ def test_list_objects_farthest_liefert_weiteste_in_distanz_reihenfolge(tmp_path)
     # 5 weiteste -> alle 5 geocoded-en Stuecke, Reihenfolge nach Distanz absteigend
     weite = repo.list_objects_farthest(47.3779, 8.5403, 5)
     assert [r[0] for r in weite] == [
-        "OBJ_0008", "OBJ_0003", "OBJ_0002", "OBJ_0001", "OBJ_0005",
+        "OBJ_0008",
+        "OBJ_0003",
+        "OBJ_0002",
+        "OBJ_0001",
+        "OBJ_0005",
     ]
     c.close()
 
@@ -6615,6 +7182,7 @@ def test_list_objects_farthest_grenzwerte(tmp_path):
     haben identische Distanz).
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "farthest_edge.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",
@@ -6645,6 +7213,7 @@ def test_list_objects_farthest_grenzwerte(tmp_path):
 def test_list_objects_farthest_leere_db(tmp_path):
     """Leere DB -> leere Trefferliste, unabhaengig vom limit. Spiegelt K-NN."""
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "farthest_leer.sqlite3")
     repo = ObjectRepo(c)
     assert repo.list_objects_farthest(47.0, 8.0, 5) == []
@@ -6672,6 +7241,7 @@ def test_list_objects_farthest_und_nearest_sind_gegenpole(tmp_path):
     Gegenpole ueber derselben Trefferliste.
     """
     from stonebook.db.database import open_db
+
     c = open_db(tmp_path / "gegenpole.sqlite3")
     c.executemany(
         "INSERT INTO objects (obj_id, Fundort) VALUES (?, ?)",

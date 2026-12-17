@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from stonebook.db.database import connect
 from stonebook.db.repository import ObjectRepo
 from stonebook.migration.migrate import migrate

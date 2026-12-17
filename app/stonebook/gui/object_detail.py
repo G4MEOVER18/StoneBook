@@ -1,4 +1,5 @@
 """Objektdetail: Tabs für Datenblatt, Galerie, KI-Analyse, Berichte."""
+
 from pathlib import Path
 
 from PySide6.QtWidgets import QTabWidget

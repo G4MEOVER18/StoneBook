@@ -1,10 +1,17 @@
 """DOCX-Analysebericht pro Objekt (Nachfolger des Template-v4_2-Workflows)."""
+
 from pathlib import Path
 
 from docx import Document
 from docx.shared import Cm
 
-from stonebook.fields import CATEGORY_LABELS, DATA_FIELDS, FIELD_GROUPS, IMAGE_CATEGORIES, is_empty
+from stonebook.fields import (
+    CATEGORY_LABELS,
+    DATA_FIELDS,
+    FIELD_GROUPS,
+    IMAGE_CATEGORIES,
+    is_empty,
+)
 from stonebook.migration.id_utils import display_name, obj_number
 
 MAX_IMG_WIDTH_CM = 12.0
@@ -15,11 +22,15 @@ def export_docx(conn, root: Path, obj_id: str, out_path: Path | None = None) -> 
     if row is None:
         raise ValueError(f"Objekt {obj_id} nicht gefunden")
     images = conn.execute(
-        "SELECT * FROM images WHERE obj_id = ? ORDER BY kategorie, dateiname",
-        (obj_id,)).fetchall()
-    aliases = [r[0] for r in conn.execute(
-        "SELECT alias_id FROM aliases WHERE canonical_id = ? ORDER BY alias_id",
-        (obj_id,)).fetchall()]
+        "SELECT * FROM images WHERE obj_id = ? ORDER BY kategorie, dateiname", (obj_id,)
+    ).fetchall()
+    aliases = [
+        r[0]
+        for r in conn.execute(
+            "SELECT alias_id FROM aliases WHERE canonical_id = ? ORDER BY alias_id",
+            (obj_id,),
+        ).fetchall()
+    ]
 
     doc = Document()
     doc.add_heading(f"StoneBoock – Analysebericht {display_name(obj_id)}", level=0)
@@ -27,8 +38,9 @@ def export_docx(conn, root: Path, obj_id: str, out_path: Path | None = None) -> 
     if row["Name"]:
         sub.add_run(f"  ·  {row['Name']}")
     if aliases:
-        doc.add_paragraph("Enthält gemergte Objekte: "
-                          + ", ".join(display_name(a) for a in aliases))
+        doc.add_paragraph(
+            "Enthält gemergte Objekte: " + ", ".join(display_name(a) for a in aliases)
+        )
 
     doc.add_heading("1. Objektdaten", level=1)
     for group in FIELD_GROUPS:
@@ -82,13 +94,23 @@ def export_docx(conn, root: Path, obj_id: str, out_path: Path | None = None) -> 
 
 
 def _default_report_path(root: Path, obj_id: str) -> Path:
-    return root / "objects" / obj_id / f"Objekt_{obj_number(obj_id):03d}_Analysebericht.docx"
+    return (
+        root
+        / "objects"
+        / obj_id
+        / f"Objekt_{obj_number(obj_id):03d}_Analysebericht.docx"
+    )
 
 
-def export_docx_batch(conn, root: Path, obj_ids: list[str] | None = None,
-                      out_dir: Path | None = None, progress=None,
-                      continue_on_error: bool = False,
-                      on_error=None) -> list[Path]:
+def export_docx_batch(
+    conn,
+    root: Path,
+    obj_ids: list[str] | None = None,
+    out_dir: Path | None = None,
+    progress=None,
+    continue_on_error: bool = False,
+    on_error=None,
+) -> list[Path]:
     """Schreibt Analyseberichte fuer mehrere Objekte.
 
     ``obj_ids=None`` exportiert alle aktiven Objekte. ``out_dir`` legt alle
@@ -103,16 +125,22 @@ def export_docx_batch(conn, root: Path, obj_ids: list[str] | None = None,
     bricht den Batch ab.
     """
     if obj_ids is None:
-        obj_ids = [r[0] for r in conn.execute(
-            "SELECT obj_id FROM objects WHERE status='aktiv' ORDER BY obj_id"
-        ).fetchall()]
+        obj_ids = [
+            r[0]
+            for r in conn.execute(
+                "SELECT obj_id FROM objects WHERE status='aktiv' ORDER BY obj_id"
+            ).fetchall()
+        ]
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     total = len(obj_ids)
     for i, obj_id in enumerate(obj_ids, 1):
-        target = (out_dir / _default_report_path(root, obj_id).name
-                  if out_dir is not None else None)
+        target = (
+            out_dir / _default_report_path(root, obj_id).name
+            if out_dir is not None
+            else None
+        )
         try:
             written.append(export_docx(conn, root, obj_id, target))
         except Exception as exc:

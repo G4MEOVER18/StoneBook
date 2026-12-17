@@ -1,4 +1,5 @@
 """DB-Wartung: Vacuum (Kompaktierung), Groesse, SQLite-Selbstpruefung."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -269,8 +270,8 @@ def fts_integrity_check(conn: sqlite3.Connection) -> list[str]:
     """
     try:
         conn.execute(
-            "INSERT INTO objects_fts(objects_fts, rank) "
-            "VALUES('integrity-check', 1)")
+            "INSERT INTO objects_fts(objects_fts, rank) VALUES('integrity-check', 1)"
+        )
         return []
     except sqlite3.DatabaseError as exc:
         return [str(exc)]
@@ -356,7 +357,9 @@ def deep_check(conn: sqlite3.Connection) -> list[str]:
     return [] if msgs == ["ok"] else msgs
 
 
-def foreign_key_check(conn: sqlite3.Connection) -> list[tuple[str, int | None, str, int]]:
+def foreign_key_check(
+    conn: sqlite3.Connection,
+) -> list[tuple[str, int | None, str, int]]:
     """SQLite-eigene Foreign-Key-Pruefung (``PRAGMA foreign_key_check``).
 
     Liefert ``[]`` bei intakter DB; sonst eine Liste von
@@ -400,7 +403,8 @@ def delete_orphan_images(conn: sqlite3.Connection) -> int:
     skripte). Gibt die Anzahl tatsaechlich geloeschter Zeilen zurueck.
     """
     cur = conn.execute(
-        "DELETE FROM images WHERE obj_id NOT IN (SELECT obj_id FROM objects)")
+        "DELETE FROM images WHERE obj_id NOT IN (SELECT obj_id FROM objects)"
+    )
     conn.commit()
     return cur.rowcount
 
@@ -414,7 +418,8 @@ def delete_orphan_ki_analysen(conn: sqlite3.Connection) -> int:
     PRAGMA-OFF-Pfade auf. Pendant zu ``IntegrityReport.orphan_ki_analysen``.
     """
     cur = conn.execute(
-        "DELETE FROM ki_analysen WHERE obj_id NOT IN (SELECT obj_id FROM objects)")
+        "DELETE FROM ki_analysen WHERE obj_id NOT IN (SELECT obj_id FROM objects)"
+    )
     conn.commit()
     return cur.rowcount
 
@@ -431,6 +436,7 @@ def delete_dangling_aliases(conn: sqlite3.Connection) -> int:
     geloeschter Zeilen zurueck.
     """
     cur = conn.execute(
-        "DELETE FROM aliases WHERE canonical_id NOT IN (SELECT obj_id FROM objects)")
+        "DELETE FROM aliases WHERE canonical_id NOT IN (SELECT obj_id FROM objects)"
+    )
     conn.commit()
     return cur.rowcount

@@ -1,4 +1,5 @@
 """Normalisierung der Objekt-IDs: OBJ-001 / OBJ_0001 / 'Objekt 1' / 1 → OBJ_0001."""
+
 import re
 from pathlib import Path
 
@@ -223,7 +224,9 @@ _PATTERNS = [
     # lexikalisch), zu OBJ/Objekt/Object (``Cat`` startet nicht mit ``O``) und zur
     # ``No.``-Prefix-Regex (``No. 43`` matched dort, ``Cat No. 43`` matched hier -
     # spezifischerer Praefix schlaegt generischer, gleichwertige Semantik).
-    re.compile(r"^Cat(?:alog(?:ue)?)?\.?[-.\s]*N(?:o|umber)\.?\s*(\d+)$", re.IGNORECASE),
+    re.compile(
+        r"^Cat(?:alog(?:ue)?)?\.?[-.\s]*N(?:o|umber)\.?\s*(\d+)$", re.IGNORECASE
+    ),
     # Englische Accession-/Erwerbungs-Nummer: ``Acc. No. 43`` / ``Acc No. 43`` /
     # ``AccNo 43`` / ``Acc-No. 43`` / ``Accession No. 43`` / ``Accession Number 43``.
     # Zweiter grosser EN-Museums-Standard neben ``Cat. No.`` (Katalog-Eintrag) - waehrend

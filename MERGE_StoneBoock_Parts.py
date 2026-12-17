@@ -14,7 +14,8 @@ Optional:
 This script extracts all StoneBoock_*.zip into out-dir.
 """
 
-import argparse, zipfile
+import argparse
+import zipfile
 from pathlib import Path
 
 

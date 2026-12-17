@@ -60,7 +60,7 @@ new_row = {
     "Wissenschaftlicher_Wert_CHF": "mittel",
     "Beste_Verwendung": "Sammlerstück, Dekoration",
     "Pruefempfehlungen": "Ritztest, HCl-Test, Strichprobe",
-    "Confidence_Prozent": 90
+    "Confidence_Prozent": 90,
 }
 
 # Alte Zeile ersetzen, falls vorhanden

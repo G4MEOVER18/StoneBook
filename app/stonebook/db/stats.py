@@ -1,4 +1,5 @@
 """Aggregierte Kennzahlen über die Objekt-DB (Grundlage für Dashboard/Berichte)."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -151,7 +152,9 @@ class Statistik:
     # Listen-Sortier-Definition). Objekte ohne Wert oder ohne/mit Null-
     # Gewicht fallen aus (WHERE-Filter), damit die Top-Liste nicht durch
     # 0.0-Traeger dominiert wird.
-    top_wert_pro_gewicht_objekte: list[tuple[str, str, float]] = field(default_factory=list)
+    top_wert_pro_gewicht_objekte: list[tuple[str, str, float]] = field(
+        default_factory=list
+    )
     top_bilder_objekte: list[tuple[str, str, int]] = field(default_factory=list)
     top_confidence_objekte: list[tuple[str, str, int]] = field(default_factory=list)
     wert_pro_mineral: list[tuple[str, float]] = field(default_factory=list)
@@ -175,19 +178,29 @@ class Statistik:
     wert_pro_funddatum_tertial: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_funddatum_halbjahr: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_erstellt_am_jahr: list[tuple[str, float]] = field(default_factory=list)
-    wert_pro_erstellt_am_jahrzehnt: list[tuple[str, float]] = field(default_factory=list)
+    wert_pro_erstellt_am_jahrzehnt: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     wert_pro_erstellt_am_monat: list[tuple[str, float]] = field(default_factory=list)
-    wert_pro_erstellt_am_wochentag: list[tuple[str, float]] = field(default_factory=list)
+    wert_pro_erstellt_am_wochentag: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     wert_pro_erstellt_am_quartal: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_erstellt_am_tertial: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_erstellt_am_halbjahr: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_geaendert_am_jahr: list[tuple[str, float]] = field(default_factory=list)
-    wert_pro_geaendert_am_jahrzehnt: list[tuple[str, float]] = field(default_factory=list)
+    wert_pro_geaendert_am_jahrzehnt: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     wert_pro_geaendert_am_monat: list[tuple[str, float]] = field(default_factory=list)
-    wert_pro_geaendert_am_wochentag: list[tuple[str, float]] = field(default_factory=list)
+    wert_pro_geaendert_am_wochentag: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     wert_pro_geaendert_am_quartal: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_geaendert_am_tertial: list[tuple[str, float]] = field(default_factory=list)
-    wert_pro_geaendert_am_halbjahr: list[tuple[str, float]] = field(default_factory=list)
+    wert_pro_geaendert_am_halbjahr: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     wert_pro_seltenheit_global: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_seltenheit_fundort: list[tuple[str, float]] = field(default_factory=list)
     wert_pro_nachfrage: list[tuple[str, float]] = field(default_factory=list)
@@ -206,28 +219,58 @@ class Statistik:
     gewicht_pro_beste_verwendung: list[tuple[str, float]] = field(default_factory=list)
     gewicht_pro_status: list[tuple[str, float]] = field(default_factory=list)
     gewicht_pro_funddatum_jahr: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_funddatum_jahrzehnt: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_funddatum_jahrzehnt: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_funddatum_monat: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_funddatum_wochentag: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_funddatum_wochentag: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_funddatum_quartal: list[tuple[str, float]] = field(default_factory=list)
     gewicht_pro_funddatum_tertial: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_funddatum_halbjahr: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_funddatum_halbjahr: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_erstellt_am_jahr: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_erstellt_am_jahrzehnt: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_erstellt_am_jahrzehnt: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_erstellt_am_monat: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_erstellt_am_wochentag: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_erstellt_am_quartal: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_erstellt_am_tertial: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_erstellt_am_halbjahr: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_erstellt_am_wochentag: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_erstellt_am_quartal: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_erstellt_am_tertial: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_erstellt_am_halbjahr: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_geaendert_am_jahr: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_geaendert_am_jahrzehnt: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_geaendert_am_monat: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_geaendert_am_wochentag: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_geaendert_am_quartal: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_geaendert_am_tertial: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_geaendert_am_halbjahr: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_geaendert_am_jahrzehnt: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_geaendert_am_monat: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_geaendert_am_wochentag: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_geaendert_am_quartal: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_geaendert_am_tertial: list[tuple[str, float]] = field(
+        default_factory=list
+    )
+    gewicht_pro_geaendert_am_halbjahr: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_seltenheit_global: list[tuple[str, float]] = field(default_factory=list)
-    gewicht_pro_seltenheit_fundort: list[tuple[str, float]] = field(default_factory=list)
+    gewicht_pro_seltenheit_fundort: list[tuple[str, float]] = field(
+        default_factory=list
+    )
     gewicht_pro_nachfrage: list[tuple[str, float]] = field(default_factory=list)
     gewicht_pro_confidence_bucket: list[tuple[str, float]] = field(default_factory=list)
     gewicht_summe_g: float = 0.0
@@ -1235,31 +1278,38 @@ class Statistik:
             "geaendert_am_spaeteste": self.geaendert_am_spaeteste,
             "koordinaten_bbox": (
                 list(self.koordinaten_bbox)
-                if self.koordinaten_bbox is not None else None
+                if self.koordinaten_bbox is not None
+                else None
             ),
             "koordinaten_zentrum": (
                 list(self.koordinaten_zentrum)
-                if self.koordinaten_zentrum is not None else None
+                if self.koordinaten_zentrum is not None
+                else None
             ),
             "koordinaten_radius_max_km": (
                 round(self.koordinaten_radius_max_km, 3)
-                if self.koordinaten_radius_max_km is not None else None
+                if self.koordinaten_radius_max_km is not None
+                else None
             ),
             "koordinaten_radius_min_km": (
                 round(self.koordinaten_radius_min_km, 3)
-                if self.koordinaten_radius_min_km is not None else None
+                if self.koordinaten_radius_min_km is not None
+                else None
             ),
             "koordinaten_radius_durchschnitt_km": (
                 round(self.koordinaten_radius_durchschnitt_km, 3)
-                if self.koordinaten_radius_durchschnitt_km is not None else None
+                if self.koordinaten_radius_durchschnitt_km is not None
+                else None
             ),
             "koordinaten_radius_median_km": (
                 round(self.koordinaten_radius_median_km, 3)
-                if self.koordinaten_radius_median_km is not None else None
+                if self.koordinaten_radius_median_km is not None
+                else None
             ),
             "koordinaten_radius_spanweite_km": (
                 round(self.koordinaten_radius_spanweite_km, 3)
-                if self.koordinaten_radius_spanweite_km is not None else None
+                if self.koordinaten_radius_spanweite_km is not None
+                else None
             ),
             "koordinaten_radius_standardabweichung_km": (
                 round(self.koordinaten_radius_standardabweichung_km, 3)
@@ -1268,29 +1318,33 @@ class Statistik:
             ),
             "koordinaten_radius_variationskoeffizient_prozent": (
                 round(self.koordinaten_radius_variationskoeffizient_prozent, 2)
-                if (self.koordinaten_radius_variationskoeffizient_prozent
-                    is not None)
+                if (self.koordinaten_radius_variationskoeffizient_prozent is not None)
                 else None
             ),
             "koordinaten_diameter_km": (
                 round(self.koordinaten_diameter_km, 3)
-                if self.koordinaten_diameter_km is not None else None
+                if self.koordinaten_diameter_km is not None
+                else None
             ),
             "mohs_kollektion_min": (
                 round(self.mohs_kollektion_min, 1)
-                if self.mohs_kollektion_min is not None else None
+                if self.mohs_kollektion_min is not None
+                else None
             ),
             "mohs_kollektion_max": (
                 round(self.mohs_kollektion_max, 1)
-                if self.mohs_kollektion_max is not None else None
+                if self.mohs_kollektion_max is not None
+                else None
             ),
             "mohs_kollektion_median": (
                 round(self.mohs_kollektion_median, 1)
-                if self.mohs_kollektion_median is not None else None
+                if self.mohs_kollektion_median is not None
+                else None
             ),
             "mohs_kollektion_standardabweichung": (
                 round(self.mohs_kollektion_standardabweichung, 2)
-                if self.mohs_kollektion_standardabweichung is not None else None
+                if self.mohs_kollektion_standardabweichung is not None
+                else None
             ),
             "mohs_kollektion_variationskoeffizient_prozent": (
                 round(self.mohs_kollektion_variationskoeffizient_prozent, 2)
@@ -1299,41 +1353,48 @@ class Statistik:
             ),
             "mohs_kollektion_spanweite": (
                 round(self.mohs_kollektion_spanweite, 1)
-                if self.mohs_kollektion_spanweite is not None else None
+                if self.mohs_kollektion_spanweite is not None
+                else None
             ),
             "mohs_kollektion_durchschnitt": (
                 round(self.mohs_kollektion_durchschnitt, 1)
-                if self.mohs_kollektion_durchschnitt is not None else None
+                if self.mohs_kollektion_durchschnitt is not None
+                else None
             ),
             "dichte_kollektion_min": (
                 round(self.dichte_kollektion_min, 2)
-                if self.dichte_kollektion_min is not None else None
+                if self.dichte_kollektion_min is not None
+                else None
             ),
             "dichte_kollektion_max": (
                 round(self.dichte_kollektion_max, 2)
-                if self.dichte_kollektion_max is not None else None
+                if self.dichte_kollektion_max is not None
+                else None
             ),
             "dichte_kollektion_durchschnitt": (
                 round(self.dichte_kollektion_durchschnitt, 2)
-                if self.dichte_kollektion_durchschnitt is not None else None
+                if self.dichte_kollektion_durchschnitt is not None
+                else None
             ),
             "dichte_kollektion_median": (
                 round(self.dichte_kollektion_median, 2)
-                if self.dichte_kollektion_median is not None else None
+                if self.dichte_kollektion_median is not None
+                else None
             ),
             "dichte_kollektion_standardabweichung": (
                 round(self.dichte_kollektion_standardabweichung, 3)
-                if self.dichte_kollektion_standardabweichung is not None else None
+                if self.dichte_kollektion_standardabweichung is not None
+                else None
             ),
             "dichte_kollektion_variationskoeffizient_prozent": (
-                round(
-                    self.dichte_kollektion_variationskoeffizient_prozent, 2)
-                if self.dichte_kollektion_variationskoeffizient_prozent
-                is not None else None
+                round(self.dichte_kollektion_variationskoeffizient_prozent, 2)
+                if self.dichte_kollektion_variationskoeffizient_prozent is not None
+                else None
             ),
             "dichte_kollektion_spanweite": (
                 round(self.dichte_kollektion_spanweite, 2)
-                if self.dichte_kollektion_spanweite is not None else None
+                if self.dichte_kollektion_spanweite is not None
+                else None
             ),
             "wert_summe_chf": round(self.wert_summe_chf, 2),
             "wert_roh_summe_chf": round(self.wert_roh_summe_chf, 2),
@@ -1341,11 +1402,11 @@ class Statistik:
             "wert_max_chf": round(self.wert_max_chf, 2),
             "wert_durchschnitt_chf": round(self.wert_durchschnitt_chf, 2),
             "wert_median_chf": round(self.wert_median_chf, 2),
-            "wert_standardabweichung_chf": round(
-                self.wert_standardabweichung_chf, 2),
+            "wert_standardabweichung_chf": round(self.wert_standardabweichung_chf, 2),
             "wert_variationskoeffizient_prozent": (
                 round(self.wert_variationskoeffizient_prozent, 2)
-                if self.wert_variationskoeffizient_prozent is not None else None
+                if self.wert_variationskoeffizient_prozent is not None
+                else None
             ),
             "wert_spanweite_chf": round(self.wert_spanweite_chf, 2),
             "objekte_mit_wert": self.objekte_mit_wert,
@@ -1383,9 +1444,7 @@ class Statistik:
             "wert_pro_kristallsystem": [
                 (ks, round(w, 2)) for ks, w in self.wert_pro_kristallsystem
             ],
-            "wert_pro_glanz": [
-                (g, round(w, 2)) for g, w in self.wert_pro_glanz
-            ],
+            "wert_pro_glanz": [(g, round(w, 2)) for g, w in self.wert_pro_glanz],
             "wert_pro_transparenz": [
                 (t, round(w, 2)) for t, w in self.wert_pro_transparenz
             ],
@@ -1395,15 +1454,11 @@ class Statistik:
             "wert_pro_spaltbarkeit": [
                 (sp, round(w, 2)) for sp, w in self.wert_pro_spaltbarkeit
             ],
-            "wert_pro_bruch": [
-                (b, round(w, 2)) for b, w in self.wert_pro_bruch
-            ],
+            "wert_pro_bruch": [(b, round(w, 2)) for b, w in self.wert_pro_bruch],
             "wert_pro_beste_verwendung": [
                 (bv, round(w, 2)) for bv, w in self.wert_pro_beste_verwendung
             ],
-            "wert_pro_status": [
-                (s, round(w, 2)) for s, w in self.wert_pro_status
-            ],
+            "wert_pro_status": [(s, round(w, 2)) for s, w in self.wert_pro_status],
             "wert_pro_funddatum_jahr": [
                 (j, round(w, 2)) for j, w in self.wert_pro_funddatum_jahr
             ],
@@ -1509,9 +1564,7 @@ class Statistik:
             "gewicht_pro_spaltbarkeit": [
                 (sp, round(g, 2)) for sp, g in self.gewicht_pro_spaltbarkeit
             ],
-            "gewicht_pro_bruch": [
-                (b, round(g, 2)) for b, g in self.gewicht_pro_bruch
-            ],
+            "gewicht_pro_bruch": [(b, round(g, 2)) for b, g in self.gewicht_pro_bruch],
             "gewicht_pro_beste_verwendung": [
                 (bv, round(g, 2)) for bv, g in self.gewicht_pro_beste_verwendung
             ],
@@ -1598,8 +1651,7 @@ class Statistik:
             "gewicht_median_g": round(self.gewicht_median_g, 2),
             "gewicht_min_g": round(self.gewicht_min_g, 2),
             "gewicht_max_g": round(self.gewicht_max_g, 2),
-            "gewicht_standardabweichung_g": round(
-                self.gewicht_standardabweichung_g, 2),
+            "gewicht_standardabweichung_g": round(self.gewicht_standardabweichung_g, 2),
             "gewicht_variationskoeffizient_prozent": (
                 round(self.gewicht_variationskoeffizient_prozent, 2)
                 if self.gewicht_variationskoeffizient_prozent is not None
@@ -1614,17 +1666,20 @@ class Statistik:
             "objekte_mit_confidence": self.objekte_mit_confidence,
             "durchschnitt_confidence_prozent": (
                 round(self.durchschnitt_confidence_prozent, 1)
-                if self.durchschnitt_confidence_prozent is not None else None
+                if self.durchschnitt_confidence_prozent is not None
+                else None
             ),
             "median_confidence_prozent": (
                 round(self.median_confidence_prozent, 1)
-                if self.median_confidence_prozent is not None else None
+                if self.median_confidence_prozent is not None
+                else None
             ),
             "confidence_min_prozent": self.confidence_min_prozent,
             "confidence_max_prozent": self.confidence_max_prozent,
             "confidence_standardabweichung_prozent": (
                 round(self.confidence_standardabweichung_prozent, 2)
-                if self.confidence_standardabweichung_prozent is not None else None
+                if self.confidence_standardabweichung_prozent is not None
+                else None
             ),
             "confidence_variationskoeffizient_prozent": (
                 round(self.confidence_variationskoeffizient_prozent, 2)
@@ -1634,53 +1689,82 @@ class Statistik:
             "confidence_spanweite_prozent": self.confidence_spanweite_prozent,
             "confidence_buckets": dict(self.confidence_buckets),
             "quote_mit_bildern_prozent": _round_or_none(self.quote_mit_bildern_prozent),
-            "quote_mit_funddatum_prozent": _round_or_none(self.quote_mit_funddatum_prozent),
+            "quote_mit_funddatum_prozent": _round_or_none(
+                self.quote_mit_funddatum_prozent
+            ),
             "quote_mit_wert_prozent": _round_or_none(self.quote_mit_wert_prozent),
             "quote_mit_gewicht_prozent": _round_or_none(self.quote_mit_gewicht_prozent),
-            "quote_mit_dimensionen_prozent": _round_or_none(self.quote_mit_dimensionen_prozent),
+            "quote_mit_dimensionen_prozent": _round_or_none(
+                self.quote_mit_dimensionen_prozent
+            ),
             "quote_mit_volumen_prozent": _round_or_none(self.quote_mit_volumen_prozent),
             "quote_mit_mohs_prozent": _round_or_none(self.quote_mit_mohs_prozent),
             "quote_mit_dichte_prozent": _round_or_none(self.quote_mit_dichte_prozent),
-            "quote_mit_ki_analyse_prozent": _round_or_none(self.quote_mit_ki_analyse_prozent),
-            "quote_mit_confidence_prozent": _round_or_none(self.quote_mit_confidence_prozent),
+            "quote_mit_ki_analyse_prozent": _round_or_none(
+                self.quote_mit_ki_analyse_prozent
+            ),
+            "quote_mit_confidence_prozent": _round_or_none(
+                self.quote_mit_confidence_prozent
+            ),
             "quote_mit_seltenheit_global_prozent": _round_or_none(
-                self.quote_mit_seltenheit_global_prozent),
+                self.quote_mit_seltenheit_global_prozent
+            ),
             "quote_mit_seltenheit_fundort_prozent": _round_or_none(
-                self.quote_mit_seltenheit_fundort_prozent),
+                self.quote_mit_seltenheit_fundort_prozent
+            ),
             "quote_mit_nachfrage_prozent": _round_or_none(
-                self.quote_mit_nachfrage_prozent),
-            "quote_mit_kategorie_prozent": _round_or_none(self.quote_mit_kategorie_prozent),
+                self.quote_mit_nachfrage_prozent
+            ),
+            "quote_mit_kategorie_prozent": _round_or_none(
+                self.quote_mit_kategorie_prozent
+            ),
             "quote_mit_mineral_prozent": _round_or_none(self.quote_mit_mineral_prozent),
-            "quote_mit_varietaet_prozent": _round_or_none(self.quote_mit_varietaet_prozent),
-            "quote_mit_gesteinsart_prozent": _round_or_none(self.quote_mit_gesteinsart_prozent),
+            "quote_mit_varietaet_prozent": _round_or_none(
+                self.quote_mit_varietaet_prozent
+            ),
+            "quote_mit_gesteinsart_prozent": _round_or_none(
+                self.quote_mit_gesteinsart_prozent
+            ),
             "quote_mit_kristallsystem_prozent": _round_or_none(
-                self.quote_mit_kristallsystem_prozent),
+                self.quote_mit_kristallsystem_prozent
+            ),
             "quote_mit_magnetismus_prozent": _round_or_none(
-                self.quote_mit_magnetismus_prozent),
+                self.quote_mit_magnetismus_prozent
+            ),
             "quote_mit_glanz_prozent": _round_or_none(self.quote_mit_glanz_prozent),
-            "quote_mit_transparenz_prozent": _round_or_none(self.quote_mit_transparenz_prozent),
+            "quote_mit_transparenz_prozent": _round_or_none(
+                self.quote_mit_transparenz_prozent
+            ),
             "quote_mit_spaltbarkeit_prozent": _round_or_none(
-                self.quote_mit_spaltbarkeit_prozent),
-            "quote_mit_bruch_prozent": _round_or_none(
-                self.quote_mit_bruch_prozent),
+                self.quote_mit_spaltbarkeit_prozent
+            ),
+            "quote_mit_bruch_prozent": _round_or_none(self.quote_mit_bruch_prozent),
             "quote_mit_beste_verwendung_prozent": _round_or_none(
-                self.quote_mit_beste_verwendung_prozent),
+                self.quote_mit_beste_verwendung_prozent
+            ),
             "quote_mit_fundort_prozent": _round_or_none(self.quote_mit_fundort_prozent),
             "quote_mit_koordinaten_prozent": _round_or_none(
-                self.quote_mit_koordinaten_prozent),
+                self.quote_mit_koordinaten_prozent
+            ),
             "quote_mit_farbe_prozent": _round_or_none(self.quote_mit_farbe_prozent),
             "quote_mit_strichfarbe_prozent": _round_or_none(
-                self.quote_mit_strichfarbe_prozent),
+                self.quote_mit_strichfarbe_prozent
+            ),
             "quote_mit_hcl_reaktion_prozent": _round_or_none(
-                self.quote_mit_hcl_reaktion_prozent),
+                self.quote_mit_hcl_reaktion_prozent
+            ),
             "quote_mit_uv_365nm_prozent": _round_or_none(
-                self.quote_mit_uv_365nm_prozent),
+                self.quote_mit_uv_365nm_prozent
+            ),
             "quote_mit_uv_254nm_prozent": _round_or_none(
-                self.quote_mit_uv_254nm_prozent),
+                self.quote_mit_uv_254nm_prozent
+            ),
             "quote_mit_reaktionshinweis_prozent": _round_or_none(
-                self.quote_mit_reaktionshinweis_prozent),
+                self.quote_mit_reaktionshinweis_prozent
+            ),
             "quote_mit_pruefempfehlungen_prozent": _round_or_none(
-                self.quote_mit_pruefempfehlungen_prozent),
+                self.quote_mit_pruefempfehlungen_prozent
+            ),
             "quote_mit_notizen_prozent": _round_or_none(self.quote_mit_notizen_prozent),
             "quote_mit_ki_analyse_uebernommen_prozent": _round_or_none(
                 self.quote_mit_ki_analyse_uebernommen_prozent
@@ -1701,7 +1785,9 @@ def _count_distinct(conn: sqlite3.Connection, column: str) -> int:
     ).fetchone()[0]
 
 
-def _count_by(conn: sqlite3.Connection, column: str, limit: int | None = None) -> dict[str, int]:
+def _count_by(
+    conn: sqlite3.Connection, column: str, limit: int | None = None
+) -> dict[str, int]:
     sql = (
         f"SELECT {column} AS k, COUNT(*) AS n FROM objects "
         f"WHERE {column} IS NOT NULL AND TRIM({column}) != '' "
@@ -1712,7 +1798,9 @@ def _count_by(conn: sqlite3.Connection, column: str, limit: int | None = None) -
     return {r["k"]: r["n"] for r in conn.execute(sql).fetchall()}
 
 
-def _count_funddatum_jahr(conn: sqlite3.Connection, limit: int | None = None) -> dict[str, int]:
+def _count_funddatum_jahr(
+    conn: sqlite3.Connection, limit: int | None = None
+) -> dict[str, int]:
     """Zaehlt Objekte pro Funddatum-Jahr (Substring 1..4 von ISO YYYY-MM-DD).
 
     Nur Werte mit vier Ziffern am Anfang werden beruecksichtigt; ungueltige
@@ -1728,7 +1816,7 @@ def _count_funddatum_jahr(conn: sqlite3.Connection, limit: int | None = None) ->
     pairs = [(r["jahr"], r["n"]) for r in rows]
     if limit is not None:
         pairs.sort(key=lambda p: (-p[1], p[0]))
-        pairs = pairs[:int(limit)]
+        pairs = pairs[: int(limit)]
         pairs.sort(key=lambda p: p[0])
     return {j: n for j, n in pairs}
 
@@ -1759,8 +1847,13 @@ def _count_funddatum_monat(conn: sqlite3.Connection) -> dict[str, int]:
 
 
 _WOCHENTAG_LABEL: dict[str, str] = {
-    "1": "Mo", "2": "Di", "3": "Mi", "4": "Do",
-    "5": "Fr", "6": "Sa", "7": "So",
+    "1": "Mo",
+    "2": "Di",
+    "3": "Mi",
+    "4": "Do",
+    "5": "Fr",
+    "6": "Sa",
+    "7": "So",
 }
 
 
@@ -1826,8 +1919,10 @@ def _count_funddatum_wochentag(conn: sqlite3.Connection) -> dict[str, int]:
         "AND strftime('%Y-%m-%d', substr(Funddatum, 1, 10)) = substr(Funddatum, 1, 10) "
         "GROUP BY iso_dow ORDER BY iso_dow ASC"
     )
-    return {_WOCHENTAG_LABEL[str(r["iso_dow"])]: r["n"]
-            for r in conn.execute(sql).fetchall()}
+    return {
+        _WOCHENTAG_LABEL[str(r["iso_dow"])]: r["n"]
+        for r in conn.execute(sql).fetchall()
+    }
 
 
 def _count_funddatum_quartal(conn: sqlite3.Connection) -> dict[str, int]:
@@ -2083,8 +2178,10 @@ def _count_erstellt_am_wochentag(conn: sqlite3.Connection) -> dict[str, int]:
         "AND strftime('%Y-%m-%d', substr(erstellt_am, 1, 10)) = substr(erstellt_am, 1, 10) "
         "GROUP BY iso_dow ORDER BY iso_dow ASC"
     )
-    return {_WOCHENTAG_LABEL[str(r["iso_dow"])]: r["n"]
-            for r in conn.execute(sql).fetchall()}
+    return {
+        _WOCHENTAG_LABEL[str(r["iso_dow"])]: r["n"]
+        for r in conn.execute(sql).fetchall()
+    }
 
 
 def _count_erstellt_am_quartal(conn: sqlite3.Connection) -> dict[str, int]:
@@ -2326,8 +2423,10 @@ def _count_geaendert_am_wochentag(conn: sqlite3.Connection) -> dict[str, int]:
         "AND strftime('%Y-%m-%d', substr(geaendert_am, 1, 10)) = substr(geaendert_am, 1, 10) "
         "GROUP BY iso_dow ORDER BY iso_dow ASC"
     )
-    return {_WOCHENTAG_LABEL[str(r["iso_dow"])]: r["n"]
-            for r in conn.execute(sql).fetchall()}
+    return {
+        _WOCHENTAG_LABEL[str(r["iso_dow"])]: r["n"]
+        for r in conn.execute(sql).fetchall()
+    }
 
 
 def _count_geaendert_am_quartal(conn: sqlite3.Connection) -> dict[str, int]:
@@ -2625,18 +2724,24 @@ def _mohs_median(conn: sqlite3.Connection) -> float | None:
     _mohs_durchschnitt-/_mohs_spanne-Verhalten und macht die CLI-Zeile bei
     nicht-gepflegter Sammlung optional).
     """
-    mittelpunkte = [float(r["mid"]) for r in conn.execute(
-        "SELECT (COALESCE(Mohs_Haerte_min, Mohs_Haerte_max) + "
-        "COALESCE(Mohs_Haerte_max, Mohs_Haerte_min)) / 2.0 AS mid "
-        "FROM objects "
-        "WHERE Mohs_Haerte_min IS NOT NULL OR Mohs_Haerte_max IS NOT NULL "
-        "ORDER BY mid"
-    ).fetchall()]
+    mittelpunkte = [
+        float(r["mid"])
+        for r in conn.execute(
+            "SELECT (COALESCE(Mohs_Haerte_min, Mohs_Haerte_max) + "
+            "COALESCE(Mohs_Haerte_max, Mohs_Haerte_min)) / 2.0 AS mid "
+            "FROM objects "
+            "WHERE Mohs_Haerte_min IS NOT NULL OR Mohs_Haerte_max IS NOT NULL "
+            "ORDER BY mid"
+        ).fetchall()
+    ]
     if not mittelpunkte:
         return None
     n = len(mittelpunkte)
-    return (mittelpunkte[n // 2] if n % 2
-            else (mittelpunkte[n // 2 - 1] + mittelpunkte[n // 2]) / 2)
+    return (
+        mittelpunkte[n // 2]
+        if n % 2
+        else (mittelpunkte[n // 2 - 1] + mittelpunkte[n // 2]) / 2
+    )
 
 
 def _mohs_standardabweichung(conn: sqlite3.Connection) -> float | None:
@@ -2784,18 +2889,24 @@ def _dichte_median(conn: sqlite3.Connection) -> float | None:
     ueber ORDER BY mid. Bei leerer DB / ohne jegliche Dichte-Pflege bleibt
     der Median None (spiegelt das _mohs_median-/_dichte_spanne-Verhalten).
     """
-    mittelpunkte = [float(r["mid"]) for r in conn.execute(
-        "SELECT (COALESCE(Dichte_min_gcm3, Dichte_max_gcm3) + "
-        "COALESCE(Dichte_max_gcm3, Dichte_min_gcm3)) / 2.0 AS mid "
-        "FROM objects "
-        "WHERE Dichte_min_gcm3 IS NOT NULL OR Dichte_max_gcm3 IS NOT NULL "
-        "ORDER BY mid"
-    ).fetchall()]
+    mittelpunkte = [
+        float(r["mid"])
+        for r in conn.execute(
+            "SELECT (COALESCE(Dichte_min_gcm3, Dichte_max_gcm3) + "
+            "COALESCE(Dichte_max_gcm3, Dichte_min_gcm3)) / 2.0 AS mid "
+            "FROM objects "
+            "WHERE Dichte_min_gcm3 IS NOT NULL OR Dichte_max_gcm3 IS NOT NULL "
+            "ORDER BY mid"
+        ).fetchall()
+    ]
     if not mittelpunkte:
         return None
     n = len(mittelpunkte)
-    return (mittelpunkte[n // 2] if n % 2
-            else (mittelpunkte[n // 2 - 1] + mittelpunkte[n // 2]) / 2)
+    return (
+        mittelpunkte[n // 2]
+        if n % 2
+        else (mittelpunkte[n // 2 - 1] + mittelpunkte[n // 2]) / 2
+    )
 
 
 def _dichte_spanne(conn: sqlite3.Connection) -> tuple[float | None, float | None]:
@@ -2838,9 +2949,13 @@ def _dichte_spanne(conn: sqlite3.Connection) -> tuple[float | None, float | None
     return (lo, hi)
 
 
-SCALE_1_10_COLUMNS: frozenset[str] = frozenset({
-    "Seltenheit_global_1_10", "Seltenheit_Fundort_1_10", "Nachfrage_1_10",
-})
+SCALE_1_10_COLUMNS: frozenset[str] = frozenset(
+    {
+        "Seltenheit_global_1_10",
+        "Seltenheit_Fundort_1_10",
+        "Nachfrage_1_10",
+    }
+)
 
 
 def _count_scale_1_10(conn: sqlite3.Connection, column: str) -> dict[str, int]:
@@ -2866,8 +2981,9 @@ def _count_scale_1_10(conn: sqlite3.Connection, column: str) -> dict[str, int]:
     return {str(r["k"]): r["n"] for r in rows}
 
 
-def _sum_by_scale_1_10(conn: sqlite3.Connection, column: str, value_sql: str,
-                       extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_scale_1_10(
+    conn: sqlite3.Connection, column: str, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach 1..10-Skalenwert.
 
     Pendant zu :func:`_count_scale_1_10` (Anzahl), aber summiert Wert/Gewicht
@@ -2921,8 +3037,9 @@ def _confidence_bucket_case_sql(column: str = "Confidence_Prozent") -> str:
     )
 
 
-def _sum_by_confidence_bucket(conn: sqlite3.Connection, value_sql: str,
-                              extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_confidence_bucket(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Confidence-Bucket.
 
     Pendant zu :func:`_confidence_buckets` (Anzahl): summiert Wert/Gewicht je
@@ -2945,10 +3062,11 @@ def _sum_by_confidence_bucket(conn: sqlite3.Connection, value_sql: str,
         f"FROM objects WHERE {where} "
         f"GROUP BY bucket HAVING bucket IS NOT NULL AND w > 0"
     )
-    rows = [(str(r["bucket"]), float(r["w"]))
-            for r in conn.execute(sql).fetchall()]
+    rows = [(str(r["bucket"]), float(r["w"])) for r in conn.execute(sql).fetchall()]
     order_index = {b: i for i, b in enumerate(CONFIDENCE_BUCKET_ORDER)}
-    rows.sort(key=lambda r: (-r[1], order_index.get(r[0], len(CONFIDENCE_BUCKET_ORDER))))
+    rows.sort(
+        key=lambda r: (-r[1], order_index.get(r[0], len(CONFIDENCE_BUCKET_ORDER)))
+    )
     return rows
 
 
@@ -2977,15 +3095,20 @@ def wert_pro_objekt_sql() -> str:
     return "(" + " + ".join(f"COALESCE({c}, 0)" for c in WERT_FELDER) + ")"
 
 
-def _sum_by(conn: sqlite3.Connection, group_col: str, value_sql: str,
-            limit: int, extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by(
+    conn: sqlite3.Connection,
+    group_col: str,
+    value_sql: str,
+    limit: int,
+    extra_where: str = "",
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``group_col`` und liefert die
     Top-N absteigend nach Summe (Tiebreaker: Gruppenname aufsteigend).
 
     ``group_col`` darf nur ein Spaltenname sein (Whitelist-Validierung beim
     Aufrufer). ``extra_where`` ist optional und wird per AND angefuegt.
     """
-    where = (f"{group_col} IS NOT NULL AND TRIM({group_col}) != ''")
+    where = f"{group_col} IS NOT NULL AND TRIM({group_col}) != ''"
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -2994,15 +3117,18 @@ def _sum_by(conn: sqlite3.Connection, group_col: str, value_sql: str,
         f"GROUP BY {group_col} HAVING w > 0 "
         f"ORDER BY w DESC, {group_col} ASC LIMIT ?"
     )
-    return [(r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()]
+    return [
+        (r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()
+    ]
 
 
 # Backwards-Kompatibilitaet: vorheriger Privatname.
 _wert_pro_objekt_sql = wert_pro_objekt_sql
 
 
-def _sum_by_funddatum_monat(conn: sqlite3.Connection, value_sql: str,
-                            extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_monat(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Monat (01..12).
 
     Pendant zu :func:`_sum_by_funddatum_jahr`, aggregiert ueber alle Jahre.
@@ -3012,10 +3138,12 @@ def _sum_by_funddatum_monat(conn: sqlite3.Connection, value_sql: str,
     Top-N absteigend nach Summe; Tie-Break aufsteigend nach Monat. Ohne Limit,
     weil maximal 12 Monate vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3027,8 +3155,9 @@ def _sum_by_funddatum_monat(conn: sqlite3.Connection, value_sql: str,
     return [(r["k"], float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_funddatum_quartal(conn: sqlite3.Connection, value_sql: str,
-                              extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_quartal(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Quartal (Q1..Q4).
 
     Pendant zu :func:`_count_funddatum_quartal` (Anzahl), aber summiert
@@ -3056,10 +3185,12 @@ def _sum_by_funddatum_quartal(conn: sqlite3.Connection, value_sql: str,
     Nummer (Q1 zuerst). Ohne Limit, weil maximal vier Quartals-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3072,8 +3203,9 @@ def _sum_by_funddatum_quartal(conn: sqlite3.Connection, value_sql: str,
     return [(f"Q{r['q']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_funddatum_tertial(conn: sqlite3.Connection, value_sql: str,
-                              extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_tertial(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Tertial (T1..T3).
 
     Sitzt granular zwischen :func:`_sum_by_funddatum_quartal` (Q1..Q4,
@@ -3100,10 +3232,12 @@ def _sum_by_funddatum_tertial(conn: sqlite3.Connection, value_sql: str,
     Nummer (T1 zuerst). Ohne Limit, weil maximal drei Tertial-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3116,8 +3250,9 @@ def _sum_by_funddatum_tertial(conn: sqlite3.Connection, value_sql: str,
     return [(f"T{r['t']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_funddatum_halbjahr(conn: sqlite3.Connection, value_sql: str,
-                               extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_halbjahr(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Halbjahr (H1/H2).
 
     Pendant zu :func:`_count_funddatum_halbjahr` (Anzahl), aber summiert
@@ -3149,10 +3284,12 @@ def _sum_by_funddatum_halbjahr(conn: sqlite3.Connection, value_sql: str,
     Nummer (H1 zuerst). Ohne Limit, weil maximal zwei Halbjahres-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(Funddatum, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(Funddatum, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3165,8 +3302,9 @@ def _sum_by_funddatum_halbjahr(conn: sqlite3.Connection, value_sql: str,
     return [(f"H{r['h']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_funddatum_wochentag(conn: sqlite3.Connection, value_sql: str,
-                                extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_wochentag(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Wochentag (Mo..So).
 
     Pendant zu :func:`_count_funddatum_wochentag` (Anzahl), aber summiert
@@ -3189,9 +3327,11 @@ def _sum_by_funddatum_wochentag(conn: sqlite3.Connection, value_sql: str,
     Wochentag-Nummer (Mo=1 zuerst). Ohne Limit, weil maximal 7 Wochentag-
     Buckets vorkommen koennen.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND strftime('%Y-%m-%d', substr(Funddatum, 1, 10)) "
-             "= substr(Funddatum, 1, 10)")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND strftime('%Y-%m-%d', substr(Funddatum, 1, 10)) "
+        "= substr(Funddatum, 1, 10)"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3201,12 +3341,15 @@ def _sum_by_funddatum_wochentag(conn: sqlite3.Connection, value_sql: str,
         f"GROUP BY iso_dow HAVING w > 0 "
         f"ORDER BY w DESC, iso_dow ASC"
     )
-    return [(_WOCHENTAG_LABEL[str(r["iso_dow"])], float(r["w"]))
-            for r in conn.execute(sql).fetchall()]
+    return [
+        (_WOCHENTAG_LABEL[str(r["iso_dow"])], float(r["w"]))
+        for r in conn.execute(sql).fetchall()
+    ]
 
 
-def _sum_by_erstellt_am_wochentag(conn: sqlite3.Connection, value_sql: str,
-                                  extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_wochentag(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Wochentag (Mo..So).
 
     Pendant zu :func:`_count_erstellt_am_wochentag` (Anzahl), aber summiert
@@ -3234,9 +3377,11 @@ def _sum_by_erstellt_am_wochentag(conn: sqlite3.Connection, value_sql: str,
     Wochentag-Nummer (Mo=1 zuerst). Ohne Limit, weil maximal 7 Wochentag-
     Buckets vorkommen koennen.
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND strftime('%Y-%m-%d', substr(erstellt_am, 1, 10)) "
-             "= substr(erstellt_am, 1, 10)")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND strftime('%Y-%m-%d', substr(erstellt_am, 1, 10)) "
+        "= substr(erstellt_am, 1, 10)"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3246,12 +3391,15 @@ def _sum_by_erstellt_am_wochentag(conn: sqlite3.Connection, value_sql: str,
         f"GROUP BY iso_dow HAVING w > 0 "
         f"ORDER BY w DESC, iso_dow ASC"
     )
-    return [(_WOCHENTAG_LABEL[str(r["iso_dow"])], float(r["w"]))
-            for r in conn.execute(sql).fetchall()]
+    return [
+        (_WOCHENTAG_LABEL[str(r["iso_dow"])], float(r["w"]))
+        for r in conn.execute(sql).fetchall()
+    ]
 
 
-def _sum_by_geaendert_am_wochentag(conn: sqlite3.Connection, value_sql: str,
-                                   extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_wochentag(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Wochentag (Mo..So).
 
     Pendant zu :func:`_count_geaendert_am_wochentag` (Anzahl), aber summiert
@@ -3281,9 +3429,11 @@ def _sum_by_geaendert_am_wochentag(conn: sqlite3.Connection, value_sql: str,
     Wochentag-Nummer (Mo=1 zuerst). Ohne Limit, weil maximal 7 Wochentag-
     Buckets vorkommen koennen.
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND strftime('%Y-%m-%d', substr(geaendert_am, 1, 10)) "
-             "= substr(geaendert_am, 1, 10)")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND strftime('%Y-%m-%d', substr(geaendert_am, 1, 10)) "
+        "= substr(geaendert_am, 1, 10)"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3293,12 +3443,15 @@ def _sum_by_geaendert_am_wochentag(conn: sqlite3.Connection, value_sql: str,
         f"GROUP BY iso_dow HAVING w > 0 "
         f"ORDER BY w DESC, iso_dow ASC"
     )
-    return [(_WOCHENTAG_LABEL[str(r["iso_dow"])], float(r["w"]))
-            for r in conn.execute(sql).fetchall()]
+    return [
+        (_WOCHENTAG_LABEL[str(r["iso_dow"])], float(r["w"]))
+        for r in conn.execute(sql).fetchall()
+    ]
 
 
-def _sum_by_funddatum_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
-                                extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_jahrzehnt(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Jahrzehnt (Dekade).
 
     Pendant zu :func:`_count_funddatum_jahrzehnt` (Anzahl), aber summiert
@@ -3307,8 +3460,10 @@ def _sum_by_funddatum_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
     Gleichstand chronologisch aufsteigend. Ohne Limit, weil die Zahl der
     Dekaden (~10-15 ueber ein Sammlerleben) klein bleibt.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3320,8 +3475,9 @@ def _sum_by_funddatum_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
     return [(f"{r['dekade']}er", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_erstellt_am_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
-                                  extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_jahrzehnt(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Jahrzehnt (Dekade).
 
     Spiegelt :func:`_sum_by_funddatum_jahrzehnt` auf die Erfassungs-Achse:
@@ -3340,8 +3496,10 @@ def _sum_by_erstellt_am_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
     Ohne Limit, weil die Zahl der Dekaden klein bleibt (~3-5 ueber eine
     Sammler-Karriere, analog zu :func:`_sum_by_funddatum_jahrzehnt`).
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3353,8 +3511,9 @@ def _sum_by_erstellt_am_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
     return [(f"{r['dekade']}er", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_geaendert_am_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
-                                   extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_jahrzehnt(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Jahrzehnt.
 
     Spiegelt :func:`_sum_by_erstellt_am_jahrzehnt` auf die Aenderungs-Achse:
@@ -3376,8 +3535,10 @@ def _sum_by_geaendert_am_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
     weil die Zahl der Dekaden klein bleibt (~3-5 ueber eine Sammler-
     Karriere, analog zu allen drei Zeit-Achsen-Dekaden-Helpern).
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3389,8 +3550,9 @@ def _sum_by_geaendert_am_jahrzehnt(conn: sqlite3.Connection, value_sql: str,
     return [(f"{r['dekade']}er", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_erstellt_am_monat(conn: sqlite3.Connection, value_sql: str,
-                              extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_monat(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Monat (01..12).
 
     Spiegelt :func:`_sum_by_funddatum_monat` auf die Erfassungs-Achse: zeigt,
@@ -3405,10 +3567,12 @@ def _sum_by_erstellt_am_monat(conn: sqlite3.Connection, value_sql: str,
     Stempeln). Top-N absteigend nach Summe, Tie-Break aufsteigend nach Monat;
     ohne Limit, weil maximal 12 Eintraege moeglich.
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3420,8 +3584,9 @@ def _sum_by_erstellt_am_monat(conn: sqlite3.Connection, value_sql: str,
     return [(r["k"], float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_erstellt_am_quartal(conn: sqlite3.Connection, value_sql: str,
-                                extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_quartal(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Quartal (Q1..Q4).
 
     Spiegelt :func:`_sum_by_funddatum_quartal` auf die Erfassungs-Achse:
@@ -3452,10 +3617,12 @@ def _sum_by_erstellt_am_quartal(conn: sqlite3.Connection, value_sql: str,
     Nummer (Q1 zuerst). Ohne Limit, weil maximal vier Quartals-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3468,8 +3635,9 @@ def _sum_by_erstellt_am_quartal(conn: sqlite3.Connection, value_sql: str,
     return [(f"Q{r['q']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_erstellt_am_tertial(conn: sqlite3.Connection, value_sql: str,
-                                extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_tertial(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Tertial (T1..T3).
 
     Sitzt granular zwischen :func:`_sum_by_erstellt_am_quartal` (Q1..Q4,
@@ -3499,10 +3667,12 @@ def _sum_by_erstellt_am_tertial(conn: sqlite3.Connection, value_sql: str,
     Nummer (T1 zuerst). Ohne Limit, weil maximal drei Tertial-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3515,8 +3685,9 @@ def _sum_by_erstellt_am_tertial(conn: sqlite3.Connection, value_sql: str,
     return [(f"T{r['t']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_erstellt_am_halbjahr(conn: sqlite3.Connection, value_sql: str,
-                                 extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_halbjahr(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Halbjahr (H1/H2).
 
     Spiegelt :func:`_sum_by_funddatum_halbjahr` auf die Erfassungs-Achse
@@ -3550,10 +3721,12 @@ def _sum_by_erstellt_am_halbjahr(conn: sqlite3.Connection, value_sql: str,
     Nummer (H1 zuerst). Ohne Limit, weil maximal zwei Halbjahres-Buckets
     vorkommen koennen.
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(erstellt_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(erstellt_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3566,9 +3739,9 @@ def _sum_by_erstellt_am_halbjahr(conn: sqlite3.Connection, value_sql: str,
     return [(f"H{r['h']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_erstellt_am_jahr(conn: sqlite3.Connection, value_sql: str,
-                             limit: int,
-                             extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_erstellt_am_jahr(
+    conn: sqlite3.Connection, value_sql: str, limit: int, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``erstellt_am``-Jahr.
 
     Spiegelt :func:`_sum_by_funddatum_jahr` auf die Erfassungs-Achse: nicht
@@ -3584,8 +3757,10 @@ def _sum_by_erstellt_am_jahr(conn: sqlite3.Connection, value_sql: str,
     aussen vor. Top-N absteigend nach Summe, Tie-Break aufsteigend nach
     Jahr (analog zu :func:`_sum_by_funddatum_jahr`).
     """
-    where = ("erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
-             "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
+    where = (
+        "erstellt_am IS NOT NULL AND TRIM(erstellt_am) != '' "
+        "AND substr(erstellt_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3594,12 +3769,14 @@ def _sum_by_erstellt_am_jahr(conn: sqlite3.Connection, value_sql: str,
         f"GROUP BY k HAVING w > 0 "
         f"ORDER BY w DESC, k ASC LIMIT ?"
     )
-    return [(r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()]
+    return [
+        (r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()
+    ]
 
 
-def _sum_by_geaendert_am_jahr(conn: sqlite3.Connection, value_sql: str,
-                              limit: int,
-                              extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_jahr(
+    conn: sqlite3.Connection, value_sql: str, limit: int, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Jahr.
 
     Spiegelt :func:`_sum_by_erstellt_am_jahr` auf die Aenderungs-Achse:
@@ -3622,8 +3799,10 @@ def _sum_by_geaendert_am_jahr(conn: sqlite3.Connection, value_sql: str,
     aussen vor. Top-N absteigend nach Summe, Tie-Break aufsteigend
     nach Jahr (analog zu allen drei Zeit-Achsen-Helpern).
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3632,11 +3811,14 @@ def _sum_by_geaendert_am_jahr(conn: sqlite3.Connection, value_sql: str,
         f"GROUP BY k HAVING w > 0 "
         f"ORDER BY w DESC, k ASC LIMIT ?"
     )
-    return [(r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()]
+    return [
+        (r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()
+    ]
 
 
-def _sum_by_geaendert_am_monat(conn: sqlite3.Connection, value_sql: str,
-                               extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_monat(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Monat (01..12).
 
     Spiegelt :func:`_sum_by_erstellt_am_monat` auf die Aenderungs-Achse: zeigt,
@@ -3655,10 +3837,12 @@ def _sum_by_geaendert_am_monat(conn: sqlite3.Connection, value_sql: str,
     Stempeln). Top-N absteigend nach Summe, Tie-Break aufsteigend nach Monat;
     ohne Limit, weil maximal 12 Eintraege moeglich.
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3670,8 +3854,9 @@ def _sum_by_geaendert_am_monat(conn: sqlite3.Connection, value_sql: str,
     return [(r["k"], float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_geaendert_am_quartal(conn: sqlite3.Connection, value_sql: str,
-                                 extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_quartal(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Quartal (Q1..Q4).
 
     Spiegelt :func:`_sum_by_erstellt_am_quartal` auf die Aenderungs-Achse
@@ -3703,10 +3888,12 @@ def _sum_by_geaendert_am_quartal(conn: sqlite3.Connection, value_sql: str,
     Nummer (Q1 zuerst). Ohne Limit, weil maximal vier Quartals-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3719,8 +3906,9 @@ def _sum_by_geaendert_am_quartal(conn: sqlite3.Connection, value_sql: str,
     return [(f"Q{r['q']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_geaendert_am_tertial(conn: sqlite3.Connection, value_sql: str,
-                                 extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_tertial(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Tertial (T1..T3).
 
     Sitzt granular zwischen :func:`_sum_by_geaendert_am_quartal` (Q1..Q4,
@@ -3753,10 +3941,12 @@ def _sum_by_geaendert_am_tertial(conn: sqlite3.Connection, value_sql: str,
     Nummer (T1 zuerst). Ohne Limit, weil maximal drei Tertial-Buckets
     vorkommen koennen - die Ausgabe wird nie laenger.
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3769,8 +3959,9 @@ def _sum_by_geaendert_am_tertial(conn: sqlite3.Connection, value_sql: str,
     return [(f"T{r['t']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_geaendert_am_halbjahr(conn: sqlite3.Connection, value_sql: str,
-                                  extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_geaendert_am_halbjahr(
+    conn: sqlite3.Connection, value_sql: str, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach ``geaendert_am``-Halbjahr (H1/H2).
 
     Spiegelt :func:`_sum_by_erstellt_am_halbjahr` auf die Aenderungs-Achse
@@ -3805,10 +3996,12 @@ def _sum_by_geaendert_am_halbjahr(conn: sqlite3.Connection, value_sql: str,
     Nummer (H1 zuerst). Ohne Limit, weil maximal zwei Halbjahres-Buckets
     vorkommen koennen.
     """
-    where = ("geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
-             "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
-             "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
-             "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12")
+    where = (
+        "geaendert_am IS NOT NULL AND TRIM(geaendert_am) != '' "
+        "AND substr(geaendert_am, 1, 4) GLOB '[0-9][0-9][0-9][0-9]' "
+        "AND substr(geaendert_am, 6, 2) GLOB '[0-1][0-9]' "
+        "AND CAST(substr(geaendert_am, 6, 2) AS INTEGER) BETWEEN 1 AND 12"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3821,9 +4014,9 @@ def _sum_by_geaendert_am_halbjahr(conn: sqlite3.Connection, value_sql: str,
     return [(f"H{r['h']}", float(r["w"])) for r in conn.execute(sql).fetchall()]
 
 
-def _sum_by_funddatum_jahr(conn: sqlite3.Connection, value_sql: str,
-                           limit: int,
-                           extra_where: str = "") -> list[tuple[str, float]]:
+def _sum_by_funddatum_jahr(
+    conn: sqlite3.Connection, value_sql: str, limit: int, extra_where: str = ""
+) -> list[tuple[str, float]]:
     """Aggregiert ``SUM(value_sql)`` gruppiert nach Funddatum-Jahr.
 
     Pendant zu :func:`_sum_by` fuer Spalten, ergaenzt um den Substring-Trick fuer
@@ -3835,8 +4028,10 @@ def _sum_by_funddatum_jahr(conn: sqlite3.Connection, value_sql: str,
     "bestes Sammeljahr"-Ranking stabil bleibt und gleichwertige Jahre
     chronologisch hintereinander stehen.
     """
-    where = ("Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
-             "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'")
+    where = (
+        "Funddatum IS NOT NULL AND TRIM(Funddatum) != '' "
+        "AND substr(Funddatum, 1, 4) GLOB '[0-9][0-9][0-9][0-9]'"
+    )
     if extra_where:
         where = f"{where} AND {extra_where}"
     sql = (
@@ -3845,45 +4040,51 @@ def _sum_by_funddatum_jahr(conn: sqlite3.Connection, value_sql: str,
         f"GROUP BY k HAVING w > 0 "
         f"ORDER BY w DESC, k ASC LIMIT ?"
     )
-    return [(r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()]
+    return [
+        (r["k"], float(r["w"])) for r in conn.execute(sql, (int(limit),)).fetchall()
+    ]
 
 
-def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
-                       top_wert: int = 10, top_jahre: int | None = None,
-                       top_wert_mineral: int = 10,
-                       top_gewicht_mineral: int = 10,
-                       top_wert_varietaet: int = 10,
-                       top_gewicht_varietaet: int = 10,
-                       top_wert_gesteinsart: int = 10,
-                       top_gewicht_gesteinsart: int = 10,
-                       top_wert_fundort: int = 10,
-                       top_gewicht_fundort: int = 10,
-                       top_wert_kategorie: int = 10,
-                       top_gewicht_kategorie: int = 10,
-                       top_wert_kristallsystem: int = 10,
-                       top_gewicht_kristallsystem: int = 10,
-                       top_wert_glanz: int = 10,
-                       top_gewicht_glanz: int = 10,
-                       top_wert_transparenz: int = 10,
-                       top_gewicht_transparenz: int = 10,
-                       top_wert_magnetismus: int = 10,
-                       top_gewicht_magnetismus: int = 10,
-                       top_wert_spaltbarkeit: int = 10,
-                       top_gewicht_spaltbarkeit: int = 10,
-                       top_wert_bruch: int = 10,
-                       top_gewicht_bruch: int = 10,
-                       top_wert_beste_verwendung: int = 10,
-                       top_gewicht_beste_verwendung: int = 10,
-                       top_gewicht: int = 10,
-                       top_wert_pro_gewicht: int = 10,
-                       top_bilder: int = 10,
-                       top_confidence: int = 10,
-                       top_wert_funddatum_jahr: int = 10,
-                       top_gewicht_funddatum_jahr: int = 10,
-                       top_wert_erstellt_am_jahr: int = 10,
-                       top_gewicht_erstellt_am_jahr: int = 10,
-                       top_wert_geaendert_am_jahr: int = 10,
-                       top_gewicht_geaendert_am_jahr: int = 10) -> Statistik:
+def compute_statistics(
+    conn: sqlite3.Connection,
+    top_fundorte: int = 10,
+    top_wert: int = 10,
+    top_jahre: int | None = None,
+    top_wert_mineral: int = 10,
+    top_gewicht_mineral: int = 10,
+    top_wert_varietaet: int = 10,
+    top_gewicht_varietaet: int = 10,
+    top_wert_gesteinsart: int = 10,
+    top_gewicht_gesteinsart: int = 10,
+    top_wert_fundort: int = 10,
+    top_gewicht_fundort: int = 10,
+    top_wert_kategorie: int = 10,
+    top_gewicht_kategorie: int = 10,
+    top_wert_kristallsystem: int = 10,
+    top_gewicht_kristallsystem: int = 10,
+    top_wert_glanz: int = 10,
+    top_gewicht_glanz: int = 10,
+    top_wert_transparenz: int = 10,
+    top_gewicht_transparenz: int = 10,
+    top_wert_magnetismus: int = 10,
+    top_gewicht_magnetismus: int = 10,
+    top_wert_spaltbarkeit: int = 10,
+    top_gewicht_spaltbarkeit: int = 10,
+    top_wert_bruch: int = 10,
+    top_gewicht_bruch: int = 10,
+    top_wert_beste_verwendung: int = 10,
+    top_gewicht_beste_verwendung: int = 10,
+    top_gewicht: int = 10,
+    top_wert_pro_gewicht: int = 10,
+    top_bilder: int = 10,
+    top_confidence: int = 10,
+    top_wert_funddatum_jahr: int = 10,
+    top_gewicht_funddatum_jahr: int = 10,
+    top_wert_erstellt_am_jahr: int = 10,
+    top_gewicht_erstellt_am_jahr: int = 10,
+    top_wert_geaendert_am_jahr: int = 10,
+    top_gewicht_geaendert_am_jahr: int = 10,
+) -> Statistik:
     """Berechnet alle Kennzahlen in einer Sammlung von SQL-Aggregaten."""
     st = Statistik()
     st.objekte_total = conn.execute("SELECT COUNT(*) FROM objects").fetchone()[0]
@@ -3897,7 +4098,9 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     st.objekte_mit_alias = conn.execute(
         "SELECT COUNT(DISTINCT canonical_id) FROM aliases"
     ).fetchone()[0]
-    st.ki_analysen_total = conn.execute("SELECT COUNT(*) FROM ki_analysen").fetchone()[0]
+    st.ki_analysen_total = conn.execute("SELECT COUNT(*) FROM ki_analysen").fetchone()[
+        0
+    ]
     st.ki_analysen_uebernommen = conn.execute(
         "SELECT COUNT(*) FROM ki_analysen "
         "WHERE uebernommen_json IS NOT NULL AND TRIM(uebernommen_json) != ''"
@@ -4408,8 +4611,7 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # dokumentierten Glanz-Wert (Coverage) - komplementaer, beide gemeinsam
     # geben Auskunft ueber Vollstaendigkeit vs. Streuung der optischen Pruefung.
     st.objekte_mit_glanz = conn.execute(
-        "SELECT COUNT(*) FROM objects "
-        "WHERE Glanz IS NOT NULL AND TRIM(Glanz) != ''"
+        "SELECT COUNT(*) FROM objects WHERE Glanz IS NOT NULL AND TRIM(Glanz) != ''"
     ).fetchone()[0]
     # objekte_mit_transparenz: Anzahl Objekte mit dokumentierter Transparenz
     # (qualitative Lichtdurchlaessigkeit: durchsichtig/durchscheinend/opak, die
@@ -4481,8 +4683,7 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # (Coverage) - komplementaer, beide gemeinsam geben Auskunft ueber
     # Vollstaendigkeit vs. Streuung der mechanischen Pruefung.
     st.objekte_mit_bruch = conn.execute(
-        "SELECT COUNT(*) FROM objects "
-        "WHERE Bruch IS NOT NULL AND TRIM(Bruch) != ''"
+        "SELECT COUNT(*) FROM objects WHERE Bruch IS NOT NULL AND TRIM(Bruch) != ''"
     ).fetchone()[0]
     # objekte_mit_beste_verwendung: Anzahl Objekte mit dokumentierter Verwendungs-
     # Empfehlung (Schmuck/Sammlung/Forschung/Industrie/Talisman/Dekoration - die
@@ -4518,8 +4719,7 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # mit irgendeinem Fundort (Coverage) - komplementaer, beide gemeinsam
     # geben Auskunft ueber Konzentration vs. Streuung der Sammlung.
     st.objekte_mit_fundort = conn.execute(
-        "SELECT COUNT(*) FROM objects "
-        "WHERE Fundort IS NOT NULL AND TRIM(Fundort) != ''"
+        "SELECT COUNT(*) FROM objects WHERE Fundort IS NOT NULL AND TRIM(Fundort) != ''"
     ).fetchone()[0]
     # objekte_mit_koordinaten: geocoded-Subset von objekte_mit_fundort - Anzahl
     # Objekte, deren freitext-Fundort ein per parse_coordinates erkennbares
@@ -4536,9 +4736,9 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # nicht-parsebare Eintraege zaehlen wie nicht-geocoded (spiegelt das
     # None-Verhalten von parse_coordinates).
     from stonebook.migration.validators import parse_coordinates
+
     fundort_rows = conn.execute(
-        "SELECT Fundort FROM objects "
-        "WHERE Fundort IS NOT NULL AND TRIM(Fundort) != ''"
+        "SELECT Fundort FROM objects WHERE Fundort IS NOT NULL AND TRIM(Fundort) != ''"
     ).fetchall()
     geocoded_coords: list[tuple[float, float]] = []
     for r in fundort_rows:
@@ -4693,6 +4893,7 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # chf / gewicht_median_g exakt. as_dict serialisiert auf 3 Nach-
         # kommastellen (~1 m Aufloesung in km, spiegelt Max/Mittel).
         import math as _math
+
         lat_c, lon_c = st.koordinaten_zentrum
         lat_c_rad = _math.radians(lat_c)
         lon_c_rad = _math.radians(lon_c)
@@ -4703,10 +4904,11 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
             lon_rad = _math.radians(lon)
             dlat = lat_rad - lat_c_rad
             dlon = lon_rad - lon_c_rad
-            a = (_math.sin(dlat / 2) ** 2
-                 + _math.cos(lat_c_rad) * _math.cos(lat_rad) * _math.sin(dlon / 2) ** 2)
-            distances.append(
-                2 * earth_radius_km * _math.asin(min(1.0, _math.sqrt(a))))
+            a = (
+                _math.sin(dlat / 2) ** 2
+                + _math.cos(lat_c_rad) * _math.cos(lat_rad) * _math.sin(dlon / 2) ** 2
+            )
+            distances.append(2 * earth_radius_km * _math.asin(min(1.0, _math.sqrt(a))))
         st.koordinaten_radius_max_km = max(distances)
         st.koordinaten_radius_durchschnitt_km = sum(distances) / len(distances)
         # koordinaten_radius_min_km: kleinste Haversine-Distanz vom Zentroid
@@ -4756,7 +4958,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # Haversine-Runde oder Koordinaten-Iteration. as_dict serialisiert
         # auf 3 Nachkommastellen (spiegelt die Radius-Achsen-Serialisierung).
         st.koordinaten_radius_spanweite_km = (
-            st.koordinaten_radius_max_km - st.koordinaten_radius_min_km)
+            st.koordinaten_radius_max_km - st.koordinaten_radius_min_km
+        )
         # koordinaten_radius_standardabweichung_km: Populations-Standard-
         # abweichung der Haversine-Distanzen vom Zentroid, als Streuungs-
         # Achse in Original-Einheiten (km) zur zentralen-Tendenz-Achse
@@ -4787,8 +4990,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # (spiegelt die Radius-Achsen-Serialisierung).
         radius_mean = st.koordinaten_radius_durchschnitt_km
         st.koordinaten_radius_standardabweichung_km = (
-            sum((r - radius_mean) ** 2 for r in distances)
-            / len(distances)) ** 0.5
+            sum((r - radius_mean) ** 2 for r in distances) / len(distances)
+        ) ** 0.5
         # koordinaten_radius_variationskoeffizient_prozent: dimensionsloser
         # Variationskoeffizient (sigma / mean * 100) auf der geografischen
         # Radial-Streuungs-Achse. Vervollstaendigt das Sextett Min + Max +
@@ -4819,13 +5022,15 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # (spiegelt die uebrigen CV-Achsen-Serialisierung).
         if radius_mean > 0:
             st.koordinaten_radius_variationskoeffizient_prozent = (
-                st.koordinaten_radius_standardabweichung_km
-                / radius_mean * 100.0)
+                st.koordinaten_radius_standardabweichung_km / radius_mean * 100.0
+            )
         distances.sort()
         n = len(distances)
         st.koordinaten_radius_median_km = (
-            distances[n // 2] if n % 2
-            else (distances[n // 2 - 1] + distances[n // 2]) / 2)
+            distances[n // 2]
+            if n % 2
+            else (distances[n // 2 - 1] + distances[n // 2]) / 2
+        )
         # koordinaten_diameter_km: maximaler paarweise geodaetischer Abstand
         # zwischen je zwei geocoded Fundort-Eintraegen - die geografische
         # Sammlungs-Ausdehnung als Punkt-Paar-Achse zur Schwerpunkt-Achse
@@ -4859,8 +5064,7 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # spiegelt die radius_max/durchschnitt/median-Serialisierung).
         max_pair_km = 0.0
         precomputed = [
-            (_math.radians(lat), _math.radians(lon))
-            for lat, lon in geocoded_coords
+            (_math.radians(lat), _math.radians(lon)) for lat, lon in geocoded_coords
         ]
         for i in range(n):
             lat_i, lon_i = precomputed[i]
@@ -4869,11 +5073,12 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
                 lat_j, lon_j = precomputed[j]
                 dlat = lat_j - lat_i
                 dlon = lon_j - lon_i
-                a = (_math.sin(dlat / 2) ** 2
-                     + cos_lat_i * _math.cos(lat_j) * _math.sin(dlon / 2) ** 2)
+                a = (
+                    _math.sin(dlat / 2) ** 2
+                    + cos_lat_i * _math.cos(lat_j) * _math.sin(dlon / 2) ** 2
+                )
                 d_km = 2 * earth_radius_km * _math.asin(min(1.0, _math.sqrt(a)))
-                if d_km > max_pair_km:
-                    max_pair_km = d_km
+                max_pair_km = max(max_pair_km, d_km)
         st.koordinaten_diameter_km = max_pair_km
     # objekte_mit_farbe: Anzahl Objekte mit dokumentierter Farbe_beobachtet
     # (tatsaechlich gesehene Mineral-Farbe, die niederschwelligste visuelle
@@ -4973,8 +5178,7 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # rein katalogisierende Sammlungs-Linie, eine niedrige Strukturfeld-
     # Coverage mit hoher notizen-Quote eine beobachtungs-orientierte Linie.
     st.objekte_mit_notizen = conn.execute(
-        "SELECT COUNT(*) FROM objects "
-        "WHERE notizen IS NOT NULL AND TRIM(notizen) != ''"
+        "SELECT COUNT(*) FROM objects WHERE notizen IS NOT NULL AND TRIM(notizen) != ''"
     ).fetchone()[0]
 
     sums = conn.execute(
@@ -4992,12 +5196,15 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Median Confidence: symmetrisch zu wert_median_chf/gewicht_median_g.
     # Out-of-Range-Werte (<0 / >100) zaehlen nicht; sie werden in der Integrity
     # separat gemeldet und wuerden die zentrale Tendenz verzerren.
-    conf_werte = [int(r["c"]) for r in conn.execute(
-        "SELECT Confidence_Prozent AS c FROM objects "
-        "WHERE Confidence_Prozent IS NOT NULL "
-        "AND Confidence_Prozent BETWEEN 0 AND 100 "
-        "ORDER BY c"
-    ).fetchall()]
+    conf_werte = [
+        int(r["c"])
+        for r in conn.execute(
+            "SELECT Confidence_Prozent AS c FROM objects "
+            "WHERE Confidence_Prozent IS NOT NULL "
+            "AND Confidence_Prozent BETWEEN 0 AND 100 "
+            "ORDER BY c"
+        ).fetchall()
+    ]
     # objekte_mit_confidence: Anzahl Objekte mit gueltigem Sicherheits-Score.
     # Reuse von conf_werte (bereits BETWEEN 0 AND 100 gefiltert), damit Coverage-
     # und Median-/Bucket-Sicht garantiert auf demselben Wertegrund stehen:
@@ -5009,7 +5216,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     if conf_werte:
         n = len(conf_werte)
         st.median_confidence_prozent = float(
-            conf_werte[n // 2] if n % 2
+            conf_werte[n // 2]
+            if n % 2
             else (conf_werte[n // 2 - 1] + conf_werte[n // 2]) / 2
         )
         # confidence_min_prozent: kleinster Confidence-Wert der Sammlung als
@@ -5178,7 +5386,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # dichte_variationskoeffizient_prozent-Serialisierungs-Format.
         if conf_mean > 0:
             st.confidence_variationskoeffizient_prozent = (
-                st.confidence_standardabweichung_prozent / conf_mean * 100.0)
+                st.confidence_standardabweichung_prozent / conf_mean * 100.0
+            )
         # confidence_spanweite_prozent: Spannweite (Range = max - min) in
         # Prozentpunkten auf der Bestimmungs-Sicherheits-Achse als
         # Original-Einheiten-Dispersions-Achse neben sigma und CV.
@@ -5217,16 +5426,22 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # Pflege bleibt None (dataclass-Default), spiegelt die
         # confidence_min_/max_/durchschnitt_/median_/sigma-None-Konvention -
         # score-basierte Groessen bleiben im Undefined-Fall None statt 0.
-        if (st.confidence_min_prozent is not None
-                and st.confidence_max_prozent is not None):
+        if (
+            st.confidence_min_prozent is not None
+            and st.confidence_max_prozent is not None
+        ):
             st.confidence_spanweite_prozent = (
-                st.confidence_max_prozent - st.confidence_min_prozent)
+                st.confidence_max_prozent - st.confidence_min_prozent
+            )
     st.confidence_buckets = _confidence_buckets(conn)
 
-    gewichte = [float(r["g"]) for r in conn.execute(
-        "SELECT Gewicht_g AS g FROM objects "
-        "WHERE Gewicht_g IS NOT NULL AND Gewicht_g > 0 ORDER BY g"
-    ).fetchall()]
+    gewichte = [
+        float(r["g"])
+        for r in conn.execute(
+            "SELECT Gewicht_g AS g FROM objects "
+            "WHERE Gewicht_g IS NOT NULL AND Gewicht_g > 0 ORDER BY g"
+        ).fetchall()
+    ]
     st.objekte_mit_gewicht = len(gewichte)
     # objekte_mit_dimensionen: Anzahl Objekte mit mindestens einer der drei
     # geometrischen Achsen (Laenge_mm / Breite_mm / Hoehe_mm) dokumentiert.
@@ -5336,12 +5551,16 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # die mohs_kollektion_standardabweichung- / _durchschnitt-None-
     # Konvention (mean-basierte Groessen mit None statt 0.0 im
     # Undefined-Fall).
-    if (st.mohs_kollektion_standardabweichung is not None
-            and st.mohs_kollektion_durchschnitt is not None
-            and st.mohs_kollektion_durchschnitt > 0):
+    if (
+        st.mohs_kollektion_standardabweichung is not None
+        and st.mohs_kollektion_durchschnitt is not None
+        and st.mohs_kollektion_durchschnitt > 0
+    ):
         st.mohs_kollektion_variationskoeffizient_prozent = (
             st.mohs_kollektion_standardabweichung
-            / st.mohs_kollektion_durchschnitt * 100.0)
+            / st.mohs_kollektion_durchschnitt
+            * 100.0
+        )
     # mohs_kollektion_spanweite: Spannweite (Range) = max - min in Mohs-
     # Punkten als Original-Einheiten-Dispersions-Achse neben sigma und CV.
     # Spiegelt wert_spanweite_chf / gewicht_spanweite_g auf die Haerte-
@@ -5368,10 +5587,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # weite auf 0.0 (min == max, spiegelt die sigma-Uniform-Kollaps-
     # Semantik). as_dict-Round auf 1 Nachkommastelle (spiegelt
     # mohs_kollektion_min/max/durchschnitt/median).
-    if (st.mohs_kollektion_min is not None
-            and st.mohs_kollektion_max is not None):
-        st.mohs_kollektion_spanweite = (
-            st.mohs_kollektion_max - st.mohs_kollektion_min)
+    if st.mohs_kollektion_min is not None and st.mohs_kollektion_max is not None:
+        st.mohs_kollektion_spanweite = st.mohs_kollektion_max - st.mohs_kollektion_min
     # objekte_mit_dichte: Anzahl Objekte mit mindestens einem dokumentierten
     # Dichte-Bereichsfeld (min ODER max). Spiegelt objekte_mit_mohs exakt auf
     # die Dichte-Achse: beide sind physikalische Bereichsfelder, beide zaehlen
@@ -5444,12 +5661,16 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # _durchschnitt-None-Konvention (mean-basierte Groessen mit None
     # im Undefined-Fall) und stellt Symmetrie zu mohs_kollektion_
     # variationskoeffizient_prozent her.
-    if (st.dichte_kollektion_standardabweichung is not None
-            and st.dichte_kollektion_durchschnitt is not None
-            and st.dichte_kollektion_durchschnitt > 0):
+    if (
+        st.dichte_kollektion_standardabweichung is not None
+        and st.dichte_kollektion_durchschnitt is not None
+        and st.dichte_kollektion_durchschnitt > 0
+    ):
         st.dichte_kollektion_variationskoeffizient_prozent = (
             st.dichte_kollektion_standardabweichung
-            / st.dichte_kollektion_durchschnitt * 100.0)
+            / st.dichte_kollektion_durchschnitt
+            * 100.0
+        )
     # dichte_kollektion_spanweite: Spannweite (Range) = max - min in g/cm3
     # als Original-Einheiten-Dispersions-Achse neben sigma und CV.
     # Spiegelt mohs_kollektion_spanweite (Haerte-Achse) auf die zweite
@@ -5479,17 +5700,18 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # 0.0 bei leerer DB liefern). as_dict-Round auf 2 Nachkommastellen
     # (Zenti-g/cm3-Aufloesung, spiegelt dichte_kollektion_min/max/
     # durchschnitt/median).
-    if (st.dichte_kollektion_min is not None
-            and st.dichte_kollektion_max is not None):
+    if st.dichte_kollektion_min is not None and st.dichte_kollektion_max is not None:
         st.dichte_kollektion_spanweite = (
-            st.dichte_kollektion_max - st.dichte_kollektion_min)
+            st.dichte_kollektion_max - st.dichte_kollektion_min
+        )
     if gewichte:
         st.gewicht_min_g = gewichte[0]
         st.gewicht_max_g = gewichte[-1]
         st.gewicht_durchschnitt_g = sum(gewichte) / len(gewichte)
         n = len(gewichte)
-        st.gewicht_median_g = (gewichte[n // 2] if n % 2
-                               else (gewichte[n // 2 - 1] + gewichte[n // 2]) / 2)
+        st.gewicht_median_g = (
+            gewichte[n // 2] if n % 2 else (gewichte[n // 2 - 1] + gewichte[n // 2]) / 2
+        )
         # Gewicht-Standardabweichung: Dispersions-Achse zur zentralen-Tendenz-
         # Achse (Durchschnitt/Median). Spiegelt mohs_kollektion_standardabweichung
         # und dichte_kollektion_standardabweichung auf die Massen-Achse: waehrend
@@ -5512,7 +5734,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # _dichte_standardabweichung Single-Point-Kollaps).
         mean = st.gewicht_durchschnitt_g
         st.gewicht_standardabweichung_g = (
-            sum((g - mean) ** 2 for g in gewichte) / n) ** 0.5
+            sum((g - mean) ** 2 for g in gewichte) / n
+        ) ** 0.5
         # gewicht_variationskoeffizient_prozent: dimensionslose Dispersions-
         # Achse als Ergaenzung zu gewicht_standardabweichung_g. Spiegelt
         # wert_variationskoeffizient_prozent auf die Massen-Achse: waehrend
@@ -5553,7 +5776,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # None statt 0.0 im Undefined-Fall).
         if mean > 0:
             st.gewicht_variationskoeffizient_prozent = (
-                st.gewicht_standardabweichung_g / mean * 100.0)
+                st.gewicht_standardabweichung_g / mean * 100.0
+            )
         # gewicht_spanweite_g: Spannweite (Range) = gewicht_max_g - gewicht_min_g
         # als Original-Einheiten-Dispersions-Achse auf der Massen-Achse,
         # symmetrisches Pendant zu wert_spanweite_chf auf der Wert-Achse.
@@ -5604,10 +5828,12 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     st.objekte_mit_wert = int(row["n"])
     if st.objekte_mit_wert:
         st.wert_durchschnitt_chf = st.wert_summe_chf / st.objekte_mit_wert
-        werte = [float(r["w"]) for r in conn.execute(
-            f"SELECT {wert_sql} AS w FROM objects "
-            f"WHERE {wert_sql} > 0 ORDER BY w"
-        ).fetchall()]
+        werte = [
+            float(r["w"])
+            for r in conn.execute(
+                f"SELECT {wert_sql} AS w FROM objects WHERE {wert_sql} > 0 ORDER BY w"
+            ).fetchall()
+        ]
         n = len(werte)
         # wert_min_chf: kleinster Objekt-Wert (Summe der WERT_FELDER pro
         # Objekt) in der Sammlung, symmetrisches Pendant zum bereits
@@ -5629,8 +5855,9 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # gewicht-Konvention. Leere DB / keine Objekte mit Wert → 0.0,
         # spiegelt das gewicht_min_g-Verhalten (Default aus dataclass).
         st.wert_min_chf = werte[0]
-        st.wert_median_chf = (werte[n // 2] if n % 2
-                              else (werte[n // 2 - 1] + werte[n // 2]) / 2)
+        st.wert_median_chf = (
+            werte[n // 2] if n % 2 else (werte[n // 2 - 1] + werte[n // 2]) / 2
+        )
         # Wert-Standardabweichung: Dispersions-Achse zur zentralen-Tendenz-
         # Achse (Durchschnitt/Median). Spiegelt mohs_kollektion_standardab-
         # weichung / dichte_kollektion_standardabweichung / gewicht_standard-
@@ -5666,7 +5893,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # Kennzahlen min/max/median/durchschnitt = 0.0 bei leerer DB).
         wert_mean = st.wert_durchschnitt_chf
         st.wert_standardabweichung_chf = (
-            sum((w - wert_mean) ** 2 for w in werte) / n) ** 0.5
+            sum((w - wert_mean) ** 2 for w in werte) / n
+        ) ** 0.5
         # wert_variationskoeffizient_prozent: dimensionslose Dispersions-
         # Achse als Ergaenzung zu wert_standardabweichung_chf. Waehrend die
         # Standardabweichung die Streuung in Original-Einheiten (CHF)
@@ -5706,7 +5934,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
         # None statt 0.0 im Undefined-Fall).
         if wert_mean > 0:
             st.wert_variationskoeffizient_prozent = (
-                st.wert_standardabweichung_chf / wert_mean * 100.0)
+                st.wert_standardabweichung_chf / wert_mean * 100.0
+            )
         # wert_spanweite_chf: Spannweite (Range) = wert_max_chf - wert_min_chf
         # als Original-Einheiten-Dispersions-Achse zwischen sigma (Standard-
         # abweichung um den Durchschnitt) und CV (dimensionslose Streuung).
@@ -5816,7 +6045,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # lichen Preis-Niveaus (z.B. Edelgranite vs. Halden-Basalt); der Block
     # macht das transparent, komplementaer zu by_gesteinsart (Anzahl).
     st.wert_pro_gesteinsart = _sum_by(
-        conn, "Gesteinsart", wert_sql, top_wert_gesteinsart)
+        conn, "Gesteinsart", wert_sql, top_wert_gesteinsart
+    )
     st.wert_pro_fundort = _sum_by(conn, "Fundort", wert_sql, top_wert_fundort)
     st.wert_pro_kategorie = _sum_by(conn, "Kategorie", wert_sql, top_wert_kategorie)
     # Kristallographische Sicht: welcher Symmetrietyp dominiert wertmaessig?
@@ -5824,13 +6054,13 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # viele kleine Stuecke den Wert dominieren, kubisch (Pyrit/Granat) hingegen
     # ueber wenige grosse - der Block macht das sichtbar.
     st.wert_pro_kristallsystem = _sum_by(
-        conn, "Kristallsystem", wert_sql, top_wert_kristallsystem)
+        conn, "Kristallsystem", wert_sql, top_wert_kristallsystem
+    )
     # Optische Wert-Sicht: welcher Glanztyp traegt den Sammlungswert? Glasige
     # Quarz-Sammlungen vs. metallische Sulfide vs. matte Sedimentstuecke laufen
     # wertlich oft weit auseinander; der Block macht das transparent.
     # Komplementaer zu by_glanz (Anzahl).
-    st.wert_pro_glanz = _sum_by(
-        conn, "Glanz", wert_sql, top_wert_glanz)
+    st.wert_pro_glanz = _sum_by(conn, "Glanz", wert_sql, top_wert_glanz)
     # Lichtdurchlaessigkeits-Wert-Sicht: welcher Transparenz-Typ traegt den
     # Sammlungswert? Komplementaer zu by_transparenz (Anzahl) und
     # wert_pro_glanz (Oberflaechen-Reflexion): durchsichtiger Bergkristall vs.
@@ -5839,7 +6069,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Enum-Werte (durchsichtig/durchscheinend/opak); Limit von 10 reicht ueber-
     # gross, damit alle vorhandenen Stufen durchkommen.
     st.wert_pro_transparenz = _sum_by(
-        conn, "Transparenz", wert_sql, top_wert_transparenz)
+        conn, "Transparenz", wert_sql, top_wert_transparenz
+    )
     # Magnetismus-Wert-Sicht: welcher Eisengehalts-Typ traegt den Sammlungswert?
     # Magnetit/Pyrrhotin-Stuecke (ja) liegen wertlich oft auf einem ganz anderen
     # Niveau als inerte Quarz-/Calcit-Stuecke (nein) oder schwach magnetische
@@ -5847,7 +6078,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # wert_pro_glanz/wert_pro_transparenz (optische Achsen): hier die
     # physikalische Eisengehalt-Achse.
     st.wert_pro_magnetismus = _sum_by(
-        conn, "Magnetismus", wert_sql, top_wert_magnetismus)
+        conn, "Magnetismus", wert_sql, top_wert_magnetismus
+    )
     # Spaltbarkeits-Wert-Sicht: welche Spaltflaechen-Klasse traegt den
     # Sammlungswert? Komplementaer zu by_spaltbarkeit (Anzahl): Calcit/Fluorit
     # (vollkommen) ergeben oft viele kleine wertvolle Stuecke, Quarz (keine)
@@ -5857,94 +6089,124 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # woerterbuch (vollkommen/gut/deutlich/undeutlich/keine); Limit von 10
     # reicht uebergross, damit alle vorhandenen Stufen durchkommen.
     st.wert_pro_spaltbarkeit = _sum_by(
-        conn, "Spaltbarkeit", wert_sql, top_wert_spaltbarkeit)
+        conn, "Spaltbarkeit", wert_sql, top_wert_spaltbarkeit
+    )
     # Bruch-Wert-Sicht: welche Bruchverhalten-Klasse traegt den Sammlungswert?
     # Komplementaer zu by_bruch (Anzahl) und wert_pro_spaltbarkeit
     # (Spaltflaechen): muschelig brechende Quarz-/Obsidian-Stuecke liegen
     # wertlich oft auf einem anderen Niveau als fasrige Asbest-/Aktinolith-
     # Stuecke oder hakig-unebene Kupfer-/Silber-Plaettchen. Sechs Enum-Werte
     # aus dem Feldwoerterbuch (muschelig/uneben/splittrig/faserig/erdig/glatt).
-    st.wert_pro_bruch = _sum_by(
-        conn, "Bruch", wert_sql, top_wert_bruch)
+    st.wert_pro_bruch = _sum_by(conn, "Bruch", wert_sql, top_wert_bruch)
     # Verwendungs-Sicht: wo steckt der Wert je Empfehlung (Schmuck/Sammlung/
     # Forschung/Industrie/Talisman/Dekoration)? Beantwortet "lohnt sich ein
     # Schmuck-Verkauf, oder steckt der Wert eher in Forschungs-/Sammler-Stuecken?".
     st.wert_pro_beste_verwendung = _sum_by(
-        conn, "Beste_Verwendung", wert_sql, top_wert_beste_verwendung)
+        conn, "Beste_Verwendung", wert_sql, top_wert_beste_verwendung
+    )
     # status: nur drei Werte (aktiv/platzhalter/archiviert); Limit von 10 reicht
     # uebergross, damit alle vorhandenen Status durchkommen. Beantwortet die Frage
     # "Wieviel Sammlungswert steckt im Archiv vs. aktiv vs. noch unbeschriftet?".
     st.wert_pro_status = _sum_by(conn, "status", wert_sql, 10)
     gewicht_where = "Gewicht_g IS NOT NULL AND Gewicht_g > 0"
     st.gewicht_pro_mineral = _sum_by(
-        conn, "Mineral_Primaer", "Gewicht_g", top_gewicht_mineral,
-        extra_where=gewicht_where)
+        conn,
+        "Mineral_Primaer",
+        "Gewicht_g",
+        top_gewicht_mineral,
+        extra_where=gewicht_where,
+    )
     # Spiegelbild zu wert_pro_varietaet: welche Varietaet dominiert
     # gewichtsmaessig? Milchquarz-Geroelle vs. wenige feine Bergkristalle
     # entkoppeln sich oft vom Wert (viel Masse fuer wenig Geld).
     st.gewicht_pro_varietaet = _sum_by(
-        conn, "Varietaet", "Gewicht_g", top_gewicht_varietaet,
-        extra_where=gewicht_where)
+        conn, "Varietaet", "Gewicht_g", top_gewicht_varietaet, extra_where=gewicht_where
+    )
     # Spiegelbild zu wert_pro_gesteinsart: welche Gesteinsart bringt die meiste
     # Masse? Basalt-/Granit-Geroelle dominieren oft die Sammlung gewichts-
     # maessig, ohne wertlich vorne zu liegen - der Block macht das sichtbar.
     st.gewicht_pro_gesteinsart = _sum_by(
-        conn, "Gesteinsart", "Gewicht_g", top_gewicht_gesteinsart,
-        extra_where=gewicht_where)
+        conn,
+        "Gesteinsart",
+        "Gewicht_g",
+        top_gewicht_gesteinsart,
+        extra_where=gewicht_where,
+    )
     st.gewicht_pro_fundort = _sum_by(
-        conn, "Fundort", "Gewicht_g", top_gewicht_fundort,
-        extra_where=gewicht_where)
+        conn, "Fundort", "Gewicht_g", top_gewicht_fundort, extra_where=gewicht_where
+    )
     st.gewicht_pro_kategorie = _sum_by(
-        conn, "Kategorie", "Gewicht_g", top_gewicht_kategorie,
-        extra_where=gewicht_where)
+        conn, "Kategorie", "Gewicht_g", top_gewicht_kategorie, extra_where=gewicht_where
+    )
     # Spiegelbild zu wert_pro_kristallsystem: welcher Symmetrietyp traegt die
     # meiste Masse? Bei Quarz-/Pyrit-lastigen Sammlungen oft entkoppelt vom Wert.
     st.gewicht_pro_kristallsystem = _sum_by(
-        conn, "Kristallsystem", "Gewicht_g", top_gewicht_kristallsystem,
-        extra_where=gewicht_where)
+        conn,
+        "Kristallsystem",
+        "Gewicht_g",
+        top_gewicht_kristallsystem,
+        extra_where=gewicht_where,
+    )
     # Spiegelbild zu wert_pro_glanz: welcher Glanztyp dominiert gewichtsmaessig?
     # Matte Geroellstuecke (Sediment) tragen oft die Sammlungsmasse, glasige
     # Kristalle den Wert - die Wert/Gewicht-Entkopplung wird auf der optischen
     # Achse sichtbar (analog zu kristallsystem-/varietaet-/gesteinsart-Aufteilung).
     st.gewicht_pro_glanz = _sum_by(
-        conn, "Glanz", "Gewicht_g", top_gewicht_glanz,
-        extra_where=gewicht_where)
+        conn, "Glanz", "Gewicht_g", top_gewicht_glanz, extra_where=gewicht_where
+    )
     # Spiegelbild zu wert_pro_transparenz: welcher Transparenz-Typ traegt die
     # meiste Masse? Opake Geroellstuecke (Sediment, Pyrit) dominieren oft die
     # Sammlungsmasse, durchsichtige Kristalle den Wert - die Wert/Gewicht-
     # Entkopplung wird auch auf der Lichtdurchlaessigkeits-Achse sichtbar.
     st.gewicht_pro_transparenz = _sum_by(
-        conn, "Transparenz", "Gewicht_g", top_gewicht_transparenz,
-        extra_where=gewicht_where)
+        conn,
+        "Transparenz",
+        "Gewicht_g",
+        top_gewicht_transparenz,
+        extra_where=gewicht_where,
+    )
     # Spiegelbild zu wert_pro_magnetismus: welcher Eisengehalts-Typ traegt die
     # meiste Masse? Schwere Magnetit-Brocken (ja) heben das Gewicht in einer
     # Kategorie, die wertlich oft hinter klassischen Quarz-Stuecken zurueckbleibt.
     # Die Wert/Gewicht-Entkopplung wird auch auf der Magnetismus-Achse sichtbar.
     st.gewicht_pro_magnetismus = _sum_by(
-        conn, "Magnetismus", "Gewicht_g", top_gewicht_magnetismus,
-        extra_where=gewicht_where)
+        conn,
+        "Magnetismus",
+        "Gewicht_g",
+        top_gewicht_magnetismus,
+        extra_where=gewicht_where,
+    )
     # Spiegelbild zu wert_pro_spaltbarkeit: welche Spaltflaechen-Klasse traegt
     # die meiste Masse? Glimmer-Plaettchen (vollkommen) sind oft leicht und
     # zahlreich, dichte Quarz-Brocken (keine) tragen den Schwerteil. Die
     # Wert/Gewicht-Entkopplung wird auch auf der Spaltflaechen-Achse sichtbar.
     st.gewicht_pro_spaltbarkeit = _sum_by(
-        conn, "Spaltbarkeit", "Gewicht_g", top_gewicht_spaltbarkeit,
-        extra_where=gewicht_where)
+        conn,
+        "Spaltbarkeit",
+        "Gewicht_g",
+        top_gewicht_spaltbarkeit,
+        extra_where=gewicht_where,
+    )
     # Spiegelbild zu wert_pro_bruch: welche Bruchverhalten-Klasse traegt die
     # meiste Masse? Dichte muschelig brechende Obsidian-Brocken tragen oft
     # den Schwerteil, fasrige Aktinolith-Buendel bleiben leicht. Die Wert/
     # Gewicht-Entkopplung wird auch auf der Bruchverhalten-Achse sichtbar.
     st.gewicht_pro_bruch = _sum_by(
-        conn, "Bruch", "Gewicht_g", top_gewicht_bruch,
-        extra_where=gewicht_where)
+        conn, "Bruch", "Gewicht_g", top_gewicht_bruch, extra_where=gewicht_where
+    )
     # Spiegelbild zu wert_pro_beste_verwendung: welche Verwendungs-Kategorie
     # bringt die meiste Masse? Industrie/Dekoration oft schwer, Schmuck oft
     # leicht aber hochpreisig - der Block macht den Unterschied sichtbar.
     st.gewicht_pro_beste_verwendung = _sum_by(
-        conn, "Beste_Verwendung", "Gewicht_g", top_gewicht_beste_verwendung,
-        extra_where=gewicht_where)
+        conn,
+        "Beste_Verwendung",
+        "Gewicht_g",
+        top_gewicht_beste_verwendung,
+        extra_where=gewicht_where,
+    )
     st.gewicht_pro_status = _sum_by(
-        conn, "status", "Gewicht_g", 10, extra_where=gewicht_where)
+        conn, "status", "Gewicht_g", 10, extra_where=gewicht_where
+    )
     # Zeit-Sicht des Sammlungswerts: "in welchem Funddatum-Jahr ist der hoechste
     # Wert/das hoechste Gewicht zusammengekommen?" Komplementaer zu
     # by_funddatum_jahr (Anzahl): zeigt nicht "wie viele Stuecke", sondern "wie
@@ -5952,20 +6214,22 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # bestes Jahr 2019 hatte zwar wenige Funde, aber einen seltenen Riesen-
     # kristall - taucht hier ganz oben auf".
     st.wert_pro_funddatum_jahr = _sum_by_funddatum_jahr(
-        conn, wert_sql, top_wert_funddatum_jahr)
+        conn, wert_sql, top_wert_funddatum_jahr
+    )
     st.gewicht_pro_funddatum_jahr = _sum_by_funddatum_jahr(
-        conn, "Gewicht_g", top_gewicht_funddatum_jahr,
-        extra_where=gewicht_where)
+        conn, "Gewicht_g", top_gewicht_funddatum_jahr, extra_where=gewicht_where
+    )
     # Erfassungs-Achse: wieviel Wert/Gewicht ist pro Erfassungs-Jahr in die
     # Sammlung eingeflossen? Komplementaer zu by_erstellt_am_jahr (Anzahl) und
     # zu wert_/gewicht_pro_funddatum_jahr (Fund- statt Erfassungs-Achse).
     # Macht Migrations-Wellen sichtbar (z.B. grosse Erfassungs-Session 2026
     # mit Altbestaenden), die in der reinen Funddatums-Sicht untergehen.
     st.wert_pro_erstellt_am_jahr = _sum_by_erstellt_am_jahr(
-        conn, wert_sql, top_wert_erstellt_am_jahr)
+        conn, wert_sql, top_wert_erstellt_am_jahr
+    )
     st.gewicht_pro_erstellt_am_jahr = _sum_by_erstellt_am_jahr(
-        conn, "Gewicht_g", top_gewicht_erstellt_am_jahr,
-        extra_where=gewicht_where)
+        conn, "Gewicht_g", top_gewicht_erstellt_am_jahr, extra_where=gewicht_where
+    )
     # Aenderungs-Achse: wieviel Wert/Gewicht ist pro Pflege-Jahr in der
     # Sammlung zuletzt redaktionell beruehrt worden? Vervollstaendigt die
     # paarweise Wert/Gewicht-Aggregation auf der dritten Zeit-Achse neben
@@ -5976,10 +6240,11 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # in das aktuelle Pflege-Jahr ab und beziffert damit den wertlichen
     # Schwerpunkt der letzten Datenpflege-Aktivitaet.
     st.wert_pro_geaendert_am_jahr = _sum_by_geaendert_am_jahr(
-        conn, wert_sql, top_wert_geaendert_am_jahr)
+        conn, wert_sql, top_wert_geaendert_am_jahr
+    )
     st.gewicht_pro_geaendert_am_jahr = _sum_by_geaendert_am_jahr(
-        conn, "Gewicht_g", top_gewicht_geaendert_am_jahr,
-        extra_where=gewicht_where)
+        conn, "Gewicht_g", top_gewicht_geaendert_am_jahr, extra_where=gewicht_where
+    )
     # Erfassungs-Saison-Ertrag: welcher Monat des Jahres bringt ueber alle Jahre
     # den hoechsten Erfassungs-Wert/-Masse-Eintrag? Komplementaer zu
     # by_erstellt_am_monat (Anzahl) und wert_/gewicht_pro_funddatum_monat (Fund-
@@ -5987,7 +6252,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Januar-Maerz) entkoppeln sich oft vom Fund-Saison-Profil.
     st.wert_pro_erstellt_am_monat = _sum_by_erstellt_am_monat(conn, wert_sql)
     st.gewicht_pro_erstellt_am_monat = _sum_by_erstellt_am_monat(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Aenderungs-Saison-Ertrag: welcher Monat des Jahres bringt ueber alle Jahre
     # den hoechsten Pflege-Wert/-Masse-Eintrag? Komplementaer zu
     # by_geaendert_am_monat (Anzahl) und wert_/gewicht_pro_erstellt_am_monat
@@ -5998,14 +6264,16 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Aenderung) auf der dritten Zeit-Achse ab.
     st.wert_pro_geaendert_am_monat = _sum_by_geaendert_am_monat(conn, wert_sql)
     st.gewicht_pro_geaendert_am_monat = _sum_by_geaendert_am_monat(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Dekaden-Sicht des Sammlungswerts: "in welchem Jahrzehnt habe ich am meisten
     # Wert/Masse zusammengetragen?". Komplementaer zu wert_pro_funddatum_jahr
     # (Einzeljahres-Rauschen): zeigt grobe Aktivitaetsphasen ohne Verzerrung
     # durch einzelne Ausreisserjahre. Ohne Limit (max ~10-15 Dekaden).
     st.wert_pro_funddatum_jahrzehnt = _sum_by_funddatum_jahrzehnt(conn, wert_sql)
     st.gewicht_pro_funddatum_jahrzehnt = _sum_by_funddatum_jahrzehnt(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Erfassungs-Dekaden-Sicht des Sammlungswerts: spiegelt wert_/gewicht_pro_
     # funddatum_jahrzehnt auf die Erfassungs-Achse. Aggregiert das Erfassungs-
     # Jahres-Histogramm (wert_/gewicht_pro_erstellt_am_jahr) wertlich/gewichts-
@@ -6016,7 +6284,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Sammler-Karriere, analog zu wert_/gewicht_pro_funddatum_jahrzehnt).
     st.wert_pro_erstellt_am_jahrzehnt = _sum_by_erstellt_am_jahrzehnt(conn, wert_sql)
     st.gewicht_pro_erstellt_am_jahrzehnt = _sum_by_erstellt_am_jahrzehnt(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Aenderungs-Dekaden-Sicht: spiegelt wert_/gewicht_pro_erstellt_am_jahrzehnt
     # auf die Pflege-Achse - in welcher Dekade ist wertlich/gewichtsmaessig am
     # meisten redaktionell beruehrt worden? Vervollstaendigt die Dekaden-Sicht
@@ -6026,7 +6295,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Ohne Limit, weil die Zahl der Dekaden klein bleibt.
     st.wert_pro_geaendert_am_jahrzehnt = _sum_by_geaendert_am_jahrzehnt(conn, wert_sql)
     st.gewicht_pro_geaendert_am_jahrzehnt = _sum_by_geaendert_am_jahrzehnt(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Saison-Sicht des Sammlungswerts: "welcher Monat bringt am meisten Wert/
     # Gewicht?". Komplementaer zu by_funddatum_monat (Anzahl): zeigt nicht
     # "wie oft sammle ich im Juli", sondern "wie ergiebig ist die Juli-Saison".
@@ -6034,7 +6304,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # vergleichbar; keine Limit-Parameter, weil max 12 Eintraege moeglich.
     st.wert_pro_funddatum_monat = _sum_by_funddatum_monat(conn, wert_sql)
     st.gewicht_pro_funddatum_monat = _sum_by_funddatum_monat(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Wochentag-Ertrag: welcher Wochentag bringt ueber alle Wochen aggregiert
     # den meisten Wert/das meiste Gewicht? Komplementaer zu by_funddatum_
     # wochentag (Anzahl - Tour-Rhythmik) und zu wert_/gewicht_pro_funddatum_
@@ -6044,7 +6315,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Ohne Limit, weil max. 7 Wochentag-Buckets moeglich sind.
     st.wert_pro_funddatum_wochentag = _sum_by_funddatum_wochentag(conn, wert_sql)
     st.gewicht_pro_funddatum_wochentag = _sum_by_funddatum_wochentag(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Quartals-Ertrag: welches Kalender-Quartal (Q1..Q4) bringt ueber alle Jahre
     # aggregiert den meisten Wert bzw. das meiste Gewicht? Komplementaer zu
     # by_funddatum_quartal (Anzahl - Boersen-/Kampagnen-Rhythmik) und zu
@@ -6055,7 +6327,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Quartale. Ohne Limit, weil max. 4 Quartals-Buckets moeglich sind.
     st.wert_pro_funddatum_quartal = _sum_by_funddatum_quartal(conn, wert_sql)
     st.gewicht_pro_funddatum_quartal = _sum_by_funddatum_quartal(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Tertial-Ertrag: welches Kalender-Tertial (T1..T3) bringt ueber alle Jahre
     # aggregiert den meisten Wert bzw. das meiste Gewicht? Sitzt granular
     # zwischen der Quartals-Sicht (Q1..Q4, 3-Monats-Bloecke) und der Halbjahres-
@@ -6068,7 +6341,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Ergiebigkeit). Ohne Limit, weil max. 3 Tertial-Buckets moeglich sind.
     st.wert_pro_funddatum_tertial = _sum_by_funddatum_tertial(conn, wert_sql)
     st.gewicht_pro_funddatum_tertial = _sum_by_funddatum_tertial(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Halbjahres-Ertrag: welches Kalender-Halbjahr (H1/H2) bringt ueber alle Jahre
     # aggregiert den meisten Wert bzw. das meiste Gewicht? Komplementaer zu
     # by_funddatum_halbjahr (Anzahl - Kampagnen-Zaesur) und zu wert_/gewicht_pro_
@@ -6081,7 +6355,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Buckets moeglich sind.
     st.wert_pro_funddatum_halbjahr = _sum_by_funddatum_halbjahr(conn, wert_sql)
     st.gewicht_pro_funddatum_halbjahr = _sum_by_funddatum_halbjahr(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Erfassungs-Wochentag-Ergiebigkeit: spiegelt wert_/gewicht_pro_funddatum_
     # wochentag auf die Erfassungs-Achse - an welchem Wochentag ueber alle
     # Wochen aggregiert der hoechste Wert bzw. das hoechste Gewicht
@@ -6094,7 +6369,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Ohne Limit, weil max. 7 Wochentag-Buckets moeglich sind.
     st.wert_pro_erstellt_am_wochentag = _sum_by_erstellt_am_wochentag(conn, wert_sql)
     st.gewicht_pro_erstellt_am_wochentag = _sum_by_erstellt_am_wochentag(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Erfassungs-Quartals-Ergiebigkeit: spiegelt wert_/gewicht_pro_funddatum_
     # quartal auf die Erfassungs-Achse - in welchem Kalender-Quartal (Q1..Q4)
     # ueber alle Jahre aggregiert der hoechste Wert bzw. das hoechste Gewicht
@@ -6107,7 +6383,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Ohne Limit, weil max. 4 Quartals-Buckets moeglich sind.
     st.wert_pro_erstellt_am_quartal = _sum_by_erstellt_am_quartal(conn, wert_sql)
     st.gewicht_pro_erstellt_am_quartal = _sum_by_erstellt_am_quartal(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Erfassungs-Tertial-Ergiebigkeit: spiegelt wert_/gewicht_pro_funddatum_
     # tertial auf die Erfassungs-Achse und sitzt granular zwischen der
     # Quartals-Sicht (Q1..Q4, 3-Monats-Bloecke) und der Halbjahres-Sicht
@@ -6123,7 +6400,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # sind.
     st.wert_pro_erstellt_am_tertial = _sum_by_erstellt_am_tertial(conn, wert_sql)
     st.gewicht_pro_erstellt_am_tertial = _sum_by_erstellt_am_tertial(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Erfassungs-Halbjahres-Ergiebigkeit: spiegelt wert_/gewicht_pro_funddatum_
     # halbjahr auf die Erfassungs-Achse - in welchem Kalender-Halbjahr (H1/H2)
     # ueber alle Jahre aggregiert der hoechste Wert bzw. das hoechste Gewicht
@@ -6137,7 +6415,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Halbjahres-Buckets moeglich sind.
     st.wert_pro_erstellt_am_halbjahr = _sum_by_erstellt_am_halbjahr(conn, wert_sql)
     st.gewicht_pro_erstellt_am_halbjahr = _sum_by_erstellt_am_halbjahr(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Aenderungs-Wochentag-Ergiebigkeit: spiegelt wert_/gewicht_pro_erstellt_am_
     # wochentag auf die Pflege-Achse und schliesst die Wochentag-Wert-Sicht auf
     # der dritten Zeit-Achse (Fund/Erfassung/Aenderung). Bei nie-aktualisierten
@@ -6150,7 +6429,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Nachbesserungen). Ohne Limit, weil max. 7 Wochentag-Buckets moeglich sind.
     st.wert_pro_geaendert_am_wochentag = _sum_by_geaendert_am_wochentag(conn, wert_sql)
     st.gewicht_pro_geaendert_am_wochentag = _sum_by_geaendert_am_wochentag(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Aenderungs-Quartals-Ergiebigkeit: spiegelt wert_/gewicht_pro_erstellt_am_
     # quartal auf die Aenderungs-Achse und schliesst die Quartals-Sum-Reihe
     # auf der dritten Zeit-Achse (Fund/Erfassung/Aenderung). Bei nie-
@@ -6163,7 +6443,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Monats-Achse). Ohne Limit, weil max. 4 Quartals-Buckets moeglich sind.
     st.wert_pro_geaendert_am_quartal = _sum_by_geaendert_am_quartal(conn, wert_sql)
     st.gewicht_pro_geaendert_am_quartal = _sum_by_geaendert_am_quartal(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Aenderungs-Tertial-Ergiebigkeit: spiegelt wert_/gewicht_pro_erstellt_am_
     # tertial auf die Pflege-Achse und schliesst die Tertial-Sum-Reihe auf der
     # dritten Zeit-Achse (Fund/Erfassung/Aenderung). Sitzt granular zwischen
@@ -6181,7 +6462,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # weil max. 3 Tertial-Buckets moeglich sind.
     st.wert_pro_geaendert_am_tertial = _sum_by_geaendert_am_tertial(conn, wert_sql)
     st.gewicht_pro_geaendert_am_tertial = _sum_by_geaendert_am_tertial(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Aenderungs-Halbjahres-Ergiebigkeit: spiegelt wert_/gewicht_pro_erstellt_am_
     # halbjahr auf die Pflege-Achse und ergaenzt wert_/gewicht_pro_geaendert_am_
     # quartal um die noch groebere Zwei-Punkt-Aggregat-Achse. Schliesst die
@@ -6193,7 +6475,8 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # sind.
     st.wert_pro_geaendert_am_halbjahr = _sum_by_geaendert_am_halbjahr(conn, wert_sql)
     st.gewicht_pro_geaendert_am_halbjahr = _sum_by_geaendert_am_halbjahr(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     # Rarity-Wert-/Gewicht-Sicht: wie verteilt sich Sammlungswert/Masse auf der
     # globalen Seltenheits-Skala (1..10)? Komplementaer zu by_seltenheit_global
     # (Anzahl): zeigt nicht "wie viele Stuecke pro Stufe", sondern "wo steckt
@@ -6201,10 +6484,11 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Stufen (>=8 Rarit?ten), waehrend das Gewicht in der haeufigen Masse (<=3)
     # liegt. Skala-Spalte wird ueber SCALE_1_10_COLUMNS validiert.
     st.wert_pro_seltenheit_global = _sum_by_scale_1_10(
-        conn, "Seltenheit_global_1_10", wert_sql)
+        conn, "Seltenheit_global_1_10", wert_sql
+    )
     st.gewicht_pro_seltenheit_global = _sum_by_scale_1_10(
-        conn, "Seltenheit_global_1_10", "Gewicht_g",
-        extra_where=gewicht_where)
+        conn, "Seltenheit_global_1_10", "Gewicht_g", extra_where=gewicht_where
+    )
     # Standort-Rarity-Wert-/Gewicht-Sicht: spiegelt wert_/gewicht_pro_seltenheit_global,
     # diesmal auf der lokalen Skala. Am Standort haeufiger Quarz (lokal niedrig)
     # kann global selten und damit wertvoll sein - oder umgekehrt: eine lokale
@@ -6212,10 +6496,11 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # Beide Aggregate zusammen zeigen, ob "lokale Spitze" und "globale Spitze"
     # zusammenfallen oder auseinanderdriften (interessant fuer Sammlungs-Schwerpunkte).
     st.wert_pro_seltenheit_fundort = _sum_by_scale_1_10(
-        conn, "Seltenheit_Fundort_1_10", wert_sql)
+        conn, "Seltenheit_Fundort_1_10", wert_sql
+    )
     st.gewicht_pro_seltenheit_fundort = _sum_by_scale_1_10(
-        conn, "Seltenheit_Fundort_1_10", "Gewicht_g",
-        extra_where=gewicht_where)
+        conn, "Seltenheit_Fundort_1_10", "Gewicht_g", extra_where=gewicht_where
+    )
     # Marktnachfrage-Wert-/Gewicht-Sicht: wo liegt der Verkaufs-Druck im
     # Sammlungs-Wert/-Gewicht? Komplementaer zu by_nachfrage (Anzahl) und
     # nachfrage_min/max-Filter (Drill-down auf einzelne Stuecke): zeigt, ob
@@ -6223,11 +6508,10 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # liegen oder ob das Geld in Tauschmaterial (<=3) gebunden ist.
     # Sammler-typisch vor Boersenbesuch: "habe ich genug verkaufsfaehige Masse,
     # oder traegt die Verkaufs-Spitze nur Einzelstuecke?".
-    st.wert_pro_nachfrage = _sum_by_scale_1_10(
-        conn, "Nachfrage_1_10", wert_sql)
+    st.wert_pro_nachfrage = _sum_by_scale_1_10(conn, "Nachfrage_1_10", wert_sql)
     st.gewicht_pro_nachfrage = _sum_by_scale_1_10(
-        conn, "Nachfrage_1_10", "Gewicht_g",
-        extra_where=gewicht_where)
+        conn, "Nachfrage_1_10", "Gewicht_g", extra_where=gewicht_where
+    )
     # Confidence-Wert-Sicht: wieviel Sammlungswert haengt an "sicheren"
     # Bestimmungen (75-100) vs. an noch unsicheren Stuecken (<50) vs. an
     # unbestimmten Stuecken (Confidence NULL, Bucket 'ohne')? Spiegelt
@@ -6244,5 +6528,6 @@ def compute_statistics(conn: sqlite3.Connection, top_fundorte: int = 10,
     # 'ohne'-Bucket, waehrend wertvolle Kristalle mit klarer Bestimmung den
     # 75-100-Bucket fuellen - der Block macht das transparent.
     st.gewicht_pro_confidence_bucket = _sum_by_confidence_bucket(
-        conn, "Gewicht_g", extra_where=gewicht_where)
+        conn, "Gewicht_g", extra_where=gewicht_where
+    )
     return st
